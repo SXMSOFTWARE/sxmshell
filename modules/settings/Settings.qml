@@ -19,6 +19,7 @@ OverlayWindow {
         { id: "account", label: "Account", icon: "account_circle" },
         { id: "appearance", label: "Appearance", icon: "palette" },
         { id: "layout", label: "Layout", icon: "dashboard" },
+        { id: "displays", label: "Displays", icon: "monitor" },
         { id: "dock", label: "Dock and launcher", icon: "space_dashboard" },
         { id: "mascot", label: "Mascot", icon: "pets" },
         { id: "notifications", label: "Notifications", icon: "notifications" },

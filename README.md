@@ -1,16 +1,27 @@
+<p align="center"><img src="assets/logo/png/sxm-cat-128.png" width="96" alt="SxM cat"></p>
+
 # SxMshell
 
 **A modular, themeable desktop shell for Hyprland, built with Quickshell (QML / Qt Quick).**
 
 SxMshell is a complete desktop layer rather than a static rice: a panel, a dock, a
 control center, an application launcher and a notification daemon that share one
-theme engine and one configuration file, and are built to be extended.
+theme engine and one configuration file, and are built to be extended. Its mascot,
+the SxM graffiti cat, lives in the dock, peeks out when notifications arrive and
+gives the default **Cat Island** layout its ears.
 
 ![Desktop](assets/screenshots/desktop.jpg)
 
-| Control center | Launcher | Ocean Blue · light · left dock |
+| Cat Island states | Control center | Launcher (full identity) |
 |---|---|---|
-| ![](assets/screenshots/control-center.jpg) | ![](assets/screenshots/launcher.jpg) | ![](assets/screenshots/ocean-light.jpg) |
+| ![](assets/screenshots/island.jpg) | ![](assets/screenshots/control-center.jpg) | ![](assets/screenshots/launcher.jpg) |
+
+| Notification peek | Islands layout · Ocean Blue · light | Cat icons |
+|---|---|---|
+| ![](assets/screenshots/peek.jpg) | ![](assets/screenshots/ocean-light.jpg) | ![](assets/screenshots/icons.jpg) |
+
+A short promo video rendered by the preview harness is in
+[`assets/promo/sxmshell-promo.mp4`](assets/promo/sxmshell-promo.mp4).
 
 <sub>Screenshots are rendered by the preview harness (`tests/preview`) with mock
 system data, not captured on a live Hyprland session.</sub>
@@ -24,6 +35,10 @@ system data, not captured on a live Hyprland session.</sub>
 | **SxMcenter** | Wi-Fi (scan, connect, forget), Bluetooth (pair, connect), output / input devices and volume, brightness, night light, dark mode, Do Not Disturb, power profiles, battery, live performance, media controls, notification history, lock / sleep / log out / restart / shut down (with confirmation), one-click theme switching. |
 | **SxMlauncher** | Fuzzy search over installed apps, keyboard navigation, categories, favourites, recents, search history, list or grid layout, `>command` execution. |
 | **SxMnotifications** | Full freedesktop notification server: popups with actions, history, Do Not Disturb, per-app mute, configurable position. |
+| **Cat Island** | Default layout: a morphing island with cat ears at the top centre. Clock when idle, a player while music plays (click to expand), the newest notification, and volume / brightness levels (OSD). |
+| **Layouts** | `catisland` and `islands` (classic floating islands with a centre clock), switchable live from the control center. Layouts are JSON files; any part can be overridden in `config.json`. More are coming (frame, classic, dock-centric, minimal). |
+| **SxM cat** | Vector, theme-coloured mascot with moods: blinks, twitches an ear on notifications, peeks out of the corner with the unread count in its eye, sleeps on Do Not Disturb, looks tired on low battery, drips while loading. Every "moment" can be switched off; it never animates while a fullscreen app is focused. |
+| **Identity** | `off` / `subtle` / `full`: cat icon set, paint drips on panels, ink-spill launcher opening (full). `off` gives a plain Material UI. |
 | **Theme engine** | Material 3 colour roles generated from a few seed colours. 6 presets + custom, light / dark, radius, transparency, blur, shadow, animation speed. Contrast-checked by unit tests. |
 
 Planned next: **SxMlock** (PAM + `WlSessionLock`), the **SxMwidgets** desktop widget
@@ -64,14 +79,20 @@ code, so updates never overwrite it.
 
 ```jsonc
 {
-  "theme": { "preset": "crimson", "mode": "dark", "radius": 18, "transparency": 0.12 },
-  "bar":   { "position": "top", "floating": true,
-             "left": ["launcher", "workspaces", "activewindow"],
-             "center": ["clock"],
-             "right": ["system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "notifications", "controlcenter"] },
-  "dock":  { "position": "bottom", "autoHide": false, "iconSize": 44, "pinned": ["kitty", "firefox"] }
+  "theme":    { "preset": "crimson", "mode": "dark", "radius": 18, "transparency": 0.12 },
+  "layout":   { "id": "catisland",
+                // optional: change any part of the layout definition (layouts/*.json)
+                "overrides": { "bar": { "right": ["tray", "network", "audio", "battery", "controlcenter"] } } },
+  "identity": { "intensity": "subtle" },          // off | subtle | full
+  "mascot":   { "enabled": true, "placement": "dock",   // dock | bar | island | none
+                "moments": { "blink": true, "notify": true, "sleep": true } },
+  "bar":      { "position": "top", "floating": true },
+  "dock":     { "position": "bottom", "autoHide": false, "iconSize": 44, "pinned": ["kitty", "firefox"] }
 }
 ```
+
+Bar section lists used to live in `bar.left/center/right`; they are now part of the
+layout. Put your own lists in `layout.overrides.bar` instead.
 
 The full reference is in [`config/Config.qml`](config/Config.qml). Theme options are covered in [THEME_GUIDE.md](THEME_GUIDE.md).
 
@@ -97,7 +118,9 @@ qs -c sxmshell ipc call notifications toggleDnd
 
 - [x] Theme engine, config system, bar, dock, control center, launcher, notifications
 - [ ] SxMlock: lock screen (PAM, `WlSessionLock`)
-- [ ] OSD for volume / brightness keys
+- [x] Visual identity: SxM cat mascot, cat moments, Cat Island layout, cat icons
+- [x] OSD for volume / brightness (in the Cat Island)
+- [ ] More layouts: frame, classic, dock-centric, minimal
 - [ ] SxMwidgets: desktop widget host, drag & drop placement, multiple instances
 - [ ] Widget library: install / remove / update, permission prompts, community repository
 - [ ] Graphical settings app
@@ -112,3 +135,10 @@ ve aynı ayar dosyasını (`~/.config/sxmshell/config.json`) kullanır. Kurulum 
 `./scripts/install.sh` çalıştırın, Hyprland ayarına yukarıdaki `source` satırını ekleyin
 ve oturumu yeniden açın. `SUPER + SPACE` başlatıcıyı, `SUPER + A` kontrol merkezini açar.
 Tema, kontrol merkezindeki renk dairelerinden anında değiştirilebilir.
+
+Varsayılan yerleşim **Kedi Adası**dır: üst ortada kedi kulaklı, duruma göre şekil
+değiştiren bir ada (saat, müzik, bildirim, ses/parlaklık). SxM kedisi dock'ta durur,
+bildirim gelince köşeden bakar ve gözünde okunmamış sayısını gösterir. Yerleşim
+(Kedi Adası / Adalar) ve kimlik yoğunluğu (Kapalı / Hafif / Tam) kontrol merkezinden
+değiştirilebilir; her "kedi anı" `config.json` içindeki `mascot.moments` ile ayrı
+ayrı kapatılabilir.

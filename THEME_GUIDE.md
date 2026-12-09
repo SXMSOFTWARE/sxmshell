@@ -127,3 +127,72 @@ Rectangle {
 Rules: no literal colours, sizes from `Theme.spacing` / `Theme.shape`, durations from
 `Theme.anim` (so `animationSpeed: 0` disables them), and `StyledText` / `Icon`
 instead of plain `Text`.
+
+## Identity: the SxM cat, drips and cat icons
+
+On top of colours, SxMshell has a character layer. `identity.intensity` sets how
+much of it you see:
+
+| Value | What you get |
+|---|---|
+| `off` | Plain Material UI: Material Symbols everywhere, a static cat, no cat moments. |
+| `subtle` (default) | Cat moments, cat icons at identity spots, paint drips on the control center. |
+| `full` | Also drips on the launcher and notification cards, and the launcher spreads open like ink. |
+
+The cat follows the theme: its body uses `onSurface`, its eyes `surface`, the unread
+badge and drips `accent`. Change the theme and the cat changes with it.
+
+### Mascot and moments
+
+```jsonc
+"mascot": {
+  "enabled": true,
+  "placement": "dock",       // dock (launcher button) | bar | island | none
+  "moments": {
+    "blink": true,           // every 8-20 s
+    "hover": true,           // curious eyes, ear twitch
+    "notify": true,          // peeks out of the corner with "+N" in its eye
+    "sleep": true,           // sleeps while Do Not Disturb is on
+    "tired": true,           // below 15 % battery
+    "loading": true,         // drips during Wi-Fi scans and app launches
+    "inkLauncher": true      // ink-spill launcher opening (full identity)
+  }
+}
+```
+
+Moments never run while a fullscreen app is focused, while
+`theme.animationSpeed` is `0`, or with identity `off`.
+
+### Cat icons
+
+`components/icons/CatIcons.js` holds 16 glyphs (`cat-face`, `launcher`, `bell-cat`,
+`bell-cat-dot`, `bell-cat-zzz`, `loading`, `empty`, `no-results`, `offline`,
+`battery-low`, `lock`, `sleep`, `power`, `settings`, `error`, `paw`). Use them through
+`IdentityIcon`, which falls back to a Material Symbol when identity is `off`:
+
+```qml
+IdentityIcon { cat: "bell-cat"; material: "notifications"; size: 20 }
+```
+
+SVG copies for other programs are in `assets/icons/cat/` (regenerate with
+`node scripts/dev/gen-icons.js`). The logo is in `assets/logo/`
+(`node scripts/dev/gen-logo.js`).
+
+## Layouts
+
+`layout.id` picks the overall layout: `catisland` (default) or `islands`. A layout
+is a JSON file in `layouts/` that says which shells exist (top bar style, Cat
+Island, dock) and which bar sections go where. Adjust it without copying the file:
+
+```jsonc
+"layout": {
+  "id": "catisland",
+  "overrides": {
+    "bar": { "left": ["launcher", "workspaces"] },
+    "shells": { "island": { "ears": false } }
+  }
+}
+```
+
+Objects are merged and lists replace the original. Unknown section ids and bad
+values are dropped with a warning in the log instead of breaking the bar.

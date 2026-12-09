@@ -30,6 +30,8 @@ ap.add_argument("--state", default="")
 ap.add_argument("--config", default="")
 ap.add_argument("--scale", type=float, default=1.0)
 ap.add_argument("--wait", type=int, default=1500)
+ap.add_argument("--idle-frames", type=int, default=-1,
+                help="after the screenshot, count frames drawn in 3 s; fail if more than N")
 args = ap.parse_args()
 
 # Animations only advance in an exposed window: run under a real display or
@@ -180,7 +182,37 @@ def apply_state():
             finish_at = max(grab_at, int(fa or 0))
     desktop.adopt()
     QTimer.singleShot(grab_at, shoot)
+    if args.idle_frames >= 0:
+        QTimer.singleShot(grab_at + 100, start_idle_count)
+        finish_at = max(finish_at, grab_at + 100 + IDLE_WINDOW)
     QTimer.singleShot(finish_at + 50, finish)
+
+
+# --- idle check ----------------------------------------------------------------
+# An idle desktop should not redraw: count frames for IDLE_WINDOW ms.
+IDLE_WINDOW = 3000
+idle = {"frames": 0, "counting": False, "done": False}
+
+
+def on_frame():
+    if idle["counting"]:
+        idle["frames"] += 1
+
+
+def start_idle_count():
+    desktop.frameSwapped.connect(on_frame)
+    idle["counting"] = True
+    QTimer.singleShot(IDLE_WINDOW, stop_idle_count)
+
+
+def stop_idle_count():
+    idle["counting"] = False
+    idle["done"] = True
+    n = idle["frames"]
+    print(f"idle: {n} frames in {IDLE_WINDOW} ms (limit {args.idle_frames})")
+    if n > args.idle_frames:
+        problems.append(f"idle check: {n} frames drawn in {IDLE_WINDOW} ms, limit {args.idle_frames}")
+        print(f"[error] {problems[-1]}", file=sys.stderr)
 
 
 def shoot():
@@ -191,6 +223,9 @@ def shoot():
 
 
 def finish():
+    if args.idle_frames >= 0 and not idle["done"]:
+        QTimer.singleShot(100, finish)
+        return
     # States that declare `checked` must have run their checks by now.
     if state_obj is not None and state_obj.metaObject().indexOfProperty("checked") >= 0 and not state_obj.property("checked"):
         problems.append(f"state {args.state}: checks did not run before finishAt")

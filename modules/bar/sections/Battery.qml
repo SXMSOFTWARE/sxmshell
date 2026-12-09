@@ -1,6 +1,7 @@
 import QtQuick
 import qs.core
 import qs.components
+import qs.components.icons
 import qs.services
 import qs.themes
 import qs.modules.bar
@@ -19,10 +20,11 @@ BarButton {
 
     onClicked: ShellState.toggleControlCenter("main")
 
-    Icon {
+    IdentityIcon {
         anchors.verticalCenter: parent.verticalCenter
-        icon: Power.icon
-        rotation: 90
+        cat: root.low ? "battery-low" : ""
+        material: Power.icon
+        rotation: useCat ? 0 : 90
         size: 19
         filled: true
         color: root.low ? Theme.colors.error : Power.charging ? Theme.colors.success : Theme.colors.onSurface

@@ -5,6 +5,7 @@ import Quickshell
 import qs.config
 import qs.core
 import qs.components
+import qs.components.identity
 import qs.integrations
 import qs.themes
 
@@ -45,6 +46,11 @@ OverlayWindow {
         opacity: root.open ? 1 : 0
         scale: root.open ? 1 : 0.94
         transformOrigin: root.barBottom ? Item.BottomRight : Item.TopRight
+
+        DripEdge {
+            seed: 2
+            visible: active && !root.barBottom
+        }
 
         Behavior on opacity {
             NumberAnimation {

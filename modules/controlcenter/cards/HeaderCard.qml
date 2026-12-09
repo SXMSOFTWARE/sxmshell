@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.components
+import qs.components.icons
+import qs.components.identity
 import qs.services
 import qs.themes
 import "../../../core/Utils.js" as Utils
@@ -77,12 +79,14 @@ ColumnLayout {
 
         IconButton {
             icon: "lock"
+            cat: "lock"
             tooltip: "Lock"
             baseColor: Theme.colors.surfaceContainerHigh
             onClicked: Session.lock()
         }
         IconButton {
             icon: "power_settings_new"
+            cat: "power"
             tooltip: "Power"
             toggled: root.powerOpen
             baseColor: Theme.colors.surfaceContainerHigh
@@ -97,10 +101,10 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { id: "suspend", icon: "bedtime", label: "Sleep" },
-                { id: "logout", icon: "logout", label: "Log out" },
-                { id: "reboot", icon: "restart_alt", label: "Restart" },
-                { id: "poweroff", icon: "power_settings_new", label: "Shut down" }
+                { id: "suspend", icon: "bedtime", cat: "sleep", label: "Sleep" },
+                { id: "logout", icon: "logout", cat: "", label: "Log out" },
+                { id: "reboot", icon: "restart_alt", cat: "", label: "Restart" },
+                { id: "poweroff", icon: "power_settings_new", cat: "power", label: "Shut down" }
             ]
 
             Rectangle {
@@ -123,9 +127,10 @@ ColumnLayout {
                 Column {
                     anchors.centerIn: parent
                     spacing: 2
-                    Icon {
+                    IdentityIcon {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        icon: action.modelData.icon
+                        cat: action.modelData.cat
+                        material: action.modelData.icon
                         size: 20
                         color: action.confirming ? Theme.colors.onErrorContainer : Theme.colors.onSurface
                     }

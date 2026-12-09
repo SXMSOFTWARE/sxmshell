@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Notifications
 import qs.components
+import qs.components.identity
 import qs.config
 import qs.services
 import qs.themes
@@ -186,5 +187,10 @@ Rectangle {
                 }
             }
         }
+    }
+
+    DripEdge {
+        seed: (root.notification?.id ?? 1) + 3
+        minIntensity: "full"
     }
 }

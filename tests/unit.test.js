@@ -298,4 +298,34 @@ test("built-in layouts are valid", () => {
     assert.strictEqual(JSON.stringify(is.bar.center), '["clock"]');
 });
 
+
+// ---- Cat icons (components/icons/CatIcons.js) -----------------------------
+const ICONS = tryLoad("components/icons/CatIcons.js");
+const ICON_NAMES = ["launcher", "bell-cat", "bell-cat-dot", "bell-cat-zzz", "loading", "empty", "no-results", "offline",
+    "battery-low", "lock", "sleep", "power", "settings", "error", "paw", "cat-face"];
+
+test("cat icon set has exactly the 16 names", () => {
+    assert.ok(!ICONS.__error, ICONS.__error);
+    assert.strictEqual(JSON.stringify(Object.keys(ICONS.icons).sort()), JSON.stringify(ICON_NAMES.slice().sort()));
+});
+
+test("cat icon paths are valid and fit 24x24", () => {
+    assert.ok(!ICONS.__error, ICONS.__error);
+    for (const name of ICON_NAMES) {
+        const d = ICONS.icons[name];
+        assert.match(d, /^[MLCQZ0-9.,\s-]+$/, name);
+        const b = CAT.bbox(d);
+        assert.ok(b.x0 >= 0 && b.y0 >= 0 && b.x1 <= 24 && b.y1 <= 24, `${name} ${JSON.stringify(b)}`);
+    }
+});
+
+test("cat icon holes wind opposite to their shapes", () => {
+    assert.ok(!ICONS.__error, ICONS.__error);
+    // signed area of a polygon through the on-curve points
+    assert.ok(ICONS.signedArea(ICONS.circle(12, 12, 5)) > 0);
+    assert.ok(ICONS.signedArea(ICONS.circle(12, 12, 5, true)) < 0);
+    assert.ok(ICONS.signedArea(ICONS.rect(2, 2, 4, 4)) > 0);
+    assert.ok(ICONS.signedArea(ICONS.rect(2, 2, 4, 4, true)) < 0);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

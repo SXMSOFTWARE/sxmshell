@@ -1,6 +1,7 @@
 import QtQuick
 import qs.core
 import qs.components
+import qs.components.icons
 import qs.services
 import qs.themes
 import qs.modules.bar
@@ -11,8 +12,9 @@ BarButton {
 
     onClicked: ShellState.toggleControlCenter("network")
 
-    Icon {
-        icon: Network.icon
+    IdentityIcon {
+        cat: Network.available && !Network.connected ? "offline" : ""
+        material: Network.icon
         size: 19
         filled: true
         color: Network.connected ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant

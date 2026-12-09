@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.components
+import qs.components.icons
 import qs.services
 import qs.themes
 import qs.modules.notifications
@@ -13,8 +14,9 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        Icon {
-            icon: "notifications"
+        IdentityIcon {
+            cat: "bell-cat"
+            material: "notifications"
             size: 18
             color: Theme.colors.primary
         }
@@ -39,9 +41,18 @@ ColumnLayout {
         }
     }
 
+    IdentityIcon {
+        Layout.alignment: Qt.AlignHCenter
+        Layout.topMargin: Theme.spacing.md
+        visible: Notifications.count === 0
+        cat: Notifications.dnd ? "bell-cat-zzz" : "empty"
+        material: Notifications.dnd ? "notifications_off" : "notifications_none"
+        size: 40
+        color: Theme.alpha(Theme.colors.onSurfaceVariant, 0.55)
+    }
+
     StyledText {
         Layout.fillWidth: true
-        Layout.topMargin: Theme.spacing.sm
         Layout.bottomMargin: Theme.spacing.sm
         visible: Notifications.count === 0
         horizontalAlignment: Text.AlignHCenter

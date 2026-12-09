@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core
 import qs.components
 import qs.components.mascot
 import qs.services
@@ -38,11 +39,18 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.lg
 
-        Mascot {
+        // Profile photo; the cat when there is none.
+        Avatar {
             Layout.alignment: Qt.AlignTop
             Layout.topMargin: Theme.spacing.xs
             size: 64
             mood: CatMoments.mood
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: ShellState.openSettings("account")
+            }
         }
 
         ColumnLayout {

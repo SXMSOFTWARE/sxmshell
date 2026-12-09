@@ -227,7 +227,12 @@ Singleton {
                 property list<string> suspendCommand: ["systemctl", "suspend"]
                 property list<string> rebootCommand: ["systemctl", "reboot"]
                 property list<string> poweroffCommand: ["systemctl", "poweroff"]
+                // Profile photo. "" = ~/.face if there is one, "none" = no photo
+                // (the cat stands in). Settings copies a chosen picture to ~/.face.
                 property string avatar: ""
+                // Name shown on the lock screen and in the control center.
+                // "" = the full name from /etc/passwd, else the login.
+                property string displayName: ""
             }
 
             // How much SxM character is layered over the clean base:

@@ -95,10 +95,17 @@ WlSessionLockSurface {
                 Layout.preferredHeight: 72
             }
 
-            Mascot {
+            Avatar {
                 Layout.alignment: Qt.AlignHCenter
-                size: 56
+                size: hasPhoto ? 72 : 56
                 mood: surface.lock.failed ? "alert" : surface.lock.busy ? "curious" : "sleepy"
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: Theme.spacing.sm
+                text: Profile.name
+                font.weight: Font.Medium
             }
 
             Item {

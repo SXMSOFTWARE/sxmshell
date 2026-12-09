@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 // Preview process: returns canned output from StubProcesses, never executes.
 QtObject {
     id: root
@@ -42,7 +43,7 @@ QtObject {
             running = false;
             return;
         }
-        const out = o ? o.out : "";
+        const out = o ? o.out.split("$REPO").join(StubDesktop.repoDir) : "";
         if (stdout) {
             if (("text" in stdout)) {
                 stdout.text = out;

@@ -557,4 +557,39 @@ test("forecastUrl asks for what the calendar shows, in the chosen units", () => 
     assert.strictEqual(W.geocodeUrl("São Paulo"), "https://geocoding-api.open-meteo.com/v1/search?count=1&name=S%C3%A3o%20Paulo");
 });
 
+// --- profile -----------------------------------------------------------------
+const PR = tryLoad("core/Profile.js");
+
+test("realName reads the GECOS field of a passwd line", () => {
+    assert.ok(!PR.__error, "Profile.js did not load: " + PR.__error);
+    assert.strictEqual(PR.realName("sxm:x:1000:1000:Deniz Kaya,,,:/home/sxm:/bin/zsh"), "Deniz Kaya");
+    assert.strictEqual(PR.realName("sxm:x:1000:1000::/home/sxm:/bin/bash"), "");
+    assert.strictEqual(PR.realName(""), "");
+});
+
+test("displayName prefers the setting, then GECOS, then the login", () => {
+    assert.strictEqual(PR.displayName("Deniz", "Deniz Kaya", "sxm"), "Deniz");
+    assert.strictEqual(PR.displayName("  ", "Deniz Kaya", "sxm"), "Deniz Kaya");
+    assert.strictEqual(PR.displayName("", "", "sxm"), "sxm");
+});
+
+test("imageFiles keeps images, newest first, without hidden files", () => {
+    const out = "1700000300.5 /home/sxm/Pictures/b.png\n1700000100.0 /home/sxm/Pictures/a.JPG\n1700000200 /home/sxm/Pictures/notes.txt\n1700000400 /home/sxm/Pictures/.thumb.png\n1700000250 /home/sxm/Pictures/space name.webp\n\n";
+    assert.deepStrictEqual(plain(PR.imageFiles(out)), ["/home/sxm/Pictures/b.png", "/home/sxm/Pictures/space name.webp", "/home/sxm/Pictures/a.JPG"]);
+    assert.strictEqual(PR.imageFiles("").length, 0);
+});
+
+test("expandHome", () => {
+    assert.strictEqual(PR.expandHome("~/Pictures/me.png", "/home/sxm"), "/home/sxm/Pictures/me.png");
+    assert.strictEqual(PR.expandHome("/etc/x", "/home/sxm"), "/etc/x");
+    assert.strictEqual(PR.expandHome("", "/home/sxm"), "");
+});
+
+test("initials for the photo-less fallback", () => {
+    assert.strictEqual(PR.initials("Deniz Kaya"), "DK");
+    assert.strictEqual(PR.initials("sxm"), "S");
+    assert.strictEqual(PR.initials("  çağrı   öz  "), "ÇÖ");
+    assert.strictEqual(PR.initials(""), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

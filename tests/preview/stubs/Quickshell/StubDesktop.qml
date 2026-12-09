@@ -5,6 +5,8 @@ import QtQuick
 QtObject {
     property var env: ({})
     property string shellDir: ""
+    // The real checkout (fixtures live in tests/, which the build copy omits).
+    property string repoDir: ""
     property var fixedDate: null
     // Every execDetached command line, newest last (states check these).
     property var detached: []

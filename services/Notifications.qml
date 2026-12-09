@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Services.Notifications
 import qs.config
 import qs.core
+import "../core/NotifyGroups.js" as NG
 
 // freedesktop notification daemon (org.freedesktop.Notifications).
 // Make sure no other daemon (mako, dunst, swaync) is running.
@@ -18,6 +19,10 @@ Singleton {
     readonly property bool dnd: Config.notifications.dnd
     readonly property var history: server.trackedNotifications.values.slice().reverse()
     readonly property int count: server.trackedNotifications.values.length
+    // history by app, newest group first (control center).
+    readonly property var groups: NG.group(history)
+    // group key -> true when expanded
+    property var expanded: ({})
     property list<QtObject> popups: []
     // Arrived since the control center was last opened (the cat's "+N").
     property int unread: 0
@@ -42,6 +47,29 @@ Singleton {
         else
             list.push(appName);
         Config.notifications.mutedApps = list;
+    }
+
+    function isExpanded(key) {
+        return expanded[key] === true;
+    }
+
+    function toggleGroup(key) {
+        const e = Object.assign({}, expanded);
+        e[key] = !e[key];
+        expanded = e;
+    }
+
+    function dismissGroup(g) {
+        for (const n of g.items.slice())
+            dismiss(n);
+    }
+
+    // Inline reply (the "inline-reply" capability, e.g. chat apps).
+    function reply(n, text) {
+        if (!n || !n.hasInlineReply || text.trim() === "")
+            return;
+        n.sendInlineReply(text);
+        hidePopup(n);
     }
 
     function hidePopup(n) {
@@ -81,6 +109,7 @@ Singleton {
         bodyImagesSupported: false
         actionsSupported: true
         imageSupported: true
+        inlineReplySupported: true
 
         onNotification: n => {
             n.tracked = true;

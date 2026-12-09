@@ -7,6 +7,7 @@ import qs.components.icons
 import qs.services
 import qs.themes
 import qs.modules.notifications
+import "../../../core/NotifyGroups.js" as NG
 
 // Notification history with clear-all.
 ColumnLayout {
@@ -67,14 +68,94 @@ ColumnLayout {
         color: Theme.colors.onSurfaceVariant
     }
 
+    // One block per app; more than one notification folds under a header.
     Repeater {
-        model: Notifications.history.slice(0, 20)
+        model: Notifications.groups.slice(0, 12)
 
-        NotificationCard {
+        ColumnLayout {
+            id: group
+
             required property var modelData
+            readonly property bool many: modelData.items.length > 1
+            readonly property bool open: Notifications.isExpanded(modelData.key)
+
             Layout.fillWidth: true
-            notification: modelData
-            compact: true
+            spacing: Theme.spacing.xs
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.xs
+                visible: group.many
+                spacing: Theme.spacing.sm
+
+                StyledText {
+                    text: group.modelData.app
+                    font.pixelSize: Theme.font.label
+                    color: Theme.colors.onSurfaceVariant
+                }
+                StyledText {
+                    text: group.modelData.items.length
+                    font.family: Theme.font.mono
+                    font.pixelSize: Theme.font.small
+                    color: Theme.colors.outline
+                }
+                Icon {
+                    icon: group.open ? "expand_less" : "expand_more"
+                    size: 16
+                    color: Theme.colors.outline
+                }
+                Item {
+                    Layout.fillWidth: true
+                }
+                StyledText {
+                    text: "Clear"
+                    font.pixelSize: Theme.font.small
+                    color: groupClear.containsMouse ? Theme.colors.onSurface : Theme.colors.outline
+
+                    MouseArea {
+                        id: groupClear
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Notifications.dismissGroup(group.modelData)
+                    }
+                }
+
+                TapHandler {
+                    onTapped: Notifications.toggleGroup(group.modelData.key)
+                }
+            }
+
+            Repeater {
+                model: NG.visible(group.modelData, group.open)
+
+                NotificationCard {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    notification: modelData
+                    compact: true
+                }
+            }
+
+            // Collapsed: the edges of the cards underneath.
+            Repeater {
+                model: group.many && !group.open ? Math.min(2, group.modelData.items.length - 1) : 0
+
+                Rectangle {
+                    required property int index
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: -Theme.spacing.xs - 2
+                    Layout.preferredWidth: parent.width - 16 * (index + 1)
+                    Layout.preferredHeight: 6
+                    z: -1 - index
+                    radius: Theme.shape.small
+                    color: Theme.colors.surfaceContainer
+                    opacity: 0.8 - index * 0.3
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+                }
+            }
         }
     }
 }

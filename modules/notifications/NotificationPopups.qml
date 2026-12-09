@@ -24,6 +24,8 @@ WlrLayershell {
     layer: WlrLayer.Overlay
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
+    // Keyboard only when a popup has a reply field, and only on click.
+    keyboardFocus: Notifications.popups.some(n => n.hasInlineReply) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     color: "transparent"
     visible: LayoutManager.popupsEnabled && Notifications.popups.length > 0 && !ShellState.controlCenterOpen
     implicitWidth: width_ + Theme.spacing.lg * 2

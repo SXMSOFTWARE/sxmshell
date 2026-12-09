@@ -18,6 +18,9 @@ ColumnLayout {
     ThemeCard {
         Layout.fillWidth: true
     }
+    LayoutCard {
+        Layout.fillWidth: true
+    }
     MediaCard {
         Layout.fillWidth: true
         visible: Config.controlCenter.showMedia && active

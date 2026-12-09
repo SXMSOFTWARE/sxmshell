@@ -12,6 +12,8 @@ themes/   Theme         colour roles, shape, spacing, typography, motion
           ColorUtils.js colour engine (pure JS, unit-tested)
           Presets.js    seed palettes
 core/     ShellState    runtime UI state (which popup is open)
+          LayoutManager active layout (layouts/*.json + config overrides)
+          Moments.js    pure rules: cat moods, peeks, badge, island state priority
           AppState      persistent history (~/.local/state/sxmshell/state.json)
           Registry      bar section id → file
           SafeModule    error-isolating module loader
@@ -19,11 +21,17 @@ core/     ShellState    runtime UI state (which popup is open)
           Paths, Utils.js, CompositorSync
 integrations/ Compositor   compositor abstraction (Hyprland backend today)
 services/ SystemUsage, Gpu, Audio, Network, Power, Brightness, NightLight,
-          Media, Notifications, Session, Apps, Time
+          Media, Notifications, Session, Apps, Time, Osd,
+          CatMoments  (turns events into cat moments: peek, twitch, blink)
           bluetooth/BluetoothStatus   (own module, see "Isolation")
 components/  StyledText, Icon, IconButton, StateLayer, ToggleTile, StyledSlider,
              Card, MiniBar, CircularGauge, Elevation, Tooltip, OverlayWindow
+             mascot/   Mascot + CatPaths.js (the cat's vector geometry, also the logo)
+             icons/    CatIcon, IdentityIcon, CatIcons.js (16-glyph cat icon set)
+             identity/ DripEdge, DripLoader, InkReveal
+layouts/  catisland.json, islands.json, Layouts.js (merge / validate, unit-tested)
 modules/  bar/ dock/ controlcenter/ launcher/ notifications/   UI modules
+          island/ (Cat Island)  mascot/ (notification peek)
           widgets/ lock/                                       planned
 plugins/  widget.schema.json   widget manifest format
 scripts/  install, lint, hardware detection helpers
@@ -112,7 +120,9 @@ detection property (like `isHyprland`) and implement the same functions.
 | `sxmshell-dock` | top | input mask limited to the dock; exclusive unless auto-hide |
 | `sxmshell-launcher` | overlay | full-screen, exclusive keyboard focus |
 | `sxmshell-controlcenter` | overlay | full-screen, on-demand keyboard focus |
-| `sxmshell-notifications` | overlay | only mapped while popups exist |
+| `sxmshell-notifications` | overlay | only mapped while popups exist (layouts with popups) |
+| `sxmshell-island` | top | ignores exclusive zones; input mask = the island |
+| `sxmshell-mascot-peek` | overlay | only mapped while the cat peeks |
 
 ## Testing
 
@@ -122,4 +132,12 @@ detection property (like `isHyprland`) and implement the same functions.
   fake desktop, saves a screenshot and fails on any QML warning. It catches compile
   errors, broken imports and binding errors without a Wayland session. It does
   not test real system integration; that needs a real Hyprland session.
-- `scripts/lint.sh` runs both.
+- `tests/preview/states/*.qml`: named scenarios (`--state peek`, `burst`,
+  `island-media`, `layoutswitch`, `speed0`, ...). Each can drive the stubs (send a
+  notification, change the volume) and check results; a failed check is a QML
+  warning, so it fails the run. `tests/preview/all-states.sh` runs them all.
+- `--idle-frames N` counts frames drawn by a settled desktop over 3 s; the `idle`
+  state with `configs/quiet.json` must stay under 20 (the cat adds no redraws).
+- `SXM_TIME_SCALE=4` slows every animation and timer 4x (used to record the promo
+  video: `tests/preview/promo/promo.py`).
+- `scripts/lint.sh` runs all of the above.

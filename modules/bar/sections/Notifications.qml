@@ -1,6 +1,7 @@
 import QtQuick
 import qs.core
 import qs.components
+import qs.components.icons
 import qs.services
 import qs.themes
 import qs.modules.bar
@@ -22,9 +23,10 @@ BarButton {
         height: 20
         anchors.verticalCenter: parent.verticalCenter
 
-        Icon {
+        IdentityIcon {
             anchors.centerIn: parent
-            icon: Notifications.dnd ? "notifications_off" : Notifications.count > 0 ? "notifications_unread" : "notifications"
+            cat: Notifications.dnd ? "bell-cat-zzz" : Notifications.count > 0 ? "bell-cat-dot" : "bell-cat"
+            material: Notifications.dnd ? "notifications_off" : Notifications.count > 0 ? "notifications_unread" : "notifications"
             size: 19
             filled: true
             color: Notifications.dnd ? Theme.colors.onSurfaceVariant : Theme.colors.onSurface

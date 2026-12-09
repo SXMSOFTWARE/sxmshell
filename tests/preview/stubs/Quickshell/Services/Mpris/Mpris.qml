@@ -7,6 +7,10 @@ QtObject {
         property string trackArtist: "M83"
         property string trackArtUrl: ""
         property bool isPlaying: true
+        property real length: 243
+        property real position: 97
+        property bool positionSupported: true
+        property bool lengthSupported: true
         property bool canTogglePlaying: true
         property bool canGoNext: true
         property bool canGoPrevious: true

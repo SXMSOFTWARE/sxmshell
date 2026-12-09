@@ -4,13 +4,16 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.config
+import qs.core
 import qs.themes
 
 // SxMbar: the top (or bottom) panel. One instance per screen.
 //
-// Layout comes from config.json -> bar.left / bar.center / bar.right, each a
-// list of section ids (see core/Registry.qml). In floating mode every group is
-// its own rounded "island"; otherwise the bar is one continuous strip.
+// Which sections go where comes from the active layout (core/LayoutManager,
+// layouts/*.json, overridable with config.json -> layout.overrides.bar).
+// In floating mode every group is its own rounded "island"; otherwise the bar
+// is one continuous strip. The "split" style (Cat Island) leaves the centre
+// free for the island.
 WlrLayershell {
     id: root
 
@@ -64,14 +67,14 @@ WlrLayershell {
             id: leftGroup
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            sections: Config.bar.left
+            sections: LayoutManager.sections("left")
             barWindow: root
             island: root.floating
         }
 
         BarGroup {
             anchors.centerIn: parent
-            sections: Config.bar.center
+            sections: LayoutManager.barStyle === "split" ? [] : LayoutManager.sections("center")
             barWindow: root
             island: root.floating
         }
@@ -79,7 +82,7 @@ WlrLayershell {
         BarGroup {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            sections: Config.bar.right
+            sections: LayoutManager.sections("right")
             barWindow: root
             island: root.floating
         }

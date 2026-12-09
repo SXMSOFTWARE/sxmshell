@@ -1,0 +1,1 @@
+{ "system": { "pollInterval": 600000, "gpuPollInterval": 600000 } }

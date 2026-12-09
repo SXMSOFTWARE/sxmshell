@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import qs.config
 import qs.core
+import qs.themes
 import "../core/Utils.js" as Utils
 
 // Installed applications (freedesktop .desktop entries) and search.
@@ -90,10 +91,21 @@ Singleton {
         return AppState.recentApps.map(id => find(id)).filter(a => a !== null).slice(0, 6);
     }
 
+    // True for a moment after launch() (the cat drips while apps start).
+    property bool launching: false
+
+    Timer {
+        id: launchingTimer
+        interval: Theme.hold(1200)
+        onTriggered: root.launching = false
+    }
+
     function launch(entry) {
         if (!entry)
             return;
         AppState.recordLaunch(entry.id);
+        root.launching = true;
+        launchingTimer.restart();
         if (entry.runInTerminal)
             Quickshell.execDetached([Config.launcher.terminal, "-e", ...entry.command]);
         else

@@ -1,0 +1,16 @@
+{
+    "id": "islands",
+    "name": "Islands",
+    "description": "Floating islands along the top edge with the clock in the middle, plus the dock.",
+    "shells": {
+        "topbar": { "enabled": true, "style": "islands" },
+        "island": { "enabled": false, "ears": false },
+        "dock": { "enabled": true, "mascot": true }
+    },
+    "bar": {
+        "left": ["launcher", "workspaces", "activewindow"],
+        "center": ["clock"],
+        "right": ["system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "notifications", "controlcenter"]
+    },
+    "notifications": { "popups": true }
+}

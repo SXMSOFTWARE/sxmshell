@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 QtObject {
     id: root
     property bool keepOnReload
@@ -22,6 +23,7 @@ QtObject {
         { appName: "Spotify", appIcon: "spotify", summary: "Now playing", body: "Midnight City — M83" },
         { appName: "System", appIcon: "", summary: "Updates available", body: "42 packages can be upgraded with <b>pacman -Syu</b>", actions: [{ identifier: "update", text: "Update now", invoke: function () {} }, { identifier: "later", text: "Later", invoke: function () {} }] }
     ]
+    Component.onCompleted: StubDesktop.notificationServer = root
     property Timer _t: Timer {
         interval: 50
         running: true

@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Quick checks before committing.
 #   1. Unit tests for the JS colour engine / helpers (Node)
-#   2. QML smoke test + screenshot against stub Quickshell modules (PySide6)
+#   2. QML smoke test of every preview state against stub Quickshell modules (PySide6)
+#   3. Idle check: a settled desktop draws (almost) no frames
 set -euo pipefail
 cd "$(dirname "$0")/.."
 node tests/unit.test.js
+tests/preview/all-states.sh
 if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
-    xvfb-run -a -s "-screen 0 1920x1080x24" python3 tests/preview/run.py --out /tmp/sxmshell-preview.png
+    run=(xvfb-run -a -s "-screen 0 1920x1080x24" python3)
 else
-    python3 tests/preview/run.py --out /tmp/sxmshell-preview.png
+    run=(python3)
 fi
+"${run[@]}" tests/preview/run.py --state idle --config tests/preview/configs/quiet.json \
+    --idle-frames 20 --out /tmp/sxmshell-idle.png

@@ -25,15 +25,16 @@ jobs:
             fonts-inter papirus-icon-theme
           pip install PySide6==6.10.1
 
-      - name: QML smoke test (stub Quickshell)
+      - name: QML smoke test (stub Quickshell, every preview state)
+        run: OUT=previews tests/preview/all-states.sh
+
+      - name: Idle check (the cat adds no redraws to an idle desktop)
         run: |
-          for state in "" launcher controlcenter network bluetooth audio; do
-            xvfb-run -a -s "-screen 0 1920x1080x24" \
-              python tests/preview/run.py --state "$state" --out "preview-${state:-desktop}.png"
-          done
+          xvfb-run -a -s "-screen 0 1920x1080x24" python tests/preview/run.py \
+            --state idle --config tests/preview/configs/quiet.json --idle-frames 20 --out previews/idle.png
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: previews
-          path: preview-*.png
+          path: previews/

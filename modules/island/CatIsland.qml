@@ -1,0 +1,219 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.config
+import qs.core
+import qs.components
+import qs.services
+import qs.themes
+import "views"
+import "../../core/Moments.js" as Moments
+
+// Cat Island: the morphing island with cat ears at the top centre of the
+// Cat Island layout. Its state, by priority (core/Moments.js):
+//   osd > notification > media > idle
+// It grows and shrinks between states; the window is click-through outside
+// the island (input mask).
+WlrLayershell {
+    id: root
+
+    required property ShellScreen modelData
+
+    readonly property int gap: Config.bar.floating ? Config.bar.margin : 0
+    readonly property bool ears: (LayoutManager.current.shells?.island?.ears ?? true) && gap >= 6
+    readonly property real compactHeight: Config.bar.height - (ears ? 6 : 0)
+    property bool expanded: false
+    // Newest notification while it is being shown in the island.
+    property var recent: null
+
+    readonly property string islandState: Moments.islandState({
+        osd: Osd.active,
+        notification: recent !== null,
+        media: Media.playing
+    })
+    readonly property real targetWidth: {
+        const pad = 2 * Theme.spacing.lg;
+        switch (islandState) {
+        case "osd":
+            return osdView.implicitWidth + pad;
+        case "notification":
+            return Math.min(560, notificationView.implicitWidth + pad);
+        case "media":
+            return mediaView.implicitWidth + pad;
+        default:
+            return idleView.implicitWidth + pad;
+        }
+    }
+    readonly property real targetHeight: islandState === "notification" ? 96 : islandState === "media" && expanded ? 150 : compactHeight
+    readonly property real islandWidth: shape.w
+    // Width the active view lays its content out in (for the fit checks).
+    readonly property real viewWidth: islandState === "media" ? mediaView.width : islandState === "notification" ? notificationView.width : islandState === "osd" ? osdView.width : idleView.width
+
+    onIslandStateChanged: if (islandState !== "media") expanded = false
+
+    screen: modelData
+    namespace: "sxmshell-island"
+    layer: WlrLayer.Top
+    exclusionMode: ExclusionMode.Ignore
+    exclusiveZone: 0
+    color: "transparent"
+    implicitHeight: 200
+
+    anchors {
+        top: true
+        left: true
+        right: true
+    }
+
+    mask: Region {
+        item: frame
+    }
+
+    Connections {
+        target: Notifications
+
+        function onArrived(notification, critical) {
+            if (Notifications.dnd && !critical)
+                return;
+            root.recent = notification;
+            recentTimer.restart();
+            notification.closed.connect(() => {
+                if (root.recent === notification)
+                    root.recent = null;
+            });
+        }
+    }
+
+    Timer {
+        id: recentTimer
+        interval: Theme.hold(4000)
+        onTriggered: root.recent = null
+    }
+
+    Item {
+        id: frame
+
+        x: Math.round((parent.width - width) / 2)
+        y: root.gap + (root.ears ? 6 : 0) - shape.bodyTop
+        width: shape.width
+        height: shape.height
+
+        Elevation {
+            target: body
+            blur: 18
+            offset.y: 4
+        }
+
+        IslandShape {
+            id: shape
+
+            w: root.targetWidth
+            h: root.targetHeight
+            ears: root.ears
+
+            Behavior on w {
+                NumberAnimation {
+                    duration: Theme.duration(420)
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.1
+                }
+            }
+            Behavior on h {
+                NumberAnimation {
+                    duration: Theme.duration(420)
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.1
+                }
+            }
+        }
+
+        Item {
+            id: body
+
+            readonly property real radius: shape.radius
+
+            y: shape.bodyTop
+            width: shape.w
+            height: shape.h
+            clip: true
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.islandState === "media") {
+                        root.expanded = !root.expanded;
+                    } else if (root.islandState === "notification") {
+                        root.recent = null;
+                        ShellState.toggleControlCenter("main");
+                    } else if (root.islandState === "idle") {
+                        ShellState.toggleControlCenter("main");
+                    }
+                }
+            }
+
+            component StateView: Item {
+                id: sv
+
+                required property string name
+                readonly property bool current: root.islandState === sv.name
+
+                anchors.centerIn: parent
+                opacity: current ? 1 : 0
+                scale: current ? 1 : 0.92
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.anim.medium
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.anim.medium
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+
+            StateView {
+                name: "idle"
+                width: idleView.implicitWidth
+                height: idleView.implicitHeight
+                IdleView {
+                    id: idleView
+                }
+            }
+            StateView {
+                name: "media"
+                width: mediaView.implicitWidth
+                height: mediaView.implicitHeight
+                MediaView {
+                    id: mediaView
+                    expanded: root.expanded
+                    anchors.fill: parent
+                }
+            }
+            StateView {
+                name: "notification"
+                width: Math.min(560 - 2 * Theme.spacing.lg, notificationView.implicitWidth)
+                height: notificationView.implicitHeight
+                NotificationView {
+                    id: notificationView
+                    anchors.fill: parent
+                    notification: root.recent
+                }
+            }
+            StateView {
+                name: "osd"
+                width: osdView.implicitWidth
+                height: osdView.implicitHeight
+                OsdView {
+                    id: osdView
+                }
+            }
+        }
+    }
+}

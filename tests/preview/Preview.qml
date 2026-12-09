@@ -7,6 +7,12 @@ Window {
     id: desktop
 
     property var shell: null
+    // Layer-shell windows are composited here (promo zoom insets read it).
+    property alias layerHost: layerHost
+    // Wallpaper tints; the promo binds these to the theme accent.
+    property color tint: "#ff2d55"
+    property color tintDeep: "#3b0a17"
+    property color frameColor: "#dc143c"
 
     width: StubDesktop.screenWidth
     height: StubDesktop.screenHeight
@@ -24,7 +30,7 @@ Window {
         }
         QtObject {
             id: wallpaper
-            property color c1: "#3b0a17"
+            property color c1: desktop.tintDeep
             property color c2: "#1a0a12"
             property color c3: "#0b0710"
         }
@@ -36,14 +42,14 @@ Window {
             radius: 350
             opacity: 0.35
             gradient: Gradient {
-                GradientStop { position: 0; color: "#ff2d55" }
+                GradientStop { position: 0; color: desktop.tint }
                 GradientStop { position: 1; color: "transparent" }
             }
         }
         // Fake windows so translucency is visible
         Rectangle {
             x: 140; y: 120; width: 900; height: 600; radius: 12
-            color: "#1d1b22"; border.color: "#dc143c"; border.width: 2
+            color: "#1d1b22"; border.color: desktop.frameColor; border.width: 2
             Text { x: 24; y: 20; color: "#b9a6ad"; font.family: "JetBrains Mono"; font.pixelSize: 15; text: "~/projects/sxmshell — nvim shell.qml\n\nShellRoot {\n    Main {}\n}" }
         }
     }

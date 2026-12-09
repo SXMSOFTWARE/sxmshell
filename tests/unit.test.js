@@ -120,4 +120,227 @@ test("formatting", () => {
     assert.strictEqual(U.percent(0.426), "43%");
 });
 
+
+// ---- Cat geometry (components/mascot/CatPaths.js) -------------------------
+function tryLoad(file) {
+    try {
+        return load(file);
+    } catch (e) {
+        return { __error: e.message };
+    }
+}
+const CAT = tryLoad("components/mascot/CatPaths.js");
+
+function needCat() {
+    assert.ok(!CAT.__error, "CatPaths.js did not load: " + CAT.__error);
+}
+
+test("cat paths use only absolute M L C Q Z commands", () => {
+    needCat();
+    for (const [name, d] of Object.entries(CAT.parts)) {
+        assert.match(d, /^[MLCQZ0-9.,\s-]+$/, name);
+        assert.ok(d.trim().startsWith("M"), name + " starts with M");
+    }
+});
+
+test("cat paths stay inside the viewBox", () => {
+    needCat();
+    for (const [name, d] of Object.entries(CAT.parts)) {
+        const b = CAT.bbox(d);
+        assert.ok(b.x0 >= 0 && b.y0 >= 0 && b.x1 <= CAT.viewBox.w && b.y1 <= CAT.viewBox.h, `${name} ${JSON.stringify(b)}`);
+    }
+});
+
+test("cat keeps the logo's asymmetry", () => {
+    needCat();
+    const area = b => (b.x1 - b.x0) * (b.y1 - b.y0);
+    assert.ok(CAT.bbox(CAT.parts.earL).y0 < CAT.bbox(CAT.parts.earR).y0, "left ear taller");
+    assert.ok(area(CAT.bbox(CAT.parts.eyeL)) > area(CAT.bbox(CAT.parts.eyeR)), "left eye bigger");
+    assert.ok(CAT.bbox(CAT.parts.dripMain).y1 > CAT.bbox(CAT.parts.dripSide).y1, "main drip longer");
+});
+
+test("cat pupils sit inside their eyes", () => {
+    needCat();
+    for (const [p, e] of [[CAT.pupilL, CAT.parts.eyeL], [CAT.pupilR, CAT.parts.eyeR]]) {
+        const b = CAT.bbox(e);
+        assert.ok(p.cx - p.rx >= b.x0 && p.cx + p.rx <= b.x1 && p.cy - p.ry >= b.y0 && p.cy + p.ry <= b.y1);
+    }
+});
+
+
+// ---- Moment rules (core/Moments.js) ---------------------------------------
+const M = tryLoad("core/Moments.js");
+function needM() {
+    assert.ok(!M.__error, "Moments.js did not load: " + M.__error);
+}
+
+test("badgeText caps at 9+", () => {
+    needM();
+    assert.strictEqual(M.badgeText(0), "");
+    assert.strictEqual(M.badgeText(-2), "");
+    assert.strictEqual(M.badgeText(1), "+1");
+    assert.strictEqual(M.badgeText(9), "+9");
+    assert.strictEqual(M.badgeText(10), "9+");
+});
+
+test("momentsEnabled needs intensity, speed, no fullscreen and visibility", () => {
+    needM();
+    const base = { intensity: "subtle", speed: 1, fullscreen: false, visible: true };
+    assert.strictEqual(M.momentsEnabled(base), true);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { intensity: "full" })), true);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { intensity: "off" })), false);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { speed: 0 })), false);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { fullscreen: true })), false);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { visible: false })), false);
+});
+
+test("moodFor priority: dnd > tired > loading > hovered > idle", () => {
+    needM();
+    const s = o => M.moodFor(Object.assign({ dnd: false, batteryPct: 80, charging: false, loading: false, hovered: false }, o));
+    assert.strictEqual(s({}), "idle");
+    assert.strictEqual(s({ hovered: true }), "curious");
+    assert.strictEqual(s({ loading: true, hovered: true }), "alert");
+    assert.strictEqual(s({ batteryPct: 14, loading: true }), "tired");
+    assert.strictEqual(s({ batteryPct: 15 }), "idle");
+    assert.strictEqual(s({ batteryPct: 5, charging: true }), "idle");
+    assert.strictEqual(s({ dnd: true, batteryPct: 5 }), "sleepy");
+    assert.strictEqual(s({ batteryPct: -1 }), "idle", "no battery");
+});
+
+test("peekDecision: dnd blocks unless critical, peeking updates", () => {
+    needM();
+    const d = o => M.peekDecision(Object.assign({ enabled: true, dnd: false, critical: false, peeking: false }, o));
+    assert.strictEqual(d({}), "start");
+    assert.strictEqual(d({ enabled: false }), "none");
+    assert.strictEqual(d({ dnd: true }), "none");
+    assert.strictEqual(d({ dnd: true, critical: true }), "start");
+    assert.strictEqual(d({ peeking: true }), "update");
+    assert.strictEqual(d({ peeking: true, dnd: true }), "none");
+});
+
+test("nextBlinkDelay stays in 8..20 s", () => {
+    needM();
+    assert.strictEqual(M.nextBlinkDelay(0), 8000);
+    assert.strictEqual(M.nextBlinkDelay(1), 20000);
+    assert.strictEqual(M.nextBlinkDelay(0.5), 14000);
+    assert.strictEqual(M.nextBlinkDelay(7), 20000);
+});
+
+test("islandState priority: osd > notification > media > idle", () => {
+    needM();
+    assert.strictEqual(M.islandState({ osd: false, notification: false, media: false }), "idle");
+    assert.strictEqual(M.islandState({ osd: false, notification: false, media: true }), "media");
+    assert.strictEqual(M.islandState({ osd: false, notification: true, media: true }), "notification");
+    assert.strictEqual(M.islandState({ osd: true, notification: true, media: true }), "osd");
+});
+
+
+// ---- Layouts (layouts/Layouts.js + layouts/*.json) ------------------------
+const L = tryLoad("layouts/Layouts.js");
+function needL() {
+    assert.ok(!L.__error, "Layouts.js did not load: " + L.__error);
+}
+function readLayout(id) {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "layouts", id + ".json"), "utf8"));
+}
+const KNOWN = ["launcher", "workspaces", "activewindow", "clock", "system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "media", "notifications", "controlcenter"];
+
+test("layout merge: objects deep-merge, arrays replace", () => {
+    needL();
+    const def = { id: "x", shells: { topbar: { enabled: true, style: "split" } }, bar: { left: ["a", "b"], right: ["c"] } };
+    const m = L.merge(def, { shells: { topbar: { style: "islands" } }, bar: { left: ["z"] } });
+    assert.strictEqual(m.shells.topbar.enabled, true);
+    assert.strictEqual(m.shells.topbar.style, "islands");
+    assert.strictEqual(JSON.stringify(m.bar.left), '["z"]');
+    assert.strictEqual(JSON.stringify(m.bar.right), '["c"]');
+    assert.strictEqual(def.shells.topbar.style, "split", "input not mutated");
+    assert.strictEqual(L.merge(def, null).bar.left.length, 2);
+    assert.strictEqual(L.merge(def, "junk").bar.left.length, 2);
+});
+
+test("layout merge keeps the layout's object when an override is not one, and warns", () => {
+    needL();
+    const def = { id: "x", shells: { topbar: { enabled: true }, dock: { enabled: true } }, bar: { left: ["a"], right: ["c"] } };
+    const warnings = [];
+    const m = L.merge(def, { bar: "x", shells: { dock: "no" } }, warnings);
+    assert.strictEqual(JSON.stringify(m.bar), JSON.stringify(def.bar));
+    assert.strictEqual(m.shells.dock.enabled, true);
+    assert.strictEqual(m.shells.topbar.enabled, true);
+    assert.ok(warnings.some(w => w.indexOf("bar") >= 0), warnings.join("; "));
+    assert.ok(warnings.some(w => w.indexOf("shells.dock") >= 0), warnings.join("; "));
+    const w2 = [];
+    assert.strictEqual(L.merge(def, { shells: ["dock"] }, w2).shells.dock.enabled, true);
+    assert.strictEqual(w2.length, 1);
+});
+
+test("layout validate drops unknown sections and fixes non-arrays", () => {
+    needL();
+    const r = L.validate({ id: "x", bar: { left: ["audio", "nope"], center: "clock", right: null } }, KNOWN);
+    assert.strictEqual(JSON.stringify(r.def.bar.left), '["audio"]');
+    assert.strictEqual(JSON.stringify(r.def.bar.center), "[]");
+    assert.strictEqual(JSON.stringify(r.def.bar.right), "[]");
+    assert.ok(r.warnings.length >= 2, r.warnings.join("; "));
+    assert.ok(r.warnings.some(w => w.indexOf("nope") >= 0));
+});
+
+test("layout resolve falls back to catisland", () => {
+    needL();
+    const defs = { catisland: { id: "catisland" }, islands: { id: "islands" } };
+    assert.strictEqual(L.resolve("islands", defs).id, "islands");
+    assert.strictEqual(L.resolve("frame", defs).id, "catisland");
+    assert.strictEqual(L.resolve("", defs).id, "catisland");
+    assert.strictEqual(L.resolve(undefined, defs).id, "catisland");
+});
+
+test("built-in layouts are valid", () => {
+    needL();
+    for (const id of ["catisland", "islands"]) {
+        const def = readLayout(id);
+        assert.strictEqual(def.id, id);
+        const r = L.validate(def, KNOWN);
+        assert.strictEqual(r.warnings.length, 0, id + ": " + r.warnings.join("; "));
+        for (const k of ["topbar", "island", "dock"])
+            assert.strictEqual(typeof def.shells[k].enabled, "boolean", id + " " + k);
+    }
+    const ci = readLayout("catisland");
+    assert.strictEqual(ci.shells.island.enabled, true);
+    assert.strictEqual(ci.shells.topbar.style, "split");
+    assert.strictEqual(ci.notifications.popups, false);
+    assert.strictEqual(ci.bar.center.length, 0);
+    const is = readLayout("islands");
+    assert.strictEqual(is.shells.island.enabled, false);
+    assert.strictEqual(is.notifications.popups, true);
+    assert.strictEqual(JSON.stringify(is.bar.center), '["clock"]');
+});
+
+
+// ---- Cat icons (components/icons/CatIcons.js) -----------------------------
+const ICONS = tryLoad("components/icons/CatIcons.js");
+const ICON_NAMES = ["launcher", "bell-cat", "bell-cat-dot", "bell-cat-zzz", "loading", "empty", "no-results", "offline",
+    "battery-low", "lock", "sleep", "power", "settings", "error", "paw", "cat-face"];
+
+test("cat icon set has exactly the 16 names", () => {
+    assert.ok(!ICONS.__error, ICONS.__error);
+    assert.strictEqual(JSON.stringify(Object.keys(ICONS.icons).sort()), JSON.stringify(ICON_NAMES.slice().sort()));
+});
+
+test("cat icon paths are valid and fit 24x24", () => {
+    assert.ok(!ICONS.__error, ICONS.__error);
+    for (const name of ICON_NAMES) {
+        const d = ICONS.icons[name];
+        assert.match(d, /^[MLCQZ0-9.,\s-]+$/, name);
+        const b = CAT.bbox(d);
+        assert.ok(b.x0 >= 0 && b.y0 >= 0 && b.x1 <= 24 && b.y1 <= 24, `${name} ${JSON.stringify(b)}`);
+    }
+});
+
+test("cat icon holes wind opposite to their shapes", () => {
+    assert.ok(!ICONS.__error, ICONS.__error);
+    // signed area of a polygon through the on-curve points
+    assert.ok(ICONS.signedArea(ICONS.circle(12, 12, 5)) > 0);
+    assert.ok(ICONS.signedArea(ICONS.circle(12, 12, 5, true)) < 0);
+    assert.ok(ICONS.signedArea(ICONS.rect(2, 2, 4, 4)) > 0);
+    assert.ok(ICONS.signedArea(ICONS.rect(2, 2, 4, 4, true)) < 0);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

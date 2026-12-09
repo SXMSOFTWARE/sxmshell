@@ -1,11 +1,14 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import qs.config
 import qs.core
 import qs.components
+import qs.components.icons
+import qs.components.identity
 import qs.integrations
 import qs.services
 import qs.themes
@@ -28,6 +31,9 @@ OverlayWindow {
     readonly property bool commandMode: Config.launcher.allowCommands && prefix !== "" && query.startsWith(prefix)
     readonly property var results: commandMode ? [] : Apps.search(query, category)
     readonly property bool grid: Config.launcher.layout === "grid"
+    // identity "full": the launcher spreads open like ink from the dock cat.
+    readonly property bool inkReveal: Config.identity.intensity === "full" && Config.mascot.moments.inkLauncher && Theme.anim.enabled
+    readonly property bool emptyStateCat: Config.identity.intensity !== "off"
 
     screen: Compositor.focusedScreen
     namespace: "sxmshell-launcher"
@@ -39,7 +45,6 @@ OverlayWindow {
     onOpenChanged: {
         if (open) {
             query = "";
-            search.text = "";
             category = "all";
             list.currentIndex = 0;
             hoverArmed = false;
@@ -86,6 +91,25 @@ OverlayWindow {
         target: card
     }
 
+    InkReveal {
+        id: ink
+
+        x: card.x
+        y: card.y
+        width: card.width
+        height: card.height
+        origin: Qt.point(width / 2, height + 120)
+        progress: root.open || !root.inkReveal ? 1 : 0
+
+        Behavior on progress {
+            enabled: root.inkReveal
+            NumberAnimation {
+                duration: Theme.duration(root.open ? 560 : 260)
+                easing.type: root.open ? Easing.OutCubic : Easing.InCubic
+            }
+        }
+    }
+
     Rectangle {
         id: card
 
@@ -114,8 +138,21 @@ OverlayWindow {
             }
         }
 
+        layer.enabled: root.inkReveal && ink.progress < 1
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: ink
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 0.2
+        }
+
         MouseArea {
             anchors.fill: parent
+        }
+
+        DripEdge {
+            seed: 7
+            minIntensity: "full"
         }
 
         ColumnLayout {
@@ -157,6 +194,9 @@ OverlayWindow {
                     font.pixelSize: Theme.font.title
                     focus: true
                     clip: true
+                    // root.query is the source of truth, so it can also be set
+                    // from outside (IPC, previews).
+                    text: root.query
 
                     onTextChanged: {
                         root.query = text;
@@ -452,11 +492,23 @@ OverlayWindow {
                     }
                 }
 
-                StyledText {
+                Column {
                     anchors.centerIn: parent
                     visible: list.count === 0
-                    text: root.category === "favorites" && root.query === "" ? "No favourites yet. Right-click an app or press Ctrl+F." : "No applications found"
-                    color: Theme.colors.onSurfaceVariant
+                    spacing: Theme.spacing.md
+
+                    IdentityIcon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        cat: "no-results"
+                        material: "search_off"
+                        size: 56
+                        color: Theme.alpha(Theme.colors.onSurfaceVariant, 0.6)
+                    }
+                    StyledText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.category === "favorites" && root.query === "" ? "No favourites yet. Right-click an app or press Ctrl+F." : "No applications found"
+                        color: Theme.colors.onSurfaceVariant
+                    }
                 }
             }
 

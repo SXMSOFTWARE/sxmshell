@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 import qs.config
+import qs.core
 
 // freedesktop notification daemon (org.freedesktop.Notifications).
 // Make sure no other daemon (mako, dunst, swaync) is running.
@@ -18,6 +19,10 @@ Singleton {
     readonly property var history: server.trackedNotifications.values.slice().reverse()
     readonly property int count: server.trackedNotifications.values.length
     property list<QtObject> popups: []
+    // Arrived since the control center was last opened (the cat's "+N").
+    property int unread: 0
+    // Every notification that is not from a muted app, DND or not.
+    signal arrived(var notification, bool critical)
     // notification id -> receive time (ms)
     property var times: ({})
 
@@ -58,6 +63,14 @@ Singleton {
         return times[n.id] ?? Date.now();
     }
 
+    Connections {
+        target: ShellState
+        function onControlCenterOpenChanged() {
+            if (ShellState.controlCenterOpen)
+                root.unread = 0;
+        }
+    }
+
     NotificationServer {
         id: server
 
@@ -79,7 +92,11 @@ Singleton {
                 tracked[i].dismiss();
 
             const critical = n.urgency === NotificationUrgency.Critical;
-            if ((root.dnd && !critical) || root.isMuted(n.appName))
+            if (root.isMuted(n.appName))
+                return;
+            root.unread++;
+            root.arrived(n, critical);
+            if (root.dnd && !critical)
                 return;
             const next = [n].concat(root.popups.filter(p => p.id !== n.id));
             root.popups = next.slice(0, Math.max(1, Config.notifications.maxPopups));

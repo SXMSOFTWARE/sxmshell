@@ -1,0 +1,16 @@
+{
+    "id": "catisland",
+    "name": "Cat Island",
+    "description": "SxM's own layout: a morphing island with cat ears at the top centre, slim side strips and the cat dock.",
+    "shells": {
+        "topbar": { "enabled": true, "style": "split" },
+        "island": { "enabled": true, "ears": true },
+        "dock": { "enabled": true, "mascot": true }
+    },
+    "bar": {
+        "left": ["workspaces", "activewindow"],
+        "center": [],
+        "right": ["tray", "system", "network", "bluetooth", "audio", "battery", "controlcenter"]
+    },
+    "notifications": { "popups": false }
+}

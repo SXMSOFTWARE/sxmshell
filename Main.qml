@@ -11,6 +11,9 @@ Scope {
         source: Qt.resolvedUrl("modules/bar/BarModule.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/island/IslandModule.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/dock/DockModule.qml")
     }
     SafeModule {
@@ -21,6 +24,9 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/notifications/NotificationPopups.qml")
+    }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/mascot/MascotModule.qml")
     }
 
     Ipc {}

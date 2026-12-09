@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.components
+import qs.components.identity
 import qs.services
 import qs.themes
 import qs.modules.controlcenter
@@ -26,6 +27,11 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        DripLoader {
+            visible: Network.scanning
+            running: Network.scanning
+            size: 18
+        }
         StyledText {
             Layout.fillWidth: true
             text: Network.type === "ethernet" ? "Connected via Ethernet (" + Network.connection + ")" : Network.scanning ? "Scanning…" : Network.networks.length + " networks"

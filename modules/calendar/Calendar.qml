@@ -15,9 +15,9 @@ import "../../core/Calendar.js" as Cal
 OverlayWindow {
     id: root
 
-    readonly property bool barBottom: Config.bar.position === "bottom"
-    readonly property int edge: Config.bar.margin + Config.bar.height + Theme.spacing.sm
-    readonly property string side: LayoutManager.sections("right").indexOf("clock") >= 0 ? "right" : LayoutManager.sections("left").indexOf("clock") >= 0 ? "left" : "center"
+    readonly property bool barBottom: LayoutManager.panelEdge === "bottom"
+    readonly property int edge: LayoutManager.panelInset
+    readonly property string side: !LayoutManager.barShown ? "center" : LayoutManager.sections("right").indexOf("clock") >= 0 ? "right" : LayoutManager.sections("left").indexOf("clock") >= 0 ? "left" : "center"
     readonly property date today: Time.now
     readonly property string todayIso: Qt.formatDate(today, "yyyy-MM-dd")
     property int year: today.getFullYear()

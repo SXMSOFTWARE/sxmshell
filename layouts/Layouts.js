@@ -59,7 +59,37 @@ function validate(def, knownSections) {
             return ok;
         });
     }
+    // Optional section lists the dock shows beside its apps.
+    const dock = out.shells && out.shells.dock;
+    if (isObject(dock)) {
+        for (const side of ["leading", "trailing"]) {
+            const list = dock[side];
+            if (list === undefined)
+                continue;
+            if (!Array.isArray(list)) {
+                warnings.push("shells.dock." + side + " must be a list, got " + JSON.stringify(list));
+                dock[side] = [];
+                continue;
+            }
+            dock[side] = list.filter(id => {
+                const ok = knownSections.indexOf(id) >= 0;
+                if (!ok)
+                    warnings.push("unknown section '" + id + "' in shells.dock." + side);
+                return ok;
+            });
+        }
+    }
     return { def: out, warnings: warnings };
+}
+
+// Which screen edge popups (control center, calendar) open from: the top
+// bar's edge, or the dock's when there is no top bar.
+function panelEdge(def, barPosition, dockPosition) {
+    const shells = (def && def.shells) || {};
+    const bar = shells.topbar ? shells.topbar.enabled !== false : true;
+    if (bar)
+        return barPosition === "bottom" ? "bottom" : "top";
+    return dockPosition === "bottom" ? "bottom" : "top";
 }
 
 function resolve(id, defs) {

@@ -15,8 +15,8 @@ import qs.themes
 OverlayWindow {
     id: root
 
-    readonly property bool barBottom: Config.bar.position === "bottom"
-    readonly property int edge: Config.bar.margin + Config.bar.height + Theme.spacing.sm
+    readonly property bool barBottom: LayoutManager.panelEdge === "bottom"
+    readonly property int edge: LayoutManager.panelInset
 
     screen: Compositor.focusedScreen
     namespace: "sxmshell-controlcenter"

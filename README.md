@@ -41,7 +41,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
 | **SxMnotifications** | freedesktop notification server: popups with actions, history, Silent mode, per-app mute, position. |
 | **Updates** | `checkupdates` plus `paru -Qua` / `yay -Qua`, checked hourly. Upgrading opens your terminal; the shell never sees your sudo password. |
-| **Layouts** | `catisland` (island with cat ears and the cat dock), `islands`, `minimal` (one strip, no dock) and `classic` (full strip and a dock). JSON files, switchable live. |
+| **Layouts** | `catisland` (island with cat ears and the cat dock), `islands`, `minimal` (one strip, no dock), `classic` (full strip and a dock), `frame` (a thin rounded frame around the screen) and `dockcentric` (no top bar; status and clock live in the dock). JSON files, switchable live. |
 | **Theme** | Graphite surfaces with one accent. Seeds from a preset, a hex value, the wallpaper (matugen), pywal / wallust or a base16 scheme. Light / dark, radius, transparency, surface tint, motion speed. Contrast is unit tested. |
 | **SxM cat** | The mascot in the dock: blinks, peeks in with the unread count, sleeps in Silent mode, looks tired on low battery. Every moment can be switched off; it never animates over a fullscreen app. |
 
@@ -137,7 +137,8 @@ qs -c sxmshell ipc call lock lock          # hypridle: lock_cmd = this
 - [x] OSD for volume / brightness (in the Cat Island)
 - [x] SxMlock: lock screen (PAM, `WlSessionLock`)
 - [x] Settings app
-- [x] Layouts: minimal, classic
+- [x] Layouts: minimal, classic, frame, dock-centric
+- [x] Profile photo
 - [x] Calendar popout and weather
 - [x] Pending updates (pacman + AUR) in the control center
 - [x] Colors from the wallpaper (matugen), pywal / wallust and base16

@@ -44,7 +44,10 @@ WlrLayershell {
         visible: !root.floating
         color: Theme.colors.panel
 
+        // Hairline at the inner edge (not in the frame layout, where the
+        // bar and the frame are one surface).
         Rectangle {
+            visible: !LayoutManager.frame.enabled
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: root.bottom ? undefined : parent.bottom

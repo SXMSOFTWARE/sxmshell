@@ -114,9 +114,10 @@ def start(config=""):
         Component.onCompleted: {
             StubDesktop.env = %s;
             StubDesktop.shellDir = %s;
+            StubDesktop.repoDir = %s;
         }
     }
-    """ % (json.dumps(stub_desktop_setup), json.dumps(qs))).encode())
+    """ % (json.dumps(stub_desktop_setup), json.dumps(qs), json.dumps(ROOT))).encode())
 
     shell_url = QUrl.fromLocalFile(os.path.join(qs, "shell.qml"))
     engine.load(shell_url)

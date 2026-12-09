@@ -35,7 +35,8 @@ system data, not captured on a live Hyprland session.</sub>
 | **SxMbar** | Workspaces, active window, clock, cpu / mem / temperature, GPU, tray (grey icons by default), network, Bluetooth, volume, battery, notifications. Figures are set in a mono face; sections can be reordered per layout. |
 | **SxMcenter** | Opens on a fetch block: the cat beside `user@host`, distro, kernel, package count, pending updates (click to upgrade) and uptime. Then Wi-Fi and Bluetooth, four quick chips (Silent, Night, Dark / Light, power profile), volume and brightness, media, a resource readout and the notification history. |
 | **SxMlauncher** | Fuzzy search over installed apps, categories, favorites, recents, list or grid, `>command` to run a shell command. Keycaps in the footer show the keys. |
-| **SxMsettings** | `Super + ,`. Appearance, layout, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
+| **SxMsettings** | `Super + ,`. Account (profile photo, name), appearance, layout, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
+| **Profile** | Your photo in the control center and on the lock screen, the cat when there is none. A picture chosen in Settings is copied to `~/.face`, so SDDM shows it too. |
 | **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
 | **SxMnotifications** | freedesktop notification server: popups with actions, history, Silent mode, per-app mute, position. |

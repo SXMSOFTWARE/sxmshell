@@ -16,6 +16,7 @@ OverlayWindow {
     id: root
 
     readonly property var pages: [
+        { id: "account", label: "Account", icon: "account_circle" },
         { id: "appearance", label: "Appearance", icon: "palette" },
         { id: "layout", label: "Layout", icon: "dashboard" },
         { id: "dock", label: "Dock and launcher", icon: "space_dashboard" },

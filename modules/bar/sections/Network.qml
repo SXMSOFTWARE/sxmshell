@@ -15,8 +15,7 @@ BarButton {
     IdentityIcon {
         cat: Network.available && !Network.connected ? "offline" : ""
         material: Network.icon
-        size: 19
-        filled: true
+        size: 18
         color: Network.connected ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
     }
 }

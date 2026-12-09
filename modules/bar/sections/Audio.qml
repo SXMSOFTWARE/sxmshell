@@ -22,8 +22,7 @@ BarButton {
     Icon {
         anchors.verticalCenter: parent.verticalCenter
         icon: Audio.icon
-        size: 19
-        filled: true
+        size: 18
         color: Audio.muted ? Theme.colors.onSurfaceVariant : Theme.colors.onSurface
     }
 
@@ -31,11 +30,8 @@ BarButton {
         anchors.verticalCenter: parent.verticalCenter
         visible: Audio.ready
         text: Math.round(Audio.volume * 100)
-        font.pixelSize: Theme.font.label
-        font.weight: Font.DemiBold
-        font.features: ({
-                "tnum": 1
-            })
+        font.family: Theme.font.mono
+        font.pixelSize: 12
         color: Theme.colors.onSurfaceVariant
     }
 }

@@ -27,30 +27,21 @@ BarButton {
             anchors.centerIn: parent
             cat: Notifications.dnd ? "bell-cat-zzz" : Notifications.count > 0 ? "bell-cat-dot" : "bell-cat"
             material: Notifications.dnd ? "notifications_off" : Notifications.count > 0 ? "notifications_unread" : "notifications"
-            size: 19
-            filled: true
+            size: 18
             color: Notifications.dnd ? Theme.colors.onSurfaceVariant : Theme.colors.onSurface
         }
 
         Rectangle {
+            // Unread: a small accent dot, no count pill.
             visible: Notifications.count > 0 && !Notifications.dnd
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.rightMargin: -5
-            anchors.topMargin: -4
-            width: Math.max(14, badge.implicitWidth + 6)
-            height: 14
-            radius: 7
+            anchors.rightMargin: -1
+            anchors.topMargin: 1
+            width: 6
+            height: 6
+            radius: 3
             color: Theme.colors.accent
-
-            StyledText {
-                id: badge
-                anchors.centerIn: parent
-                text: Notifications.count > 9 ? "9+" : Notifications.count
-                font.pixelSize: 9
-                font.weight: Font.Bold
-                color: Theme.colors.onAccent
-            }
         }
     }
 }

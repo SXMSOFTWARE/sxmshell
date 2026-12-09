@@ -12,6 +12,23 @@ Singleton {
     property bool controlCenterOpen: false
     // main | network | bluetooth | audio | power
     property string controlCenterPage: "main"
+    property bool settingsOpen: false
+    // appearance | layout | bar | dock | mascot | notifications | system | about
+    property string settingsPage: "appearance"
+
+    function openSettings(page) {
+        closeAll();
+        if (page)
+            settingsPage = page;
+        settingsOpen = true;
+    }
+
+    function toggleSettings() {
+        if (settingsOpen)
+            settingsOpen = false;
+        else
+            openSettings("");
+    }
 
     function toggleLauncher() {
         const next = !launcherOpen;

@@ -12,17 +12,16 @@ Row {
     Icon {
         anchors.verticalCenter: parent.verticalCenter
         icon: parent.icon
-        size: 20
-        filled: true
-        color: Theme.colors.primary
+        size: 18
+        color: Theme.colors.onSurfaceVariant
     }
 
     MiniBar {
         anchors.verticalCenter: parent.verticalCenter
         width: 170
-        height: 8
+        height: 4
         value: Osd.muted ? 0 : Osd.value
-        fill: Theme.colors.accent
+        fill: Theme.colors.onSurface
     }
 
     StyledText {
@@ -30,7 +29,7 @@ Row {
         width: 34
         text: Math.round(Osd.value * 100)
         horizontalAlignment: Text.AlignRight
-        font.weight: Font.Bold
+        font.weight: Font.Medium
         font.features: ({
                 "tnum": 1
             })

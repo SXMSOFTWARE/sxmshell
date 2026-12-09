@@ -4,6 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
+import QtQuick.Effects
+import qs.config
 import qs.components
 import qs.themes
 
@@ -36,10 +38,17 @@ Item {
                 radius: Theme.shape.small
                 color: "transparent"
 
+                // App icons come in their own colours; by default they are
+                // drawn grey so the bar keeps one palette (bar.trayMonochrome).
                 IconImage {
                     anchors.centerIn: parent
-                    implicitSize: 18
+                    implicitSize: 16
                     source: trayItem.modelData.icon
+                    opacity: Config.bar.trayMonochrome ? 0.8 : 1
+                    layer.enabled: Config.bar.trayMonochrome
+                    layer.effect: MultiEffect {
+                        saturation: -1
+                    }
                 }
 
                 StateLayer {

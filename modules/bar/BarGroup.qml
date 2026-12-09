@@ -32,10 +32,10 @@ Item {
         id: bg
         anchors.fill: parent
         visible: root.island
-        radius: Math.min(height / 2, Theme.shape.extraLarge)
+        radius: Theme.shape.large
         color: Theme.colors.panel
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.outlineVariant, 0.5)
+        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
     }
 
     Row {

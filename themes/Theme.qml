@@ -28,7 +28,7 @@ Singleton {
             surface: Config.theme.colors.surface
         })
 
-    readonly property var roles: ColorUtils.generate(preset, overrides, dark)
+    readonly property var roles: ColorUtils.generate(preset, overrides, dark, Config.theme.surfaceTint)
 
     // 0..1 opacity used by panels and popups.
     readonly property real panelOpacity: 1 - Math.max(0, Math.min(0.9, Config.theme.transparency))
@@ -43,12 +43,14 @@ Singleton {
         })
 
     readonly property QtObject shape: QtObject {
+        // With the default 12: keycaps 4, small buttons 6, controls 8,
+        // cards 12, panels 16.
         readonly property real base: Math.max(0, Config.theme.radius)
-        readonly property real extraSmall: Math.round(base * 0.25)
-        readonly property real small: Math.round(base * 0.5)
-        readonly property real medium: Math.round(base * 0.75)
+        readonly property real extraSmall: Math.round(base / 3)
+        readonly property real small: Math.round(base / 2)
+        readonly property real medium: Math.round(base * 2 / 3)
         readonly property real large: base
-        readonly property real extraLarge: Math.round(base * 1.5)
+        readonly property real extraLarge: Math.round(base * 4 / 3)
         readonly property real full: 9999
     }
 
@@ -81,10 +83,12 @@ Singleton {
         readonly property int fast: root.duration(120)
         readonly property int medium: root.duration(240)
         readonly property int slow: root.duration(420)
-        // Material 3 easing curves (cubic-bezier control points).
-        readonly property var standard: [0.2, 0, 0, 1, 1, 1]
-        readonly property var emphasizedDecel: [0.05, 0.7, 0.1, 1, 1, 1]
-        readonly property var emphasizedAccel: [0.3, 0, 0.8, 0.15, 1, 1]
+        // One ease-out curve for everything that moves (cubic-bezier
+        // control points); `exit` only for things leaving the screen.
+        readonly property var curve: [0.22, 1, 0.36, 1, 1, 1]
+        readonly property var standard: curve
+        readonly property var emphasizedDecel: curve
+        readonly property var emphasizedAccel: [0.4, 0, 1, 1, 1, 1]
     }
 
     readonly property QtObject elevation: QtObject {

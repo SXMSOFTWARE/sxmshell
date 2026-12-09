@@ -115,16 +115,16 @@ WlrLayershell {
 
             Behavior on w {
                 NumberAnimation {
-                    duration: Theme.duration(420)
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.1
+                    duration: Theme.duration(380)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.anim.curve
                 }
             }
             Behavior on h {
                 NumberAnimation {
-                    duration: Theme.duration(420)
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.1
+                    duration: Theme.duration(380)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.anim.curve
                 }
             }
         }

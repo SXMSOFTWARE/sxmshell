@@ -68,7 +68,7 @@ Card {
                         anchors.verticalCenter: parent.verticalCenter
                         text: opt.modelData.label
                         font.pixelSize: Theme.font.label
-                        font.weight: opt.selected ? Font.DemiBold : Font.Normal
+                        font.weight: opt.selected ? Font.Medium : Font.Normal
                         color: opt.selected ? Theme.colors.onSecondaryContainer : Theme.colors.onSurfaceVariant
                     }
                 }
@@ -99,7 +99,7 @@ Card {
             StyledText {
                 Layout.fillWidth: true
                 text: "Layout"
-                font.weight: Font.DemiBold
+                font.weight: Font.Medium
             }
         }
 

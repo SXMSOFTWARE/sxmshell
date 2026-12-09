@@ -4,31 +4,91 @@ import qs.components
 import qs.services
 import qs.themes
 
+// Now playing: the album art (or a record when the player sends none),
+// title, artist, position and the three controls.
 Card {
-    readonly property bool active: Media.active
+    id: root
 
-    implicitHeight: 84
+    readonly property bool active: Media.active
+    readonly property real length: Media.player?.length ?? 0
+    property real position: Media.player?.position ?? 0
+
+    implicitHeight: 88
     level: 1
-    clip: true
+    radius: Theme.shape.large
+    border.width: 1
+    border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+
+    // Mpris position does not notify on its own: poll while shown.
+    Timer {
+        running: root.visible && Media.playing
+        interval: 1000
+        repeat: true
+        onTriggered: root.position = Media.player?.position ?? 0
+    }
+
+    function clock(s) {
+        s = Math.max(0, Math.floor(s));
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: Theme.spacing.sm + 2
+        anchors.margins: Theme.spacing.md
         spacing: Theme.spacing.md
 
-        Rectangle {
+        Item {
             Layout.preferredWidth: 64
             Layout.preferredHeight: 64
-            radius: Theme.shape.medium
-            color: Theme.colors.tertiaryContainer
-            clip: true
 
-            Icon {
-                anchors.centerIn: parent
+            // A record: grooves in the neutral ramp, a label in the accent.
+            Rectangle {
+                id: record
+                anchors.fill: parent
                 visible: art.status !== Image.Ready
-                icon: "music_note"
-                size: 28
-                color: Theme.colors.onTertiaryContainer
+                radius: width / 2
+                color: "#111113"
+                border.width: 1
+                border.color: Theme.alpha("#ffffff", 0.08)
+
+                Repeater {
+                    model: 4
+                    Rectangle {
+                        required property int index
+                        anchors.centerIn: parent
+                        width: record.width - 10 - index * 8
+                        height: width
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Theme.alpha("#ffffff", 0.05 + index * 0.01)
+                    }
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 22
+                    height: 22
+                    radius: 11
+                    color: Theme.colors.accent
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 4
+                        height: 4
+                        radius: 2
+                        color: "#111113"
+                    }
+                }
+                // Soft highlight across the vinyl.
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    rotation: -35
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Theme.alpha("#ffffff", 0.07) }
+                        GradientStop { position: 0.5; color: "transparent" }
+                        GradientStop { position: 1; color: Theme.alpha("#ffffff", 0.03) }
+                    }
+                }
             }
             Image {
                 id: art
@@ -43,34 +103,73 @@ Card {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
+
             StyledText {
                 Layout.fillWidth: true
                 text: Media.title
-                font.weight: Font.DemiBold
+                textFormat: Text.PlainText
+                font.weight: Font.Medium
+                elide: Text.ElideRight
             }
             StyledText {
                 Layout.fillWidth: true
                 text: Media.artist
+                textFormat: Text.PlainText
                 font.pixelSize: Theme.font.small
                 color: Theme.colors.onSurfaceVariant
+                elide: Text.ElideRight
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.sm
+                visible: root.length > 0
+                spacing: Theme.spacing.sm
+                MiniBar {
+                    Layout.fillWidth: true
+                    value: root.length > 0 ? root.position / root.length : 0
+                }
+                Text {
+                    text: root.clock(root.position) + " / " + root.clock(root.length)
+                    color: Theme.colors.outline
+                    font.family: Theme.font.mono
+                    font.pixelSize: 11
+                }
             }
         }
 
-        IconButton {
-            icon: "skip_previous"
-            size: 34
-            onClicked: Media.previous()
-        }
-        IconButton {
-            icon: Media.playing ? "pause" : "play_arrow"
-            size: 40
-            toggled: true
-            onClicked: Media.togglePlaying()
-        }
-        IconButton {
-            icon: "skip_next"
-            size: 34
-            onClicked: Media.next()
+        Row {
+            spacing: Theme.spacing.xs
+            IconButton {
+                anchors.verticalCenter: parent.verticalCenter
+                icon: "skip_previous"
+                size: 28
+                iconSize: 18
+                onClicked: Media.previous()
+            }
+            Rectangle {
+                width: 36
+                height: 36
+                radius: Theme.shape.medium
+                color: Theme.colors.onSurface
+                Icon {
+                    anchors.centerIn: parent
+                    icon: Media.playing ? "pause" : "play_arrow"
+                    size: 20
+                    filled: true
+                    color: Theme.colors.surface
+                }
+                StateLayer {
+                    tint: Theme.colors.surface
+                    onClicked: Media.togglePlaying()
+                }
+            }
+            IconButton {
+                anchors.verticalCenter: parent.verticalCenter
+                icon: "skip_next"
+                size: 28
+                iconSize: 18
+                onClicked: Media.next()
+            }
         }
     }
 }

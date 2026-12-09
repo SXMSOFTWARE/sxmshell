@@ -21,8 +21,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.shape.medium
-        color: ShellState.launcherOpen ? Theme.colors.primary : Theme.alpha(Theme.colors.primaryContainer, mouse.containsMouse ? 0.9 : 0.55)
-        scale: mouse.containsMouse ? 1.08 : 1
+        color: ShellState.launcherOpen ? Theme.colors.surfaceContainerHighest : mouse.containsMouse ? Theme.colors.surfaceContainerHigh : "transparent"
+        border.width: ShellState.launcherOpen ? 1 : 0
+        border.color: Theme.alpha(Theme.colors.onSurface, 0.10)
 
         Behavior on scale {
             NumberAnimation {
@@ -46,8 +47,8 @@ Item {
         count: 0
         dripping: CatMoments.loading && CatMoments.enabled
         animated: CatMoments.enabled
-        bodyColor: ShellState.launcherOpen ? Theme.colors.onPrimary : Theme.colors.onSurface
-        eyeColor: ShellState.launcherOpen ? Theme.colors.primary : Theme.colors.surface
+        bodyColor: Theme.colors.onSurface
+        eyeColor: Theme.colors.surface
     }
 
     Connections {

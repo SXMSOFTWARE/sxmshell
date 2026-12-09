@@ -17,7 +17,7 @@ ColumnLayout {
 
     StyledText {
         text: "Output"
-        font.weight: Font.DemiBold
+        font.weight: Font.Medium
         color: Theme.colors.primary
     }
 
@@ -46,7 +46,7 @@ ColumnLayout {
     StyledText {
         Layout.topMargin: Theme.spacing.sm
         text: "Input"
-        font.weight: Font.DemiBold
+        font.weight: Font.Medium
         color: Theme.colors.primary
     }
 

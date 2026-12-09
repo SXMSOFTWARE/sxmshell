@@ -76,7 +76,10 @@ Singleton {
                     property string background: ""
                     property string surface: ""
                 }
-                property real radius: 18
+                // Corner radius of cards; panels use 1.5x, controls 0.75x.
+                property real radius: 12
+                // 0 = graphite surfaces, 1 = surfaces tinted with the preset.
+                property real surfaceTint: 0.08
                 // 0 = fully opaque panels, 1 = fully transparent.
                 property real transparency: 0.12
                 // Blur is drawn by Hyprland; these values are applied with
@@ -85,7 +88,7 @@ Singleton {
                 property int blurSize: 8
                 property int blurPasses: 3
                 property bool applyCompositorBlur: false
-                property real shadow: 0.45
+                property real shadow: 0.3
                 // Multiplier: 2 = twice as fast, 0 = no animations.
                 property real animationSpeed: 1.0
                 property string fontFamily: "Inter"
@@ -98,7 +101,9 @@ Singleton {
                 property bool enabled: true
                 // top | bottom
                 property string position: "top"
-                property int height: 42
+                property int height: 36
+                // Draw tray icons grey instead of in their app colours.
+                property bool trayMonochrome: true
                 // Floating = detached "islands" with a gap to the screen edge.
                 property bool floating: true
                 property int margin: 8
@@ -114,7 +119,7 @@ Singleton {
                 property int count: 6
                 property bool showEmpty: true
                 property bool perMonitor: false
-                property bool showNumbers: false
+                property bool showNumbers: true
             }
 
             property JsonObject dock: JsonObject {
@@ -169,6 +174,14 @@ Singleton {
                 property int pollInterval: 2000
                 property int gpuPollInterval: 3000
                 property int tempWarning: 80
+                // Pending pacman (+ AUR) updates, checked with checkupdates
+                // from pacman-contrib. Never syncs the real database.
+                property JsonObject updates: JsonObject {
+                    property bool enabled: true
+                    property int intervalMinutes: 60
+                    // auto | yay | paru | none
+                    property string aurHelper: "auto"
+                }
             }
 
             property JsonObject nightLight: JsonObject {

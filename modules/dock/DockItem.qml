@@ -52,14 +52,14 @@ Item {
         anchors.centerIn: parent
         width: root.size
         height: root.size
-        scale: root.hovered ? 1.14 : 1
+        scale: root.hovered ? 1.06 : 1
         transformOrigin: root.position === "left" ? Item.Left : root.position === "right" ? Item.Right : Item.Bottom
 
         Behavior on scale {
             NumberAnimation {
                 duration: Theme.anim.fast
-                easing.type: Easing.OutBack
-                easing.overshoot: 2
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.anim.curve
             }
         }
 
@@ -89,11 +89,11 @@ Item {
         }
     }
 
-    // Running indicator: dot, stretched while focused.
+    // Running indicator: a grey dot; the focused app gets a short accent bar.
     Rectangle {
         visible: root.running
-        width: root.vertical ? 4 : (root.focused ? 16 : 5)
-        height: root.vertical ? (root.focused ? 16 : 5) : 4
+        width: root.vertical ? 2 : (root.focused ? 12 : 4)
+        height: root.vertical ? (root.focused ? 12 : 4) : (root.focused ? 2 : 4)
         radius: 2
         color: root.focused ? Theme.colors.accent : Theme.colors.onSurfaceVariant
         x: root.vertical ? (root.position === "left" ? -6 : root.width + 2) : (root.width - width) / 2

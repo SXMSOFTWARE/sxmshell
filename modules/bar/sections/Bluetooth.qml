@@ -15,8 +15,7 @@ BarButton {
 
     Icon {
         icon: BluetoothStatus.icon
-        size: 19
-        filled: BluetoothStatus.enabled
+        size: 18
         color: BluetoothStatus.enabled ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
     }
 }

@@ -81,10 +81,20 @@ for (const preset of P.order) {
     }
 }
 
-test("crimson dark surfaces are burgundy (red hue)", () => {
-    const r = C.generate(P.get("crimson"), {}, true);
+test("surfaces and text stay neutral by default (graphite), whatever the preset", () => {
+    for (const preset of P.order)
+        for (const dark of [true, false]) {
+            const r = C.generate(P.get(preset), {}, dark);
+            for (const role of ["background", "surface", "surfaceContainer", "surfaceContainerHighest", "onSurface", "onSurfaceVariant", "outlineVariant"])
+                assert.ok(C.hsl(r[role]).s <= 0.12, `${preset}/${dark ? "dark" : "light"} ${role} ${r[role]} s=${C.hsl(r[role]).s.toFixed(2)}`);
+        }
+});
+
+test("surface tint 1 brings back the preset's hue (crimson -> burgundy)", () => {
+    const r = C.generate(P.get("crimson"), {}, true, 1);
     const h = C.hsl(r.surface).h * 360;
     assert.ok(h > 330 || h < 15, `hue ${h}`);
+    assert.ok(C.hsl(r.surface).s > 0.3, `s ${C.hsl(r.surface).s}`);
 });
 
 test("overrides win over the preset", () => {
@@ -341,6 +351,41 @@ test("cat icon holes wind opposite to their shapes", () => {
     assert.ok(ICONS.signedArea(ICONS.circle(12, 12, 5, true)) < 0);
     assert.ok(ICONS.signedArea(ICONS.rect(2, 2, 4, 4)) > 0);
     assert.ok(ICONS.signedArea(ICONS.rect(2, 2, 4, 4, true)) < 0);
+});
+
+// ---- Arch system info and updates (core/Arch.js) ----
+const A = tryLoad("core/Arch.js");
+
+test("parseUpdates reads checkupdates and AUR helper lines", () => {
+    assert.ok(!A.__error, "Arch.js did not load: " + A.__error);
+    const out = "linux 6.12.3.arch1-1 -> 6.12.4.arch1-1\nmesa 1:24.2.7-1 -> 1:24.3.1-1\n\nyay-bin 12.4.1-1 -> 12.4.2-1 [ignored]\n";
+    const u = A.parseUpdates(out);
+    assert.strictEqual(u.length, 3);
+    assert.strictEqual(u[0].name, "linux");
+    assert.strictEqual(u[0].from, "6.12.3.arch1-1");
+    assert.strictEqual(u[0].to, "6.12.4.arch1-1");
+    assert.strictEqual(u[2].ignored, true);
+    assert.strictEqual(A.parseUpdates("").length, 0);
+    assert.strictEqual(A.parseUpdates("garbage line\n").length, 0);
+});
+
+test("parseSysInfo reads kernel, host, distro and package count", () => {
+    const i = A.parseSysInfo("6.12.4-arch1-1\nthinkpad\nID=arch\nPRETTY_NAME=\"Arch Linux\"\n1184\n");
+    assert.strictEqual(i.kernel, "6.12.4-arch1-1");
+    assert.strictEqual(i.host, "thinkpad");
+    assert.strictEqual(i.distroId, "arch");
+    assert.strictEqual(i.distro, "Arch Linux");
+    assert.strictEqual(i.packages, 1184);
+    const none = A.parseSysInfo("6.1.0\nbox\nID=debian\nPRETTY_NAME=\"Debian GNU/Linux 12\"\n0\n");
+    assert.strictEqual(none.packages, 0);
+    assert.strictEqual(A.parseSysInfo("").kernel, "");
+});
+
+test("updatesLabel says how many, quietly", () => {
+    assert.strictEqual(A.updatesLabel(0), "up to date");
+    assert.strictEqual(A.updatesLabel(1), "1 update");
+    assert.strictEqual(A.updatesLabel(42), "42 updates");
+    assert.strictEqual(A.updatesLabel(-1), "not checked");
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

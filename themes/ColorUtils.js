@@ -186,7 +186,10 @@ function accentRoles(seed, dark) {
 //   preset:    { primary, secondary, tertiary, neutral, accent? }
 //   overrides: same keys plus background / surface; empty strings ignored.
 //   dark:      bool
-function generate(preset, overrides, dark) {
+//   tint:      0..1, how much of the preset's hue the neutral surfaces and
+//              text keep. 0.08 (default) reads as graphite; 1 = fully tinted.
+function generate(preset, overrides, dark, tint) {
+    var k = typeof tint === "number" && isFinite(tint) ? clamp(tint, 0, 1) : 0.08;
     overrides = overrides || {};
     function pick(key, fallback) {
         var v = overrides[key];
@@ -217,10 +220,10 @@ function generate(preset, overrides, dark) {
     r.accent = dark ? tone(accentSeed, 0.58, 1.1, 0.95) : tone(accentSeed, 0.45, 1.1, 0.95);
     r.onAccent = readableOn(r.accent, "#ffffff", "#140005");
 
-    // Neutral surfaces carry a hint of the seed hue (burgundy for crimson).
-    // `ns` = how much of the neutral seed's saturation is kept.
-    var ns = dark ? 0.55 : 0.35;
-    var nmax = dark ? 0.42 : 0.35;
+    // Neutral surfaces stay grey: the preset shows in the accent, not in the
+    // chrome. `k` (theme.surfaceTint) lets the hue back in.
+    var ns = (dark ? 0.55 : 0.35) * k;
+    var nmax = (dark ? 0.42 : 0.35) * k;
     var surface;
     if (isColor(overrides.surface))
         surface = overrides.surface;
@@ -240,17 +243,17 @@ function generate(preset, overrides, dark) {
     r.surfaceContainerHigh = shift(surface, step * 0.08);
     r.surfaceContainerHighest = shift(surface, step * 0.115);
 
-    r.onBackground = dark ? tone(neutralSeed, 0.93, 0.3, 0.25) : tone(neutralSeed, 0.10, 0.4, 0.35);
+    r.onBackground = dark ? tone(neutralSeed, 0.93, 0.3 * k, 0.25 * k) : tone(neutralSeed, 0.10, 0.4 * k, 0.35 * k);
     r.onSurface = r.onBackground;
-    r.onSurfaceVariant = dark ? tone(neutralSeed, 0.78, 0.35, 0.3) : tone(neutralSeed, 0.30, 0.35, 0.3);
-    r.outline = dark ? tone(neutralSeed, 0.52, 0.35, 0.3) : tone(neutralSeed, 0.50, 0.3, 0.25);
-    r.outlineVariant = dark ? tone(neutralSeed, 0.24, 0.45, 0.35) : tone(neutralSeed, 0.82, 0.35, 0.3);
+    r.onSurfaceVariant = dark ? tone(neutralSeed, 0.70, 0.35 * k, 0.3 * k) : tone(neutralSeed, 0.32, 0.35 * k, 0.3 * k);
+    r.outline = dark ? tone(neutralSeed, 0.54, 0.35 * k, 0.3 * k) : tone(neutralSeed, 0.46, 0.3 * k, 0.25 * k);
+    r.outlineVariant = dark ? tone(neutralSeed, 0.20, 0.45 * k, 0.35 * k) : tone(neutralSeed, 0.86, 0.35 * k, 0.3 * k);
 
     r.shadow = "#000000";
     r.scrim = "#000000";
     r.success = dark ? "#5fd38d" : "#1e8e4e";
     r.warning = dark ? "#f5b94a" : "#a86a00";
-    r.inverseSurface = dark ? tone(neutralSeed, 0.90, 0.3) : tone(neutralSeed, 0.18, 0.4);
-    r.inverseOnSurface = dark ? tone(neutralSeed, 0.15, 0.4) : tone(neutralSeed, 0.94, 0.3);
+    r.inverseSurface = dark ? tone(neutralSeed, 0.90, 0.3 * k) : tone(neutralSeed, 0.18, 0.4 * k);
+    r.inverseOnSurface = dark ? tone(neutralSeed, 0.15, 0.4 * k) : tone(neutralSeed, 0.94, 0.3 * k);
     return r;
 }

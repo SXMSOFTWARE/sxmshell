@@ -27,7 +27,7 @@ Card {
             StyledText {
                 Layout.fillWidth: true
                 text: "Theme"
-                font.weight: Font.DemiBold
+                font.weight: Font.Medium
             }
             StyledText {
                 text: Theme.preset.name

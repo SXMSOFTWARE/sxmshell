@@ -26,7 +26,7 @@ RowLayout {
         Layout.fillWidth: true
         text: root.title
         font.pixelSize: Theme.font.headline
-        font.weight: Font.DemiBold
+        font.weight: Font.Medium
     }
 
     Switch {

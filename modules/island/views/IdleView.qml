@@ -31,7 +31,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         text: Time.time
         font.pixelSize: Theme.font.title
-        font.weight: Font.Bold
+        font.weight: Font.Medium
         font.features: ({
                 "tnum": 1
             })

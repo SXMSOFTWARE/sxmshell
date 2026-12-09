@@ -18,14 +18,6 @@ Item {
 
     property var desktop: null
 
-    // Let the stand-in wallpaper follow the theme so preset changes read.
-    onDesktopChanged: {
-        if (!desktop)
-            return;
-        desktop.tint = Qt.binding(() => Theme.colors.accent);
-        desktop.frameColor = Qt.binding(() => Theme.colors.accent);
-        desktop.tintDeep = Qt.binding(() => Qt.darker(Theme.colors.accent, 3.8));
-    }
     readonly property int duration: 49000
     property string caption: ""
     property int stepIndex: 0

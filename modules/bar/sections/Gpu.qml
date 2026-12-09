@@ -32,7 +32,6 @@ BarButton {
             anchors.centerIn: parent
             icon: "developer_board"
             size: 12
-            filled: true
             color: Theme.colors.onSurfaceVariant
         }
     }
@@ -40,11 +39,8 @@ BarButton {
     StyledText {
         anchors.verticalCenter: parent.verticalCenter
         text: (Gpu.usage >= 0 ? Math.round(Gpu.usage * 100) + "%" : "") + (Gpu.usage >= 0 && Gpu.temp >= 0 ? "  " : "") + (Gpu.temp >= 0 ? Math.round(Gpu.temp) + "°" : "")
-        font.pixelSize: Theme.font.label
-        font.weight: Font.DemiBold
-        font.features: ({
-                "tnum": 1
-            })
+        font.family: Theme.font.mono
+        font.pixelSize: 12
         color: root.hot ? Theme.colors.error : Theme.colors.onSurface
     }
 }

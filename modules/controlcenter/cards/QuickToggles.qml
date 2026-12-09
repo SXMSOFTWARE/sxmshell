@@ -6,62 +6,74 @@ import qs.components
 import qs.services
 import qs.themes
 
-GridLayout {
-    columns: 2
-    columnSpacing: Theme.spacing.sm
-    rowSpacing: Theme.spacing.sm
+// Two settings with detail pages, then four plain switches.
+ColumnLayout {
+    spacing: Theme.spacing.sm
 
-    ToggleTile {
+    RowLayout {
         Layout.fillWidth: true
-        icon: Network.type === "ethernet" ? "lan" : Network.wifiEnabled ? "wifi" : "wifi_off"
-        title: Network.type === "ethernet" ? "Ethernet" : "Wi-Fi"
-        subtitle: !Network.available ? "Unavailable" : Network.connected ? Network.connection : Network.wifiEnabled ? "Not connected" : "Off"
-        active: Network.connected || Network.wifiEnabled
-        unavailable: !Network.available
-        hasDetails: true
-        onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
-        onDetailsRequested: ShellState.controlCenterPage = "network"
+        spacing: Theme.spacing.sm
+
+        ToggleTile {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: Network.type === "ethernet" ? "lan" : Network.wifiEnabled ? "wifi" : "wifi_off"
+            title: Network.type === "ethernet" ? "Ethernet" : "Wi-Fi"
+            subtitle: !Network.available ? "Unavailable" : Network.connected ? Network.connection : Network.wifiEnabled ? "Not connected" : "Off"
+            active: Network.connected || Network.wifiEnabled
+            unavailable: !Network.available
+            hasDetails: true
+            onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
+            onDetailsRequested: ShellState.controlCenterPage = "network"
+        }
+
+        // Loaded by URL: hidden gracefully when Quickshell.Bluetooth is missing.
+        Loader {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            source: "BluetoothTile.qml"
+        }
     }
 
-    // Loaded by URL: hidden gracefully when Quickshell.Bluetooth is missing.
-    Loader {
+    RowLayout {
         Layout.fillWidth: true
-        source: "BluetoothTile.qml"
-    }
+        spacing: Theme.spacing.sm
 
-    ToggleTile {
-        Layout.fillWidth: true
-        icon: Notifications.dnd ? "do_not_disturb_on" : "do_not_disturb_off"
-        title: "Do not disturb"
-        subtitle: Notifications.dnd ? "On" : "Off"
-        active: Notifications.dnd
-        onToggled: Notifications.toggleDnd()
-    }
-
-    ToggleTile {
-        Layout.fillWidth: true
-        icon: "nightlight"
-        title: "Night light"
-        subtitle: NightLight.failed ? "hyprsunset missing" : NightLight.enabled ? Config.nightLight.temperature + " K" : "Off"
-        active: NightLight.enabled
-        onToggled: NightLight.toggle()
-    }
-
-    ToggleTile {
-        Layout.fillWidth: true
-        icon: Theme.dark ? "dark_mode" : "light_mode"
-        title: "Dark mode"
-        subtitle: Theme.dark ? "On" : "Off"
-        active: Theme.dark
-        onToggled: Config.theme.mode = Theme.dark ? "light" : "dark"
-    }
-
-    ToggleTile {
-        Layout.fillWidth: true
-        icon: Power.profileIcon
-        title: "Power profile"
-        subtitle: Power.profileName
-        active: Power.profileName !== "Balanced"
-        onToggled: Power.cycleProfile()
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: "do_not_disturb_on"
+            label: "Silent"
+            tooltip: "Do not disturb"
+            active: Notifications.dnd
+            onToggled: Notifications.toggleDnd()
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: "nightlight"
+            label: NightLight.enabled ? Config.nightLight.temperature + "K" : "Night"
+            tooltip: NightLight.failed ? "Night light: hyprsunset is not installed" : "Night light"
+            active: NightLight.enabled
+            onToggled: NightLight.toggle()
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: Theme.dark ? "dark_mode" : "light_mode"
+            label: Theme.dark ? "Dark" : "Light"
+            tooltip: "Color mode"
+            active: Theme.dark
+            onToggled: Config.theme.mode = Theme.dark ? "light" : "dark"
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: Power.profileIcon
+            label: Power.profileName === "Power saver" ? "Saver" : Power.profileName === "Performance" ? "Perf" : "Balanced"
+            tooltip: "Power profile: " + Power.profileName + " (click to cycle)"
+            active: Power.profileName !== "Balanced"
+            onToggled: Power.cycleProfile()
+        }
     }
 }

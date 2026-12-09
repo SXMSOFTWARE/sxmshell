@@ -35,7 +35,6 @@ BarButton {
         visible: !(Config.mascot.enabled && Config.mascot.placement === "bar")
         icon: "apps"
         size: 21
-        filled: true
         color: ShellState.launcherOpen ? Theme.colors.onPrimaryContainer : Theme.colors.primary
     }
 }

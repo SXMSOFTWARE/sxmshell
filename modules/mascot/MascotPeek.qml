@@ -27,8 +27,8 @@ WlrLayershell {
     Behavior on progress {
         NumberAnimation {
             duration: Theme.duration(CatMoments.peeking ? 520 : 360)
-            easing.type: CatMoments.peeking ? Easing.OutBack : Easing.InCubic
-            easing.overshoot: 1.6
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: CatMoments.peeking ? Theme.anim.curve : Theme.anim.emphasizedAccel
         }
     }
 

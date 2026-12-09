@@ -2,7 +2,7 @@ import QtQuick
 import qs.themes
 import qs.components.icons
 
-// Round icon button. `toggled` fills it with the primary colour.
+// Icon button on the control radius. `toggled` = raised surface + accent icon.
 Rectangle {
     id: root
 
@@ -12,9 +12,9 @@ Rectangle {
     property real size: 36
     property real iconSize: size * 0.55
     property bool toggled: false
-    property bool filledIcon: toggled
+    property bool filledIcon: false
     property color baseColor: "transparent"
-    property color iconColor: toggled ? Theme.colors.onPrimary : Theme.colors.onSurfaceVariant
+    property color iconColor: toggled ? Theme.colors.accent : Theme.colors.onSurfaceVariant
     property alias hovered: layer.containsMouse
     property string tooltip: ""
 
@@ -22,8 +22,8 @@ Rectangle {
 
     implicitWidth: size
     implicitHeight: size
-    radius: Math.min(width, height) / 2
-    color: toggled ? Theme.colors.primary : baseColor
+    radius: Math.min(Theme.shape.medium, Math.min(width, height) / 2)
+    color: toggled ? Theme.colors.surfaceContainerHighest : baseColor
 
     Behavior on color {
         ColorAnimation {

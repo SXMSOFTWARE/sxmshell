@@ -34,9 +34,9 @@ Rectangle {
 
     implicitHeight: layout.implicitHeight + Theme.spacing.md * 2
     radius: Theme.shape.large
-    color: popup ? Theme.colors.popup : critical ? Theme.colors.errorContainer : Theme.colors.surfaceContainer
-    border.width: popup ? 1 : 0
-    border.color: critical ? Theme.colors.error : Theme.alpha(Theme.colors.outlineVariant, 0.6)
+    color: popup ? Theme.colors.popup : Theme.colors.surfaceContainer
+    border.width: 1
+    border.color: critical ? Theme.alpha(Theme.colors.error, 0.6) : Theme.alpha(Theme.colors.onSurface, popup ? 0.08 : 0.06)
 
     HoverHandler {
         id: hover
@@ -80,27 +80,30 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Theme.spacing.md
 
-            Rectangle {
-                Layout.preferredWidth: root.compact ? 34 : 42
-                Layout.preferredHeight: Layout.preferredWidth
+            Item {
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
                 Layout.alignment: Qt.AlignTop
-                radius: Theme.shape.medium
-                color: Theme.colors.primaryContainer
-                clip: true
 
-                Icon {
-                    anchors.centerIn: parent
+                Rectangle {
+                    anchors.fill: parent
                     visible: img.status !== Image.Ready
-                    icon: root.critical ? "warning" : "notifications"
-                    size: 20
-                    filled: true
-                    color: Theme.colors.onPrimaryContainer
+                    radius: Theme.shape.medium
+                    color: Theme.colors.surfaceContainerHighest
+
+                    Icon {
+                        anchors.centerIn: parent
+                        icon: root.critical ? "warning" : "notifications"
+                        size: 18
+                        color: root.critical ? Theme.colors.error : Theme.colors.onSurfaceVariant
+                    }
                 }
                 Image {
                     id: img
                     anchors.fill: parent
                     source: root.appIconSource
-                    fillMode: Image.PreserveAspectCrop
+                    sourceSize: Qt.size(64, 64)
+                    fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     visible: status === Image.Ready
                 }
@@ -115,8 +118,10 @@ Rectangle {
                     StyledText {
                         Layout.fillWidth: true
                         text: root.notification?.summary ?? ""
-                        font.weight: Font.DemiBold
-                        color: root.critical && !root.popup ? Theme.colors.onErrorContainer : Theme.colors.onSurface
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.weight: Font.Medium
+                        color: root.critical ? Theme.colors.error : Theme.colors.onSurface
                     }
                     StyledText {
                         text: {
@@ -127,15 +132,18 @@ Rectangle {
                             const age = mins < 1 ? "now" : mins < 60 ? mins + "m" : Math.floor(mins / 60) + "h";
                             return (n.appName ? n.appName + " · " : "") + age;
                         }
-                        font.pixelSize: Theme.font.small
-                        color: Theme.colors.onSurfaceVariant
+                        textFormat: Text.PlainText
+                        font.family: Theme.font.mono
+                        font.pixelSize: 11
+                        color: Theme.colors.outline
                     }
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     visible: text !== ""
-                    text: root.notification?.body ?? ""
+                    // Bold/italic/links stay; images are never loaded.
+                    text: (root.notification?.body ?? "").replace(/<img[^>]*>/gi, "")
                     textFormat: Text.StyledText
                     wrapMode: Text.Wrap
                     maximumLineCount: root.compact ? 2 : 5
@@ -147,7 +155,8 @@ Rectangle {
             IconButton {
                 Layout.alignment: Qt.AlignTop
                 icon: "close"
-                size: 26
+                size: 24
+                iconSize: 16
                 onClicked: Notifications.dismiss(root.notification)
             }
         }
@@ -166,22 +175,28 @@ Rectangle {
                     id: action
 
                     required property var modelData
+                    required property int index
+                    readonly property bool primary: index === 0
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
-                    radius: height / 2
-                    color: Theme.colors.secondaryContainer
+                    radius: Theme.shape.medium
+                    color: primary ? Theme.colors.onSurface : Theme.colors.surfaceContainerHighest
+                    border.width: primary ? 0 : 1
+                    border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
 
                     StyledText {
                         anchors.centerIn: parent
                         width: Math.min(implicitWidth, parent.width - 12)
                         text: action.modelData.text
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
                         font.pixelSize: Theme.font.label
-                        font.weight: Font.DemiBold
-                        color: Theme.colors.onSecondaryContainer
+                        font.weight: Font.Medium
+                        color: action.primary ? Theme.colors.surface : Theme.colors.onSurface
                     }
                     StateLayer {
-                        tint: Theme.colors.onSecondaryContainer
+                        tint: action.primary ? Theme.colors.surface : Theme.colors.onSurface
                         onClicked: action.modelData.invoke()
                     }
                 }

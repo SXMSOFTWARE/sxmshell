@@ -31,16 +31,15 @@ Item {
         width: 40
         height: 40
         radius: Theme.shape.medium
-        color: Theme.colors.primaryContainer
+        color: img.status === Image.Ready ? "transparent" : Theme.colors.surfaceContainerHighest
         clip: true
 
         Icon {
             anchors.centerIn: parent
             visible: img.status !== Image.Ready
             icon: "notifications"
-            size: 20
-            filled: true
-            color: Theme.colors.onPrimaryContainer
+            size: 18
+            color: Theme.colors.onSurfaceVariant
         }
         Image {
             id: img
@@ -65,7 +64,7 @@ Item {
             width: parent.width
             text: (root.notification?.appName ? root.notification.appName + " · " : "") + (root.notification?.summary ?? "")
             textFormat: Text.PlainText
-            font.weight: Font.Bold
+            font.weight: Font.Medium
             color: Theme.colors.onSurface
             elide: Text.ElideRight
             maximumLineCount: 1

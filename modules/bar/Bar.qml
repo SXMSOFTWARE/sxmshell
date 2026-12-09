@@ -49,8 +49,7 @@ WlrLayershell {
             anchors.bottom: root.bottom ? undefined : parent.bottom
             anchors.top: root.bottom ? parent.top : undefined
             height: 1
-            color: Theme.colors.outlineVariant
-            opacity: 0.6
+            color: Theme.alpha(Theme.colors.onSurface, 0.08)
         }
     }
 

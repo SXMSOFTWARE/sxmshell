@@ -33,6 +33,7 @@ Singleton {
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
     readonly property alias screenshot: adapter.screenshot
+    readonly property alias focus: adapter.focus
     readonly property alias wallpaper: adapter.wallpaper
     readonly property alias widgets: adapter.widgets
     readonly property alias identity: adapter.identity
@@ -252,6 +253,10 @@ Singleton {
             }
 
             // Super+Shift+S / Print. Needs grim and slurp.
+            // Focus sessions (Silent for a set time).
+            property JsonObject focus: JsonObject {
+                property int minutes: 25
+            }
             property JsonObject screenshot: JsonObject {
                 property string directory: "~/Pictures/Screenshots"
                 // Keep a file in `directory`; off = clipboard only.

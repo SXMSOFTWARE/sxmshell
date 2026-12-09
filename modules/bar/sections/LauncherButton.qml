@@ -15,6 +15,8 @@ BarButton {
     onClicked: ShellState.toggleLauncher()
 
     Mascot {
+        id: cat
+
         visible: Config.mascot.enabled && Config.mascot.placement === "bar"
         size: 24
         mood: CatMoments.mood
@@ -24,7 +26,7 @@ BarButton {
         Connections {
             target: CatMoments
             function onBlinkNow() {
-                parent.blink();
+                cat.blink();
             }
         }
     }

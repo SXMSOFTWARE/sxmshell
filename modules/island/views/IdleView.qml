@@ -10,6 +10,8 @@ Row {
     spacing: Theme.spacing.sm
 
     Mascot {
+        id: cat
+
         anchors.verticalCenter: parent.verticalCenter
         visible: Config.mascot.enabled && Config.mascot.placement === "island"
         size: 22
@@ -20,7 +22,7 @@ Row {
         Connections {
             target: CatMoments
             function onBlinkNow() {
-                parent.blink();
+                cat.blink();
             }
         }
     }

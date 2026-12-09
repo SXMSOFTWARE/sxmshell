@@ -32,6 +32,7 @@ Singleton {
     readonly property alias weather: adapter.weather
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
+    readonly property alias screenshot: adapter.screenshot
     readonly property alias widgets: adapter.widgets
     readonly property alias identity: adapter.identity
     readonly property alias mascot: adapter.mascot
@@ -233,6 +234,18 @@ Singleton {
                 // Name shown on the lock screen and in the control center.
                 // "" = the full name from /etc/passwd, else the login.
                 property string displayName: ""
+            }
+
+            // Super+Shift+S / Print. Needs grim and slurp.
+            property JsonObject screenshot: JsonObject {
+                property string directory: "~/Pictures/Screenshots"
+                // Keep a file in `directory`; off = clipboard only.
+                property bool save: true
+                property bool copy: true
+                // Open the capture in an editor first: "" | "satty" | "swappy"
+                property string editor: ""
+                // Seconds to wait before capturing (0, 3, 5, 10).
+                property int delay: 0
             }
 
             // How much SxM character is layered over the clean base:

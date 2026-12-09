@@ -98,6 +98,54 @@ ColumnLayout {
     }
 
     Section {
+        title: "Screenshots"
+        note: "Super+Shift+S picks region, window or screen; Print takes the focused screen, Shift+Print a region. Captures use grim and slurp."
+
+        SettingRow {
+            label: "Folder"
+            Field {
+                mono: true
+                text: Config.screenshot.directory
+                onCommitted: t => {
+                    if (t.trim() !== "")
+                        Config.screenshot.directory = t.trim();
+                }
+            }
+        }
+        SettingRow {
+            label: "Copy to the clipboard"
+            Switch {
+                checked: Config.screenshot.copy
+                onClicked: Config.screenshot.copy = !Config.screenshot.copy
+            }
+        }
+        SettingRow {
+            label: "Save a file"
+            description: "Off: the capture only goes to the clipboard"
+            Switch {
+                checked: Config.screenshot.save
+                onClicked: Config.screenshot.save = !Config.screenshot.save
+            }
+        }
+        SettingRow {
+            label: "Edit first"
+            Choice {
+                options: [{ id: "", label: "No" }, { id: "satty", label: "satty" }, { id: "swappy", label: "swappy" }]
+                value: Config.screenshot.editor
+                onPicked: id => Config.screenshot.editor = id
+            }
+        }
+        SettingRow {
+            label: "Delay"
+            Choice {
+                options: [{ id: "0", label: "None" }, { id: "3", label: "3s" }, { id: "5", label: "5s" }, { id: "10", label: "10s" }]
+                value: String(Config.screenshot.delay)
+                onPicked: id => Config.screenshot.delay = Number(id)
+            }
+        }
+    }
+
+    Section {
         title: "Lock"
         note: "SxMlock hands the password to PAM (/etc/pam.d/login, like hyprlock) and never stores it. For hypridle, set lock_cmd = qs -c sxmshell ipc call lock lock."
 

@@ -18,6 +18,7 @@ import qs.services
 //   bind = SUPER, COMMA, global, sxmshell:settings
 //   bind = SUPER, L,     global, sxmshell:lock
 //   bind = SUPER, V,     global, sxmshell:clipboard
+//   bind = SUPER SHIFT, S, global, sxmshell:screenshot
 Scope {
     IpcHandler {
         target: "launcher"
@@ -70,6 +71,18 @@ Scope {
         }
         function close(): void {
             ShellState.clipboardOpen = false;
+        }
+    }
+
+    IpcHandler {
+        target: "screenshot"
+
+        function open(): void {
+            ShellState.toggleScreenshot();
+        }
+        // region | window | screen
+        function capture(mode: string): void {
+            Screenshot.capture(mode);
         }
     }
 
@@ -140,6 +153,27 @@ Scope {
         name: "clipboard"
         description: "Clipboard history"
         onPressed: ShellState.toggleClipboard()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "screenshot"
+        description: "Screenshot: choose region, window or screen"
+        onPressed: ShellState.toggleScreenshot()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "screenshot-region"
+        description: "Screenshot of a region"
+        onPressed: Screenshot.capture("region")
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "screenshot-screen"
+        description: "Screenshot of the focused screen"
+        onPressed: Screenshot.capture("screen")
     }
 
     GlobalShortcut {

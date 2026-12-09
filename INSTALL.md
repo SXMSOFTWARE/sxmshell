@@ -4,9 +4,36 @@ SxMshell targets **Arch Linux + Hyprland** and requires **Quickshell 0.2 or newe
 (it uses `import qs.*` module paths, `Quickshell.Bluetooth`, `JsonAdapter` and
 `ToplevelManager`). It needs Qt 6.9+, which Arch provides.
 
+## Automatic install (recommended)
+
+```sh
+# Public repository
+bash <(curl -fsSL https://raw.githubusercontent.com/SXMSOFTWARE/sxmshell/main/scripts/bootstrap.sh)
+
+# Private repository
+sudo pacman -S --needed git github-cli && gh auth login
+gh repo clone SXMSOFTWARE/sxmshell ~/.local/share/sxmshell && ~/.local/share/sxmshell/scripts/bootstrap.sh
+```
+
+`bootstrap.sh` clones (or updates) the repository into `~/.local/share/sxmshell`
+and runs `scripts/install.sh`, which:
+
+1. installs the packages below (building `paru-bin` first if you have no AUR helper),
+2. enables NetworkManager, Bluetooth and power-profiles-daemon,
+3. links the shell to `~/.config/quickshell/sxmshell`,
+4. backs up `hyprland.conf`, then adds the SxMshell `source` line (plus media keys
+   if you don't bind them yet) and comments out `exec-once` lines for waybar,
+   mako, dunst, swaync and hyprpanel,
+5. (re)starts the shell if you're already in Hyprland.
+
+Every step is skipped when it is already done. Flags: `--yes`, `--dry-run`,
+`--no-packages`, `--update`, `--uninstall` (restores the commented-out lines).
+
+The manual steps follow, if you prefer doing it yourself.
+
 ## 1. Packages
 
-The installer does all of this for you (`./scripts/install.sh`). To do it by hand:
+To install by hand:
 
 | Purpose | Arch packages |
 |---|---|
@@ -54,8 +81,9 @@ source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf
 ```
 
 That file starts the shell, binds `SUPER+SPACE` (launcher), `SUPER+A` (control
-center), `SUPER+SHIFT+N` (Do Not Disturb), media and brightness keys, and enables blur
-on the shell's layers. Remove any other bar (waybar) or notification daemon (mako,
+center) and `SUPER+SHIFT+N` (Do Not Disturb), and enables blur on the shell's layers.
+If you don't bind volume / brightness keys yourself, also add
+`source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell-media-keys.conf`. Remove any other bar (waybar) or notification daemon (mako,
 dunst, swaync) from your `exec-once` lines, because only one notification server can run.
 
 **Blur**: shell surfaces use the layer namespace `sxmshell-<module>` (bar, dock,
@@ -87,6 +115,6 @@ apply immediately. See [THEME_GUIDE.md](THEME_GUIDE.md) and `config/Config.qml`.
 ## Uninstall
 
 ```sh
-rm ~/.config/quickshell/sxmshell            # the symlink
+~/.local/share/sxmshell/scripts/install.sh --uninstall
 rm -r ~/.config/sxmshell ~/.local/state/sxmshell   # settings and history (optional)
 ```

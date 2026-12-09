@@ -1,78 +1,227 @@
 #!/usr/bin/env bash
-# SxMshell installer for Arch Linux.
+# SxMshell installer for Arch Linux + Hyprland.
 #
-#   ./scripts/install.sh            install dependencies + link the shell
-#   ./scripts/install.sh --link     only link the shell (no packages)
+#   scripts/install.sh               install everything (asks before package installs)
+#   scripts/install.sh --yes         no questions
+#   scripts/install.sh --dry-run     print what would be done, change nothing
+#   scripts/install.sh --no-packages only link the shell and configure Hyprland
+#   scripts/install.sh --update      git pull + restart the shell
+#   scripts/install.sh --uninstall   remove the link and the Hyprland lines
 #
-# The shell is linked (not copied) to ~/.config/quickshell/sxmshell, so a
-# `git pull` in this repository updates it. Your settings live separately in
-# ~/.config/sxmshell/config.json and are never touched.
+# Safe to run again: every step checks whether it is already done. Your
+# settings (~/.config/sxmshell) are never touched, and hyprland.conf is backed
+# up before it is changed.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/sxmshell"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+TARGET="$CONFIG_HOME/quickshell/sxmshell"
+HYPR_CONF="${HYPR_CONF:-$CONFIG_HOME/hypr/hyprland.conf}"
+SOURCE_LINE="source = $TARGET/assets/hyprland/sxmshell.conf"
+KEYS_LINE="source = $TARGET/assets/hyprland/sxmshell-media-keys.conf"
+MARK="# sxmshell"
 
-PACKAGES=(
-    quickshell            # shell framework (>= 0.2)
-    qt6-svg qt6-imageformats
-    pipewire wireplumber  # audio
-    networkmanager        # network (nmcli)
-    bluez bluez-utils     # bluetooth
+YES=0 DRY=0 PACKAGES=1 MODE=install
+for arg in "$@"; do
+    case "$arg" in
+        -y | --yes) YES=1 ;;
+        --dry-run) DRY=1 ;;
+        --no-packages) PACKAGES=0 ;;
+        --update) MODE=update ;;
+        --uninstall) MODE=uninstall ;;
+        -h | --help) sed -n '2,14p' "$0"; exit 0 ;;
+        *) echo "unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
+
+PACMAN_PKGS=(
+    hyprland                       # no-op if already installed
+    qt6-svg qt6-imageformats qt6-multimedia
+    pipewire wireplumber pipewire-pulse
+    networkmanager
+    bluez bluez-utils
     upower power-profiles-daemon
-    brightnessctl         # backlight
-    hyprsunset            # night light
-    inter-font ttf-jetbrains-mono
-    papirus-icon-theme
-    libnotify             # notify-send, for testing notifications
+    brightnessctl playerctl
+    hyprsunset
+    inter-font ttf-jetbrains-mono papirus-icon-theme
+    libnotify
 )
-AUR_PACKAGES=(
-    ttf-material-symbols-variable-git   # icon font
-)
+AUR_PKGS=(ttf-material-symbols-variable-git)
+# Installed from the official repos when available, otherwise from the AUR.
+MAYBE_AUR=(quickshell)
+SERVICES=(NetworkManager bluetooth power-profiles-daemon)
+CONFLICTS='waybar|mako|dunst|swaync|hyprpanel|swaync-client'
 
-link_shell() {
-    mkdir -p "$(dirname "$TARGET")"
-    if [ -e "$TARGET" ] && [ ! -L "$TARGET" ]; then
-        echo "!! $TARGET exists and is not a symlink; move it away first." >&2
-        exit 1
-    fi
-    ln -sfn "$REPO" "$TARGET"
-    echo "==> Linked $TARGET -> $REPO"
+say() { printf '\033[1;31m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
+die() { printf '\033[1;31m!!\033[0m %s\n' "$*" >&2; exit 1; }
+run() {
+    if [ "$DRY" = 1 ]; then printf '   [dry-run] %s\n' "$*"; else "$@"; fi
+}
+confirm() {
+    [ "$YES" = 1 ] && return 0
+    [ "$DRY" = 1 ] && return 0
+    local reply
+    read -r -p "$1 [Y/n] " reply </dev/tty || return 1
+    [[ -z "$reply" || "$reply" =~ ^[YyEe] ]]
+}
+
+preflight() {
+    [ "$(id -u)" -ne 0 ] || die "Run as your normal user, not root."
+    command -v pacman >/dev/null || die "pacman not found: this installer targets Arch Linux."
+}
+
+aur_helper() {
+    for h in paru yay; do
+        command -v "$h" >/dev/null && { echo "$h"; return; }
+    done
 }
 
 install_packages() {
-    if ! command -v pacman >/dev/null; then
-        echo "!! pacman not found: install the packages listed in INSTALL.md manually." >&2
-        return
-    fi
-    echo "==> Installing packages with pacman"
-    local available=()
-    for p in "${PACKAGES[@]}"; do
-        if pacman -Si "$p" >/dev/null 2>&1; then available+=("$p"); else AUR_PACKAGES+=("$p"); fi
+    local repo=() aur=("${AUR_PKGS[@]}") p
+    for p in "${MAYBE_AUR[@]}"; do
+        if pacman -Si "$p" >/dev/null 2>&1; then repo+=("$p"); else aur+=("$p"); fi
     done
-    sudo pacman -S --needed "${available[@]}"
+    repo+=("${PACMAN_PKGS[@]}")
 
-    local helper=""
-    for h in paru yay; do command -v "$h" >/dev/null && helper="$h" && break; done
-    if [ -n "$helper" ]; then
-        echo "==> Installing AUR packages with $helper"
-        "$helper" -S --needed "${AUR_PACKAGES[@]}"
-    else
-        echo "!! No AUR helper found. Install these from the AUR: ${AUR_PACKAGES[*]}"
+    say "Packages: ${repo[*]}"
+    say "AUR packages: ${aur[*]}"
+    confirm "Install these packages?" || { warn "Skipping packages."; return; }
+
+    run sudo pacman -S --needed --noconfirm "${repo[@]}" base-devel git
+
+    local helper
+    helper="$(aur_helper || true)"
+    if [ -z "$helper" ]; then
+        say "No AUR helper found: building paru-bin"
+        local tmp
+        tmp="$(mktemp -d)"
+        run git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin"
+        if [ "$DRY" = 1 ]; then
+            printf '   [dry-run] (cd %s && makepkg -si --noconfirm)\n' "$tmp/paru-bin"
+        else
+            (cd "$tmp/paru-bin" && makepkg -si --noconfirm)
+        fi
+        rm -rf "$tmp"
+        helper=paru
     fi
+    run "$helper" -S --needed --noconfirm "${aur[@]}"
 
-    sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon 2>/dev/null || true
+    local s
+    for s in "${SERVICES[@]}"; do
+        run sudo systemctl enable --now "$s.service" || warn "Could not enable $s"
+    done
+    run fc-cache -f
 }
 
-case "${1:-}" in
-    --link) link_shell ;;
-    *) install_packages; link_shell ;;
+link_shell() {
+    run mkdir -p "$(dirname "$TARGET")"
+    if [ -e "$TARGET" ] && [ ! -L "$TARGET" ]; then
+        local backup
+        backup="$TARGET.backup-$(date +%Y%m%d%H%M%S)"
+        warn "$TARGET is a real directory; moving it to $backup"
+        run mv "$TARGET" "$backup"
+    fi
+    run ln -sfn "$REPO" "$TARGET"
+    say "Linked $TARGET -> $REPO"
+}
+
+backup_hypr() {
+    run cp "$HYPR_CONF" "$HYPR_CONF.sxmshell-backup-$(date +%Y%m%d%H%M%S)"
+}
+
+configure_hyprland() {
+    if [ ! -f "$HYPR_CONF" ]; then
+        say "No hyprland.conf yet: starting from Hyprland's example config"
+        run mkdir -p "$(dirname "$HYPR_CONF")"
+        if [ -f /usr/share/hypr/hyprland.conf ]; then
+            run cp /usr/share/hypr/hyprland.conf "$HYPR_CONF"
+        else
+            run touch "$HYPR_CONF"
+        fi
+    fi
+    [ "$DRY" = 1 ] && [ ! -f "$HYPR_CONF" ] && { say "(dry-run) would add: $SOURCE_LINE"; return; }
+
+    local changed=0
+    if ! grep -qF "$SOURCE_LINE" "$HYPR_CONF"; then
+        backup_hypr; changed=1
+        if [ "$DRY" = 1 ]; then
+            say "(dry-run) would append: $SOURCE_LINE"
+        else
+            # Make sure we start on a fresh line, then add marker + source.
+            [ -z "$(tail -c1 "$HYPR_CONF")" ] || echo >>"$HYPR_CONF"
+            printf '%s\n%s\n' "$MARK" "$SOURCE_LINE" >>"$HYPR_CONF"
+        fi
+    fi
+
+    # Media keys only if the user's config doesn't bind them already.
+    if ! grep -qE '^[^#]*XF86AudioRaiseVolume' "$HYPR_CONF" && ! grep -qF "$KEYS_LINE" "$HYPR_CONF"; then
+        [ "$changed" = 1 ] || backup_hypr
+        changed=1
+        if [ "$DRY" = 1 ]; then
+            say "(dry-run) would append: $KEYS_LINE"
+        else
+            printf '%s\n' "$KEYS_LINE" >>"$HYPR_CONF"
+        fi
+    fi
+
+    # Only one bar / notification daemon can run: comment out the others.
+    if grep -qE "^[[:space:]]*exec(-once)?[[:space:]]*=.*\b($CONFLICTS)\b" "$HYPR_CONF"; then
+        [ "$changed" = 1 ] || backup_hypr
+        changed=1
+        grep -nE "^[[:space:]]*exec(-once)?[[:space:]]*=.*\b($CONFLICTS)\b" "$HYPR_CONF" | sed 's/^/   disabling: /'
+        if [ "$DRY" = 0 ]; then
+            sed -i -E "s/^([[:space:]]*exec(-once)?[[:space:]]*=.*\b($CONFLICTS)\b.*)$/# disabled by sxmshell: \1/" "$HYPR_CONF"
+        fi
+    fi
+    if [ "$changed" = 1 ]; then
+        say "Updated $HYPR_CONF (backup saved next to it)"
+    else
+        say "hyprland.conf already set up"
+    fi
+}
+
+unconfigure_hyprland() {
+    [ -f "$HYPR_CONF" ] || return 0
+    backup_hypr
+    if [ "$DRY" = 0 ]; then
+        sed -i -E "\|^$MARK\$|d; \|^source = .*/quickshell/sxmshell/assets/hyprland/|d; s/^# disabled by sxmshell: //" "$HYPR_CONF"
+    fi
+    say "Removed SxMshell lines from $HYPR_CONF"
+}
+
+restart_shell() {
+    if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        say "Log in to Hyprland and SxMshell starts automatically."
+        return
+    fi
+    command -v qs >/dev/null || { warn "qs not found; is quickshell installed?"; return; }
+    run hyprctl reload >/dev/null || true
+    run pkill -f "qs -c sxmshell" || true
+    if [ "$DRY" = 1 ]; then
+        printf '   [dry-run] setsid -f qs -c sxmshell\n'
+    else
+        setsid -f qs -c sxmshell >/dev/null 2>&1
+    fi
+    say "SxMshell started. SUPER+SPACE: launcher, SUPER+A: control center."
+}
+
+preflight
+case "$MODE" in
+    install)
+        [ "$PACKAGES" = 1 ] && install_packages
+        link_shell
+        configure_hyprland
+        restart_shell
+        ;;
+    update)
+        run git -C "$REPO" pull --ff-only
+        restart_shell
+        ;;
+    uninstall)
+        run pkill -f "qs -c sxmshell" || true
+        unconfigure_hyprland
+        [ -L "$TARGET" ] && run rm "$TARGET"
+        say "Uninstalled. Settings kept in $CONFIG_HOME/sxmshell (delete it to reset)."
+        ;;
 esac
-
-cat <<'MSG'
-
-Done. Add this to ~/.config/hypr/hyprland.conf (see assets/hyprland/sxmshell.conf):
-
-    source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf
-
-then log out and back in, or run:  qs -c sxmshell
-MSG

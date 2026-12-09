@@ -32,20 +32,29 @@ See [the roadmap](#roadmap).
 
 ## Quick start (Arch Linux + Hyprland)
 
+On a fresh Arch install with Hyprland, as your normal user:
+
 ```sh
-git clone https://github.com/SXMSOFTWARE/sxmshell.git ~/sxmshell
-cd ~/sxmshell
-./scripts/install.sh          # packages + link to ~/.config/quickshell/sxmshell
+# Public repository: one command
+bash <(curl -fsSL https://raw.githubusercontent.com/SXMSOFTWARE/sxmshell/main/scripts/bootstrap.sh)
+
+# Private repository: sign in to GitHub once, then install
+sudo pacman -S --needed git github-cli && gh auth login
+gh repo clone SXMSOFTWARE/sxmshell ~/.local/share/sxmshell && ~/.local/share/sxmshell/scripts/bootstrap.sh
 ```
 
-Add to `~/.config/hypr/hyprland.conf`:
+The installer installs the packages (and an AUR helper if you have none), links the
+shell to `~/.config/quickshell/sxmshell`, adds it to `hyprland.conf` (with a backup)
+and disables other bars or notification daemons. It is safe to run again. Then log in to
+Hyprland: `SUPER + SPACE` opens the launcher and `SUPER + A` the control center.
 
-```ini
-source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf
+```sh
+~/.local/share/sxmshell/scripts/install.sh --update      # update
+~/.local/share/sxmshell/scripts/install.sh --uninstall   # remove
 ```
 
-Log out and back in (or run `qs -c sxmshell`). `SUPER + SPACE` opens the launcher and
-`SUPER + A` opens the control center. Full details: [INSTALL.md](INSTALL.md).
+Options: `--yes` (no questions), `--dry-run` (show what would happen), `--no-packages`.
+Details: [INSTALL.md](INSTALL.md).
 
 ## Configuration
 

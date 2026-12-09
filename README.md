@@ -40,6 +40,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Clipboard history** | `Super + V`. Text and pictures from `cliphist`, filtered as you type; links, paths and color codes are marked, pictures show a thumbnail. Enter copies, Delete forgets. |
 | **Screenshots** | `Super + Shift + S` opens a small bar: region, window (pick one of the windows on screen) or screen, each on a number key. Copy, save, edit in satty/swappy and a delay stick between captures. `Print` takes the focused screen, `Shift + Print` a region. grim + slurp. |
 | **Wallpaper picker** | `Super + W`. The wallpaper folder as a grid; picking one sets it with swww, growing out of the thumbnail (hyprpaper works too). Arrows and Enter, `R` for a random one. Optionally the accent colors follow it (matugen). |
+| **Workspace overview** | `Super + Tab`. Every workspace as a map of its windows (from `hyprctl`), app icons in place. Arrows and Enter, a number to jump, click a window to focus it. |
 | **Power menu** | `Super + Esc`. Lock, sleep, log out, restart, shut down, each on a letter. Log out, restart and shut down want the same key twice within 3 s. |
 | **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
@@ -81,6 +82,7 @@ Hyprland:
 | `Super + Esc` | power menu |
 | `Super + V` | clipboard history |
 | `Super + W` | wallpaper picker |
+| `Super + Tab` | workspace overview |
 | `Super + Shift + S` | screenshot (`Print`: screen, `Shift + Print`: region) |
 | `Super + Shift + N` | Silent mode |
 
@@ -172,7 +174,7 @@ ve oturumu yeniden açın. `Super + Space` başlatıcıyı (`=` hesap, `:` emoji
 `Super + ,` ayarları açar, `Super + L` ekranı kilitler (şifre doğrudan PAM'e gider, hiçbir
 yerde saklanmaz), `Super + V` pano geçmişini (cliphist; metin ve resim) gösterir, `Super + Shift + S` ekran görüntüsü
 alır (bölge, pencere veya ekran; kopyala, kaydet, düzenle), `Super + W` duvar kağıdı
-seçicisini, `Super + Esc` güç menüsünü açar. Güncelleme sayısına tıklayınca paketler ve
+seçicisini, `Super + Esc` güç menüsünü, `Super + Tab` çalışma alanı görünümünü açar. Güncelleme sayısına tıklayınca paketler ve
 son güncellemeden beri yayımlanan Arch haberleri görünür; elle müdahale isteyen bir haber
 varsa yükseltme iki kez onay ister. Ayarlar → Sistem'de yetim paketler, paket önbelleği,
 başarısız servisler ve .pacnew dosyaları için bakım bölümü vardır (swww; istenirse renkler duvar kağıdından alınır). Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir

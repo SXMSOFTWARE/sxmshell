@@ -40,6 +40,11 @@ Singleton {
             Hyprland.dispatch("workspace " + id);
     }
 
+    function focusWindow(address) {
+        if (isHyprland && /^0x[0-9a-f]+$/i.test(address))
+            Hyprland.dispatch("focuswindow address:" + address);
+    }
+
     function cycleWorkspace(delta) {
         if (isHyprland)
             Hyprland.dispatch("workspace " + (delta > 0 ? "e+1" : "e-1"));

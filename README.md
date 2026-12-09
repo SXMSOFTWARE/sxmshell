@@ -37,6 +37,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **SxMlauncher** | Fuzzy search over installed apps, categories, favorites, recents, list or grid, `>command` to run a shell command. Keycaps in the footer show the keys. |
 | **SxMsettings** | `Super + ,`. Account (profile photo, name), appearance, layout, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
 | **Profile** | Your photo in the control center and on the lock screen, the cat when there is none. A picture chosen in Settings is copied to `~/.face`, so SDDM shows it too. |
+| **Clipboard history** | `Super + V`. Text and pictures from `cliphist`, filtered as you type; links, paths and color codes are marked, pictures show a thumbnail. Enter copies, Delete forgets. |
 | **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
 | **SxMnotifications** | freedesktop notification server: popups with actions, history, Silent mode, per-app mute, position. |
@@ -73,6 +74,7 @@ Hyprland:
 | `Super + A` | control center |
 | `Super + ,` | settings |
 | `Super + L` | lock |
+| `Super + V` | clipboard history |
 | `Super + Shift + N` | Silent mode |
 
 ```sh
@@ -120,6 +122,7 @@ qs -c sxmshell ipc call theme toggleMode
 qs -c sxmshell ipc call notifications toggleDnd
 qs -c sxmshell ipc call settings open appearance
 qs -c sxmshell ipc call lock lock          # hypridle: lock_cmd = this
+qs -c sxmshell ipc call clipboard toggle
 ```
 
 ## Documentation
@@ -144,7 +147,7 @@ qs -c sxmshell ipc call lock lock          # hypridle: lock_cmd = this
 - [x] Colors from the wallpaper (matugen), pywal / wallust and base16
 - [ ] SxMwidgets: desktop widget host, placement, multiple instances
 - [ ] Widget library: install / remove / update with permission prompts
-- [ ] Clipboard history
+- [x] Clipboard history (`cliphist`)
 - [ ] Other compositors (niri, sway)
 
 ## Türkçe özet
@@ -155,7 +158,7 @@ ve aynı ayar dosyasını (`~/.config/sxmshell/config.json`) kullanır. Kurulum 
 `./scripts/install.sh` çalıştırın, Hyprland ayarına yukarıdaki `source` satırını ekleyin
 ve oturumu yeniden açın. `Super + Space` başlatıcıyı, `Super + A` kontrol merkezini,
 `Super + ,` ayarları açar, `Super + L` ekranı kilitler (şifre doğrudan PAM'e gider, hiçbir
-yerde saklanmaz). Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
+yerde saklanmaz), `Super + V` pano geçmişini (cliphist; metin ve resim) gösterir. Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
 ön ayardan, duvar kağıdından (matugen), pywal'dan veya bir base16 şemasından alınabilir.
 
 Varsayılan yerleşim **Kedi Adası**dır: üst ortada kedi kulaklı, duruma göre şekil

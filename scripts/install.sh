@@ -46,6 +46,7 @@ PACMAN_PKGS=(
     inter-font ttf-jetbrains-mono papirus-icon-theme
     libnotify
     pacman-contrib curl            # checkupdates for the update count; weather
+    cliphist wl-clipboard          # clipboard history (Super+V)
 )
 AUR_PKGS=(ttf-material-symbols-variable-git matugen)
 # Installed from the official repos when available, otherwise from the AUR.

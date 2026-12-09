@@ -21,8 +21,10 @@ WlrLayershell {
     readonly property bool leftSide: pos.endsWith("left")
     readonly property bool atBottom: pos.startsWith("bottom")
     readonly property string badge: cat.badge
+    // Stays in while a panel covers its corner.
+    readonly property bool covered: ShellState.controlCenterOpen || ShellState.settingsOpen || ShellState.launcherOpen
     // 0 hidden .. 1 fully out
-    property real progress: CatMoments.peeking ? 1 : 0
+    property real progress: CatMoments.peeking && !covered ? 1 : 0
 
     Behavior on progress {
         NumberAnimation {

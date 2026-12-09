@@ -12,13 +12,15 @@ gives the default **Cat Island** layout its ears.
 
 ![Desktop](assets/screenshots/desktop.jpg)
 
-| Cat Island states | Control center | Launcher (full identity) |
+| Control center | Launcher | Calendar and weather |
 |---|---|---|
-| ![](assets/screenshots/island.jpg) | ![](assets/screenshots/control-center.jpg) | ![](assets/screenshots/launcher.jpg) |
+| ![](assets/screenshots/control-center.jpg) | ![](assets/screenshots/launcher.jpg) | ![](assets/screenshots/calendar.jpg) |
 
-| Notification peek | Islands layout · Ocean Blue · light | Cat icons |
-|---|---|---|
-| ![](assets/screenshots/peek.jpg) | ![](assets/screenshots/ocean-light.jpg) | ![](assets/screenshots/icons.jpg) |
+| Settings (`Super + ,`) | Notification peek |
+|---|---|
+| ![](assets/screenshots/settings.jpg) | ![](assets/screenshots/peek.jpg) |
+
+![SxMlock](assets/screenshots/lock.jpg)
 
 A short promo video rendered by the preview harness is in
 [`assets/promo/sxmshell-promo.mp4`](assets/promo/sxmshell-promo.mp4).

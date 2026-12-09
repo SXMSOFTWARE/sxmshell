@@ -41,8 +41,9 @@ os.environ["QT_SCALE_FACTOR"] = str(args.scale)
 
 from PySide6.QtCore import QTimer, QUrl, qInstallMessageHandler, QtMsgType, QSize, Qt  # noqa: E402
 from PySide6.QtGui import QGuiApplication, QIcon, QPixmap, QFontDatabase  # noqa: E402
-from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
-from PySide6.QtQuick import QQuickImageProvider  # noqa: E402
+from PySide6.QtCore import QMetaObject  # noqa: E402
+from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent  # noqa: E402
+from PySide6.QtQuick import QQuickImageProvider, QQuickItem  # noqa: E402
 
 # --- build a qs.* module tree like Quickshell does ---------------------------
 build = tempfile.mkdtemp(prefix="sxm-preview-")
@@ -117,6 +118,7 @@ stub_desktop_setup = {
     "XDG_CONFIG_HOME": cfg_home,
     "XDG_STATE_HOME": os.path.join(build, "state"),
     "HYPRLAND_INSTANCE_SIGNATURE": "preview",
+    "SXM_TIME_SCALE": os.environ.get("SXM_TIME_SCALE", "1"),
 }
 
 engine.load(QUrl.fromLocalFile(os.path.join(HERE, "Preview.qml")))
@@ -141,23 +143,39 @@ QtObject {
 shell_url = QUrl.fromLocalFile(os.path.join(qs, "shell.qml"))
 engine.load(shell_url)
 
-state_qml = {
-    "launcher": "ShellState.launcherOpen = true",
-    "controlcenter": "ShellState.toggleControlCenter('main')",
-    "network": "ShellState.toggleControlCenter('network')",
-    "bluetooth": "ShellState.toggleControlCenter('bluetooth')",
-    "audio": "ShellState.toggleControlCenter('audio')",
-}.get(args.state, "")
+# --- states ------------------------------------------------------------------
+# --state NAME loads tests/preview/states/NAME.qml: an object with `function
+# run()`, optionally `grabAt` / `finishAt` (ms after run()). An Item is placed
+# on top of the fake desktop. States report failed checks with console.warn,
+# which fails the run like any other QML warning.
+state_obj = None
 
 
 def apply_state():
-    if state_qml:
-        engine.loadData(("""
-import QtQuick
-import qs.core
-QtObject { Component.onCompleted: %s }
-""" % state_qml).encode())
+    global state_obj
+    grab_at, finish_at = args.wait, args.wait
+    if args.state:
+        f = os.path.join(HERE, "states", args.state + ".qml")
+        if not os.path.exists(f):
+            print(f"unknown state: {args.state}", file=sys.stderr)
+            app.exit(2)
+            return
+        comp = QQmlComponent(engine, QUrl.fromLocalFile(f))
+        state_obj = comp.create()
+        if state_obj is None:
+            problems.append(comp.errorString())
+        else:
+            if isinstance(state_obj, QQuickItem):
+                state_obj.setParentItem(desktop.contentItem())
+            QMetaObject.invokeMethod(state_obj, "run")
+            g = state_obj.property("grabAt")
+            fa = state_obj.property("finishAt")
+            if g:
+                grab_at = int(g)
+            finish_at = max(grab_at, int(fa or 0))
     desktop.adopt()
+    QTimer.singleShot(grab_at, shoot)
+    QTimer.singleShot(finish_at + 50, finish)
 
 
 def shoot():
@@ -165,6 +183,9 @@ def shoot():
     img = desktop.grabWindow()
     img.save(args.out)
     print(f"saved {args.out} ({img.width()}x{img.height()})")
+
+
+def finish():
     if problems:
         print(f"\n{len(problems)} QML warning(s)/error(s)", file=sys.stderr)
         app.exit(1)
@@ -174,7 +195,6 @@ def shoot():
 
 
 QTimer.singleShot(300, apply_state)
-QTimer.singleShot(args.wait, shoot)
 rc = app.exec()
 shutil.rmtree(build, ignore_errors=True)
 sys.exit(rc)

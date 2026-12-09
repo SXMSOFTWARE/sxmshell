@@ -93,9 +93,23 @@ Singleton {
         readonly property real blur: 0.8
     }
 
+    // Preview/recording only: SXM_TIME_SCALE=4 makes every animation AND
+    // every hold/timeout 4x slower (used to record the promo video).
+    readonly property real timeScale: {
+        const v = parseFloat(Quickshell.env("SXM_TIME_SCALE") || "1");
+        return v > 0 ? v : 1;
+    }
+
+    // Animation length: scales with theme.animationSpeed (0 = no animation).
     function duration(ms) {
         const s = Math.max(0, Config.theme.animationSpeed);
-        return s <= 0 ? 0 : Math.round(ms / s);
+        return s <= 0 ? 0 : Math.round(ms * timeScale / s);
+    }
+
+    // How long something stays on screen (peek, OSD, island notification).
+    // Not affected by animationSpeed, so timers never collapse to 0.
+    function hold(ms) {
+        return Math.round(ms * timeScale);
     }
 
     function alpha(c, a) {

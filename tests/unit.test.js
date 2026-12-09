@@ -120,4 +120,51 @@ test("formatting", () => {
     assert.strictEqual(U.percent(0.426), "43%");
 });
 
+
+// ---- Cat geometry (components/mascot/CatPaths.js) -------------------------
+function tryLoad(file) {
+    try {
+        return load(file);
+    } catch (e) {
+        return { __error: e.message };
+    }
+}
+const CAT = tryLoad("components/mascot/CatPaths.js");
+
+function needCat() {
+    assert.ok(!CAT.__error, "CatPaths.js did not load: " + CAT.__error);
+}
+
+test("cat paths use only absolute M L C Q Z commands", () => {
+    needCat();
+    for (const [name, d] of Object.entries(CAT.parts)) {
+        assert.match(d, /^[MLCQZ0-9.,\s-]+$/, name);
+        assert.ok(d.trim().startsWith("M"), name + " starts with M");
+    }
+});
+
+test("cat paths stay inside the viewBox", () => {
+    needCat();
+    for (const [name, d] of Object.entries(CAT.parts)) {
+        const b = CAT.bbox(d);
+        assert.ok(b.x0 >= 0 && b.y0 >= 0 && b.x1 <= CAT.viewBox.w && b.y1 <= CAT.viewBox.h, `${name} ${JSON.stringify(b)}`);
+    }
+});
+
+test("cat keeps the logo's asymmetry", () => {
+    needCat();
+    const area = b => (b.x1 - b.x0) * (b.y1 - b.y0);
+    assert.ok(CAT.bbox(CAT.parts.earL).y0 < CAT.bbox(CAT.parts.earR).y0, "left ear taller");
+    assert.ok(area(CAT.bbox(CAT.parts.eyeL)) > area(CAT.bbox(CAT.parts.eyeR)), "left eye bigger");
+    assert.ok(CAT.bbox(CAT.parts.dripMain).y1 > CAT.bbox(CAT.parts.dripSide).y1, "main drip longer");
+});
+
+test("cat pupils sit inside their eyes", () => {
+    needCat();
+    for (const [p, e] of [[CAT.pupilL, CAT.parts.eyeL], [CAT.pupilR, CAT.parts.eyeR]]) {
+        const b = CAT.bbox(e);
+        assert.ok(p.cx - p.rx >= b.x0 && p.cx + p.rx <= b.x1 && p.cy - p.ry >= b.y0 && p.cy + p.ry <= b.y1);
+    }
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

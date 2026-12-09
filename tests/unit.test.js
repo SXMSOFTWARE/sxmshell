@@ -258,6 +258,21 @@ test("layout merge: objects deep-merge, arrays replace", () => {
     assert.strictEqual(L.merge(def, "junk").bar.left.length, 2);
 });
 
+test("layout merge keeps the layout's object when an override is not one, and warns", () => {
+    needL();
+    const def = { id: "x", shells: { topbar: { enabled: true }, dock: { enabled: true } }, bar: { left: ["a"], right: ["c"] } };
+    const warnings = [];
+    const m = L.merge(def, { bar: "x", shells: { dock: "no" } }, warnings);
+    assert.strictEqual(JSON.stringify(m.bar), JSON.stringify(def.bar));
+    assert.strictEqual(m.shells.dock.enabled, true);
+    assert.strictEqual(m.shells.topbar.enabled, true);
+    assert.ok(warnings.some(w => w.indexOf("bar") >= 0), warnings.join("; "));
+    assert.ok(warnings.some(w => w.indexOf("shells.dock") >= 0), warnings.join("; "));
+    const w2 = [];
+    assert.strictEqual(L.merge(def, { shells: ["dock"] }, w2).shells.dock.enabled, true);
+    assert.strictEqual(w2.length, 1);
+});
+
 test("layout validate drops unknown sections and fixes non-arrays", () => {
     needL();
     const r = L.validate({ id: "x", bar: { left: ["audio", "nope"], center: "clock", right: null } }, KNOWN);

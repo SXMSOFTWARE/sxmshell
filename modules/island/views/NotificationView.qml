@@ -64,6 +64,7 @@ Item {
             id: summary
             width: parent.width
             text: (root.notification?.appName ? root.notification.appName + " · " : "") + (root.notification?.summary ?? "")
+            textFormat: Text.PlainText
             font.weight: Font.Bold
             color: Theme.colors.onSurface
             elide: Text.ElideRight

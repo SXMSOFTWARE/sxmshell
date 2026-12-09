@@ -12,20 +12,25 @@ function clone(v) {
 }
 
 // Deep-merge `overrides` over `def`: objects merge, arrays and scalars
-// replace. Neither input is modified.
-function merge(def, overrides) {
+// replace. Where the layout has an object (bar, shells, shells.dock...)
+// and the override is not one, the layout's value is kept and a warning
+// is pushed onto `warnings` (optional). Neither input is modified.
+function merge(def, overrides, warnings) {
     const out = clone(def);
     if (!isObject(overrides))
         return out;
-    (function into(dst, src) {
+    (function into(dst, src, path) {
         for (const k in src) {
             const v = src[k];
-            if (isObject(v) && isObject(dst[k]))
-                into(dst[k], v);
+            if (isObject(dst[k]) && !isObject(v)) {
+                if (warnings)
+                    warnings.push(path + k + " must be an object, got " + JSON.stringify(v) + "; keeping the layout's");
+            } else if (isObject(v) && isObject(dst[k]))
+                into(dst[k], v, path + k + ".");
             else
                 dst[k] = clone(v);
         }
-    })(out, overrides);
+    })(out, overrides, "");
     return out;
 }
 

@@ -12,7 +12,7 @@ Item {
     readonly property real length: Media.player?.length ?? 0
     property real position: Media.player?.position ?? 0
 
-    implicitWidth: expanded ? 420 - 2 * Theme.spacing.lg : 420 - 2 * Theme.spacing.md
+    implicitWidth: (expanded ? 420 : 380) - 2 * Theme.spacing.lg
     implicitHeight: expanded ? 120 : 26
 
     // Mpris position does not notify on its own: poll while visible+expanded.
@@ -64,6 +64,7 @@ Item {
         StyledText {
             width: Math.min(implicitWidth, parent.width * 0.62)
             text: Media.title
+            textFormat: Text.PlainText
             font.weight: Font.Bold
             color: Theme.colors.onSurface
             elide: Text.ElideRight
@@ -71,6 +72,7 @@ Item {
         StyledText {
             width: Math.min(implicitWidth, parent.width * 0.38)
             text: Media.artist ? "· " + Media.artist : ""
+            textFormat: Text.PlainText
             color: Theme.colors.onSurfaceVariant
             elide: Text.ElideRight
         }
@@ -99,6 +101,7 @@ Item {
         StyledText {
             width: parent.width
             text: Media.title
+            textFormat: Text.PlainText
             font.pixelSize: Theme.font.title
             font.weight: Font.Bold
             color: Theme.colors.onSurface
@@ -107,6 +110,7 @@ Item {
         StyledText {
             width: parent.width
             text: Media.artist
+            textFormat: Text.PlainText
             color: Theme.colors.onSurfaceVariant
             elide: Text.ElideRight
         }

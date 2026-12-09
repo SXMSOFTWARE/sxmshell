@@ -41,13 +41,15 @@ WlrLayershell {
         case "notification":
             return Math.min(560, notificationView.implicitWidth + pad);
         case "media":
-            return expanded ? 420 : 380;
+            return mediaView.implicitWidth + pad;
         default:
             return idleView.implicitWidth + pad;
         }
     }
     readonly property real targetHeight: islandState === "notification" ? 96 : islandState === "media" && expanded ? 150 : compactHeight
     readonly property real islandWidth: shape.w
+    // Width the active view lays its content out in (for the fit checks).
+    readonly property real viewWidth: islandState === "media" ? mediaView.width : islandState === "notification" ? notificationView.width : islandState === "osd" ? osdView.width : idleView.width
 
     onIslandStateChanged: if (islandState !== "media") expanded = false
 

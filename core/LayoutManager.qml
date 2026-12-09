@@ -38,9 +38,10 @@ Singleton {
         const wanted = Config.layout.id;
         if (!defs[wanted])
             console.warn("[sxmshell] unknown layout '" + wanted + "', using catisland");
-        const merged = Layouts.merge(Layouts.resolve(wanted, defs), Config.layout.overrides);
+        const mergeWarnings = [];
+        const merged = Layouts.merge(Layouts.resolve(wanted, defs), Config.layout.overrides, mergeWarnings);
         const checked = Layouts.validate(merged, Object.keys(Registry.barSections));
-        for (const w of checked.warnings)
+        for (const w of mergeWarnings.concat(checked.warnings))
             console.warn("[sxmshell] layout:", w);
         return checked.def;
     }

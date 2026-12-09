@@ -45,7 +45,6 @@ OverlayWindow {
     onOpenChanged: {
         if (open) {
             query = "";
-            search.text = "";
             category = "all";
             list.currentIndex = 0;
             hoverArmed = false;
@@ -195,6 +194,9 @@ OverlayWindow {
                     font.pixelSize: Theme.font.title
                     focus: true
                     clip: true
+                    // root.query is the source of truth, so it can also be set
+                    // from outside (IPC, previews).
+                    text: root.query
 
                     onTextChanged: {
                         root.query = text;

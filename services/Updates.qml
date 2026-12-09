@@ -1,0 +1,88 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+import "../core/Arch.js" as Arch
+
+// Pending updates from `checkupdates` (pacman-contrib, uses a temporary
+// database so the real one is never half-synced) plus the AUR helper's
+// `-Qua`. `count` is -1 until the first check finishes.
+Singleton {
+    id: root
+
+    property var list: []
+    property int count: -1
+    property bool checking: false
+    property bool failed: false
+    property date checkedAt
+    readonly property string label: failed ? "check failed" : Arch.updatesLabel(count)
+    readonly property string aurHelper: {
+        const h = Config.system.updates.aurHelper;
+        return h === "auto" ? detectedHelper : h === "none" ? "" : h;
+    }
+    property string detectedHelper: ""
+
+    property bool _waitForHelper: false
+
+    function check() {
+        if (!Config.system.updates.enabled || probe.running)
+            return;
+        // The first check waits for paru / yay detection, or it would miss
+        // AUR updates until the next interval.
+        if (helperProbe.running) {
+            _waitForHelper = true;
+            return;
+        }
+        checking = true;
+        probe.running = true;
+    }
+
+    // Opens a terminal with the system upgrade; the user types their
+    // password there (sudo), the shell never sees it.
+    function upgrade() {
+        const cmd = aurHelper !== "" ? aurHelper + " -Syu" : "sudo pacman -Syu";
+        Quickshell.execDetached([Config.launcher.terminal, "-e", "sh", "-c", cmd + "; echo; read -n1 -p 'Done. Press a key to close'"]);
+    }
+
+    Timer {
+        interval: Math.max(5, Config.system.updates.intervalMinutes) * 60 * 1000
+        running: Config.system.updates.enabled
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.check()
+    }
+
+    Process {
+        id: helperProbe
+        running: true
+        command: ["sh", "-c", "command -v paru || command -v yay"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = text.trim().split("/").pop();
+                root.detectedHelper = p === "paru" || p === "yay" ? p : "";
+            }
+        }
+        onRunningChanged: if (!running && root._waitForHelper) {
+            root._waitForHelper = false;
+            Qt.callLater(root.check);
+        }
+    }
+
+    Process {
+        id: probe
+        command: ["sh", "-c", "checkupdates 2>/dev/null; s=$?; " + (root.aurHelper !== "" ? root.aurHelper + " -Qua 2>/dev/null; " : "") + "[ $s -eq 0 ] || [ $s -eq 2 ] || exit 1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.list = Arch.parseUpdates(text);
+                root.count = root.list.filter(u => !u.ignored).length;
+            }
+        }
+        onExited: code => {
+            root.checking = false;
+            root.failed = code !== 0;
+            root.checkedAt = new Date();
+        }
+    }
+}

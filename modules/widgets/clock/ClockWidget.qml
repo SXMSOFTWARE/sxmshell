@@ -21,7 +21,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Time.format(root.settings.format + (root.settings.showSeconds ? ":ss" : ""))
             font.pixelSize: Theme.font.display * 1.6
-            font.weight: Font.Bold
+            font.weight: Font.Medium
             color: Theme.colors.onSurface
         }
         StyledText {

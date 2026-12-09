@@ -53,6 +53,17 @@ WlrLayershell {
 
     onIslandStateChanged: if (islandState !== "media") expanded = false
 
+    // The calendar opens under the island: fold it back to the clock first.
+    Connections {
+        target: ShellState
+        function onCalendarOpenChanged() {
+            if (ShellState.calendarOpen) {
+                root.recent = null;
+                root.expanded = false;
+            }
+        }
+    }
+
     screen: modelData
     namespace: "sxmshell-island"
     layer: WlrLayer.Top
@@ -115,16 +126,16 @@ WlrLayershell {
 
             Behavior on w {
                 NumberAnimation {
-                    duration: Theme.duration(420)
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.1
+                    duration: Theme.duration(380)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.anim.curve
                 }
             }
             Behavior on h {
                 NumberAnimation {
-                    duration: Theme.duration(420)
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.1
+                    duration: Theme.duration(380)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.anim.curve
                 }
             }
         }
@@ -149,7 +160,7 @@ WlrLayershell {
                         root.recent = null;
                         ShellState.toggleControlCenter("main");
                     } else if (root.islandState === "idle") {
-                        ShellState.toggleControlCenter("main");
+                        ShellState.toggleCalendar();
                     }
                 }
             }

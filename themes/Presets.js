@@ -74,6 +74,6 @@ function get(id) {
 
 function list() {
     return order.map(function (id) {
-        return { id: id, name: presets[id].name, primary: presets[id].primary };
+        return { id: id, name: presets[id].name, primary: presets[id].primary, accent: presets[id].accent };
     });
 }

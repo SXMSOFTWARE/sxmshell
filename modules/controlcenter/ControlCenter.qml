@@ -40,7 +40,7 @@ OverlayWindow {
         radius: Theme.shape.extraLarge
         color: Theme.colors.popup
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.outlineVariant, 0.6)
+        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         clip: true
 
         opacity: root.open ? 1 : 0
@@ -49,6 +49,7 @@ OverlayWindow {
 
         DripEdge {
             seed: 2
+            minIntensity: "full"
             visible: active && !root.barBottom
         }
 

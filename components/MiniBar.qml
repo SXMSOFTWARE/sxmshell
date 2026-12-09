@@ -1,19 +1,19 @@
 import QtQuick
 import qs.themes
 
-// Thin horizontal progress bar (0..1).
+// Thin horizontal meter (0..1). Neutral unless it means something.
 Rectangle {
     id: root
 
     property real value: 0
-    property color fill: Theme.colors.primary
+    property color fill: Theme.colors.onSurfaceVariant
 
-    implicitHeight: 6
-    radius: height / 2
-    color: Theme.colors.surfaceContainerHighest
+    implicitHeight: 2
+    radius: 1
+    color: Theme.alpha(Theme.colors.onSurface, 0.10)
 
     Rectangle {
-        width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, root.value)))
+        width: parent.width * Math.max(0, Math.min(1, root.value))
         height: parent.height
         radius: parent.radius
         color: root.fill
@@ -23,7 +23,7 @@ Rectangle {
             NumberAnimation {
                 duration: Theme.anim.slow
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.anim.standard
+                easing.bezierCurve: Theme.anim.curve
             }
         }
     }

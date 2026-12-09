@@ -8,7 +8,7 @@ Item {
 
     default property alias content: row.data
     property alias spacing: row.spacing
-    property int horizontalPadding: Theme.spacing.sm + 2
+    property int horizontalPadding: Theme.spacing.sm
     property bool highlighted: false
     property alias hovered: layer.containsMouse
     property string tooltip: ""
@@ -27,8 +27,8 @@ Item {
         anchors.fill: parent
         anchors.topMargin: 2
         anchors.bottomMargin: 2
-        radius: Math.min(height / 2, Theme.shape.large)
-        color: root.highlighted ? Theme.colors.primaryContainer : "transparent"
+        radius: Theme.shape.medium
+        color: root.highlighted ? Theme.colors.surfaceContainerHighest : "transparent"
 
         Behavior on color {
             ColorAnimation {
@@ -38,7 +38,7 @@ Item {
 
         StateLayer {
             id: layer
-            tint: root.highlighted ? Theme.colors.onPrimaryContainer : Theme.colors.onSurface
+            tint: Theme.colors.onSurface
             onClicked: mouse => root.clicked(mouse)
             onWheel: event => root.wheel(event)
         }
@@ -47,7 +47,7 @@ Item {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: Theme.spacing.xs + 2
+        spacing: Theme.spacing.sm
     }
 
     Tooltip {

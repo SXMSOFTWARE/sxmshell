@@ -21,9 +21,8 @@ BarButton {
     Icon {
         anchors.verticalCenter: parent.verticalCenter
         icon: Media.playing ? "pause_circle" : "play_circle"
-        size: 19
-        filled: true
-        color: Theme.colors.primary
+        size: 18
+        color: Theme.colors.onSurfaceVariant
     }
 
     StyledText {

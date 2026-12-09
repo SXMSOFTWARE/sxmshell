@@ -6,8 +6,9 @@ import qs.components
 import qs.integrations
 import qs.themes
 
-// Hyprland workspace indicators. The active workspace stretches into a pill,
-// occupied ones show a dot, empty ones are faint. Scroll to cycle.
+// Hyprland workspaces as mono numbers (or small dots): the active one is
+// full white with an accent underline, occupied ones are grey, empty ones
+// faint. Scroll to cycle.
 Item {
     id: root
 
@@ -17,7 +18,7 @@ Item {
     readonly property int active: Config.workspaces.perMonitor ? Compositor.activeWorkspaceOn(screen) : Compositor.activeWorkspace
     readonly property var occupied: existing.filter(w => w.id > 0).map(w => w.id)
     readonly property int count: Math.max(Config.workspaces.count, active, ...occupied)
-    readonly property int dot: 10
+    readonly property int cell: Config.workspaces.showNumbers ? 20 : 12
 
     property bool shown: Compositor.isHyprland || Config.workspaces.showEmpty
     implicitWidth: row.implicitWidth + Theme.spacing.sm * 2
@@ -30,9 +31,10 @@ Item {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 6
+        spacing: 0
 
         Repeater {
+            id: cells
             model: root.count
 
             Item {
@@ -42,48 +44,69 @@ Item {
                 readonly property int wsId: index + 1
                 readonly property bool isActive: root.active === wsId
                 readonly property bool isOccupied: root.occupied.indexOf(wsId) >= 0
+                readonly property color ink: isActive ? Theme.colors.onSurface : isOccupied ? Theme.colors.onSurfaceVariant : Theme.alpha(Theme.colors.outline, 0.6)
 
                 visible: Config.workspaces.showEmpty || isActive || isOccupied
-                width: isActive ? root.dot * 3.2 : (Config.workspaces.showNumbers ? 18 : root.dot)
-                height: Config.workspaces.showNumbers ? 18 : root.dot
+                width: root.cell
+                height: 24
                 anchors.verticalCenter: parent.verticalCenter
 
-                Behavior on width {
-                    NumberAnimation {
-                        duration: Theme.anim.medium
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.anim.emphasizedDecel
-                    }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: ws.isActive ? Theme.colors.accent : ws.isOccupied ? Theme.colors.onSurfaceVariant : Theme.colors.outlineVariant
-                    opacity: ws.isActive || ws.isOccupied ? 1 : 0.8
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Theme.anim.medium
-                        }
-                    }
-                }
-
-                StyledText {
+                Text {
                     anchors.centerIn: parent
                     visible: Config.workspaces.showNumbers
                     text: ws.wsId
-                    font.pixelSize: Theme.font.small
-                    font.weight: Font.Bold
-                    color: ws.isActive ? Theme.colors.onAccent : Theme.colors.surface
+                    color: ws.ink
+                    font.family: Theme.font.mono
+                    font.pixelSize: 12
+                    font.weight: ws.isActive ? Font.Medium : Font.Normal
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.anim.fast
+                        }
+                    }
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: !Config.workspaces.showNumbers
+                    width: 4
+                    height: 4
+                    radius: 2
+                    color: ws.ink
                 }
 
                 MouseArea {
                     anchors.fill: parent
-                    anchors.margins: -4
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Compositor.switchWorkspace(ws.wsId)
                 }
+            }
+        }
+    }
+
+    // Accent underline under the active workspace; slides between cells.
+    Rectangle {
+        readonly property Item target: {
+            for (let i = 0; i < cells.count; i++) {
+                const c = cells.itemAt(i);
+                if (c && c.isActive)
+                    return c;
+            }
+            return null;
+        }
+        visible: target !== null && target.visible
+        width: 10
+        height: 2
+        radius: 1
+        color: Theme.colors.accent
+        y: row.y + row.height / 2 + 9
+        x: target ? row.x + target.x + (target.width - width) / 2 : 0
+
+        Behavior on x {
+            NumberAnimation {
+                duration: Theme.anim.medium
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.anim.curve
             }
         }
     }

@@ -81,10 +81,20 @@ for (const preset of P.order) {
     }
 }
 
-test("crimson dark surfaces are burgundy (red hue)", () => {
-    const r = C.generate(P.get("crimson"), {}, true);
+test("surfaces and text stay neutral by default (graphite), whatever the preset", () => {
+    for (const preset of P.order)
+        for (const dark of [true, false]) {
+            const r = C.generate(P.get(preset), {}, dark);
+            for (const role of ["background", "surface", "surfaceContainer", "surfaceContainerHighest", "onSurface", "onSurfaceVariant", "outlineVariant"])
+                assert.ok(C.hsl(r[role]).s <= 0.12, `${preset}/${dark ? "dark" : "light"} ${role} ${r[role]} s=${C.hsl(r[role]).s.toFixed(2)}`);
+        }
+});
+
+test("surface tint 1 brings back the preset's hue (crimson -> burgundy)", () => {
+    const r = C.generate(P.get("crimson"), {}, true, 1);
     const h = C.hsl(r.surface).h * 360;
     assert.ok(h > 330 || h < 15, `hue ${h}`);
+    assert.ok(C.hsl(r.surface).s > 0.3, `s ${C.hsl(r.surface).s}`);
 });
 
 test("overrides win over the preset", () => {
@@ -294,7 +304,7 @@ test("layout resolve falls back to catisland", () => {
 
 test("built-in layouts are valid", () => {
     needL();
-    for (const id of ["catisland", "islands"]) {
+    for (const id of ["catisland", "islands", "minimal", "classic"]) {
         const def = readLayout(id);
         assert.strictEqual(def.id, id);
         const r = L.validate(def, KNOWN);
@@ -311,6 +321,22 @@ test("built-in layouts are valid", () => {
     assert.strictEqual(is.shells.island.enabled, false);
     assert.strictEqual(is.notifications.popups, true);
     assert.strictEqual(JSON.stringify(is.bar.center), '["clock"]');
+    const mi = readLayout("minimal");
+    assert.strictEqual(mi.shells.topbar.style, "strip");
+    assert.strictEqual(mi.shells.dock.enabled, false);
+    assert.strictEqual(mi.shells.island.enabled, false);
+    assert.ok(mi.bar.left.indexOf("launcher") >= 0, "minimal keeps a way to the launcher");
+    const cl = readLayout("classic");
+    assert.strictEqual(cl.shells.topbar.style, "strip");
+    assert.strictEqual(cl.shells.dock.enabled, true);
+    assert.strictEqual(cl.notifications.popups, true);
+});
+
+test("LayoutManager loads every layout file", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "core", "LayoutManager.qml"), "utf8");
+    const files = fs.readdirSync(path.join(__dirname, "..", "layouts")).filter(f => f.endsWith(".json")).map(f => f.slice(0, -5));
+    for (const id of files)
+        assert.ok(src.indexOf('"' + id + '"') >= 0, "builtIn misses " + id);
 });
 
 
@@ -341,6 +367,194 @@ test("cat icon holes wind opposite to their shapes", () => {
     assert.ok(ICONS.signedArea(ICONS.circle(12, 12, 5, true)) < 0);
     assert.ok(ICONS.signedArea(ICONS.rect(2, 2, 4, 4)) > 0);
     assert.ok(ICONS.signedArea(ICONS.rect(2, 2, 4, 4, true)) < 0);
+});
+
+// ---- Arch system info and updates (core/Arch.js) ----
+const A = tryLoad("core/Arch.js");
+
+test("parseUpdates reads checkupdates and AUR helper lines", () => {
+    assert.ok(!A.__error, "Arch.js did not load: " + A.__error);
+    const out = "linux 6.12.3.arch1-1 -> 6.12.4.arch1-1\nmesa 1:24.2.7-1 -> 1:24.3.1-1\n\nyay-bin 12.4.1-1 -> 12.4.2-1 [ignored]\n";
+    const u = A.parseUpdates(out);
+    assert.strictEqual(u.length, 3);
+    assert.strictEqual(u[0].name, "linux");
+    assert.strictEqual(u[0].from, "6.12.3.arch1-1");
+    assert.strictEqual(u[0].to, "6.12.4.arch1-1");
+    assert.strictEqual(u[2].ignored, true);
+    assert.strictEqual(A.parseUpdates("").length, 0);
+    assert.strictEqual(A.parseUpdates("garbage line\n").length, 0);
+});
+
+test("parseSysInfo reads kernel, host, distro and package count", () => {
+    const i = A.parseSysInfo("6.12.4-arch1-1\nthinkpad\nID=arch\nPRETTY_NAME=\"Arch Linux\"\n1184\n");
+    assert.strictEqual(i.kernel, "6.12.4-arch1-1");
+    assert.strictEqual(i.host, "thinkpad");
+    assert.strictEqual(i.distroId, "arch");
+    assert.strictEqual(i.distro, "Arch Linux");
+    assert.strictEqual(i.packages, 1184);
+    const none = A.parseSysInfo("6.1.0\nbox\nID=debian\nPRETTY_NAME=\"Debian GNU/Linux 12\"\n0\n");
+    assert.strictEqual(none.packages, 0);
+    assert.strictEqual(A.parseSysInfo("").kernel, "");
+});
+
+test("updatesLabel says how many, quietly", () => {
+    assert.strictEqual(A.updatesLabel(0), "up to date");
+    assert.strictEqual(A.updatesLabel(1), "1 update");
+    assert.strictEqual(A.updatesLabel(42), "42 updates");
+    assert.strictEqual(A.updatesLabel(-1), "not checked");
+});
+
+// ---- Theme import (themes/Import.js) ----
+const I = tryLoad("themes/Import.js");
+
+test("parseMatugen picks the scheme for the mode", () => {
+    assert.ok(!I.__error, "Import.js did not load: " + I.__error);
+    const j = JSON.stringify({ colors: {
+        dark: { primary: "#ffb3b5", secondary: "#e6bdbd", tertiary: "#e6c08d", surface: "#1a1111" },
+        light: { primary: "#904a4c", secondary: "#775656", tertiary: "#755a2f", surface: "#fff8f7" } } });
+    const d = I.parseMatugen(j, true);
+    assert.strictEqual(d.primary, "#ffb3b5");
+    assert.strictEqual(d.accent, "#ffb3b5");
+    assert.strictEqual(I.parseMatugen(j, false).primary, "#904a4c");
+    assert.strictEqual(I.parseMatugen("not json", true), null);
+    assert.strictEqual(I.parseMatugen("{}", true), null);
+});
+
+test("parsePywal maps colors.json to seeds", () => {
+    const j = JSON.stringify({ special: { background: "#0f1014" }, colors: { color0: "#0f1014", color1: "#b0505a", color2: "#5f8a6a", color3: "#c49a5a", color4: "#4f6fa0", color5: "#8a6aa0", color6: "#5a9aa0", color7: "#d0d0d0" } });
+    const w = I.parsePywal(j);
+    assert.strictEqual(w.primary, "#b0505a");
+    assert.strictEqual(w.accent, "#b0505a");
+    assert.strictEqual(w.secondary, "#8a6aa0");
+    assert.strictEqual(w.tertiary, "#5a9aa0");
+    assert.strictEqual(I.parsePywal("[]"), null);
+});
+
+test("parseBase16 reads YAML schemes, quoted or not, with or without #", () => {
+    const y = 'scheme: "Gruvbox dark"\nauthor: "x"\nbase00: "282828"\nbase01: 3c3836\nbase08: "#fb4934" # red\nbase0C: "8ec07c"\nbase0D: 83a598\nbase0E: "d3869b"\n';
+    const b = I.parseBase16(y);
+    assert.strictEqual(b.name, "Gruvbox dark");
+    assert.strictEqual(b.accent, "#fb4934");
+    assert.strictEqual(b.primary, "#fb4934");
+    assert.strictEqual(b.secondary, "#d3869b");
+    assert.strictEqual(b.tertiary, "#8ec07c");
+    // base16 v0.11 "palette:" nesting
+    const y2 = 'name: "Nord"\npalette:\n  base08: "#bf616a"\n  base0C: "#88c0d0"\n  base0D: "#81a1c1"\n  base0E: "#b48ead"\n';
+    assert.strictEqual(I.parseBase16(y2).accent, "#bf616a");
+    assert.strictEqual(I.parseBase16("hello: world"), null);
+});
+
+test("wallpaper path from swww and hyprpaper", () => {
+    assert.strictEqual(I.parseSwwwQuery("eDP-1: 1920x1080, scale: 1, currently displaying: image: /home/sxm/Pictures/wall.png\n"), "/home/sxm/Pictures/wall.png");
+    assert.strictEqual(I.parseSwwwQuery(": eDP-1: 1920x1080, scale: 1, currently displaying: image: /a b/c.jpg"), "/a b/c.jpg");
+    assert.strictEqual(I.parseHyprpaperActive("eDP-1 = /home/sxm/wall.jpg\nHDMI-A-1 = /home/sxm/other.jpg\n"), "/home/sxm/wall.jpg");
+    assert.strictEqual(I.parseSwwwQuery("eDP-1: color: 000000"), "");
+    assert.strictEqual(I.parseHyprpaperActive("no wallpapers active"), "");
+});
+
+// --- calendar ----------------------------------------------------------------
+const CAL = tryLoad("core/Calendar.js");
+// Objects from the vm context have another realm's prototypes.
+const plain = x => JSON.parse(JSON.stringify(x));
+
+test("monthGrid: six full weeks, Monday first, December 2026", () => {
+    const g = CAL.monthGrid(2026, 11, 1, "2026-12-09");
+    assert.strictEqual(g.length, 42);
+    // 1 Dec 2026 is a Tuesday: the grid opens on Monday 30 Nov.
+    assert.deepStrictEqual([g[0].day, g[0].inMonth, g[0].iso], [30, false, "2026-11-30"]);
+    assert.deepStrictEqual([g[1].day, g[1].inMonth], [1, true]);
+    const today = g.filter(c => c.today);
+    assert.strictEqual(today.length, 1);
+    assert.strictEqual(today[0].iso, "2026-12-09");
+    assert.strictEqual(g.filter(c => c.inMonth).length, 31);
+    assert.strictEqual(g[41].iso, "2027-01-10");
+});
+
+test("monthGrid: Sunday first, and a month that starts on the first weekday", () => {
+    // 1 Feb 2026 is a Sunday.
+    const g = CAL.monthGrid(2026, 1, 0, "");
+    assert.deepStrictEqual([g[0].day, g[0].inMonth], [1, true]);
+    assert.strictEqual(g.filter(c => c.inMonth).length, 28);
+    assert.strictEqual(g.filter(c => c.today).length, 0);
+    // weekend flag follows the real weekday, not the column
+    assert.strictEqual(g[0].weekend, true);
+    assert.strictEqual(g[1].weekend, false);
+});
+
+test("monthGrid: leap February", () => {
+    assert.strictEqual(CAL.monthGrid(2028, 1, 1, "").filter(c => c.inMonth).length, 29);
+});
+
+test("isoWeek", () => {
+    assert.strictEqual(CAL.isoWeek(2026, 11, 9), 50);
+    assert.strictEqual(CAL.isoWeek(2027, 0, 1), 53); // Friday 1 Jan 2027 belongs to 2026-W53
+    assert.strictEqual(CAL.isoWeek(2026, 0, 1), 1);
+});
+
+test("weekdayNames rotate with the first day", () => {
+    assert.deepStrictEqual(plain(CAL.weekdayNames(1)), ["mo", "tu", "we", "th", "fr", "sa", "su"]);
+    assert.deepStrictEqual(plain(CAL.weekdayNames(0).slice(0, 2)), ["su", "mo"]);
+});
+
+// --- weather -----------------------------------------------------------------
+const W = tryLoad("core/Weather.js");
+
+test("WMO codes map to a word and an icon", () => {
+    assert.deepStrictEqual([W.describe(0).label, W.describe(0).icon], ["clear", "clear_day"]);
+    assert.strictEqual(W.describe(0, false).icon, "clear_night");
+    assert.strictEqual(W.describe(61).label, "rain");
+    assert.strictEqual(W.describe(75).label, "snow");
+    assert.strictEqual(W.describe(95).label, "thunder");
+    assert.strictEqual(W.describe(3).label, "overcast");
+    assert.strictEqual(W.describe(45).label, "fog");
+    assert.strictEqual(W.describe(999).label, "unknown");
+});
+
+test("parseForecast reads open-meteo current + daily", () => {
+    const j = JSON.stringify({
+        current: { time: "2026-12-09T17:45", temperature_2m: 3.46, apparent_temperature: -0.2, weather_code: 61, is_day: 0, wind_speed_10m: 14.2 },
+        current_units: { temperature_2m: "°C", wind_speed_10m: "km/h" },
+        daily: {
+            time: ["2026-12-09", "2026-12-10", "2026-12-11"],
+            weather_code: [61, 3, 0],
+            temperature_2m_max: [5.1, 6.9, 4.4],
+            temperature_2m_min: [-1.2, 1.5, -3.6],
+            precipitation_probability_max: [80, 20, 0]
+        }
+    });
+    const f = W.parseForecast(j);
+    assert.strictEqual(f.temp, 3);
+    assert.strictEqual(f.feels, 0);
+    assert.strictEqual(f.label, "rain");
+    assert.strictEqual(f.icon, "rainy");
+    assert.strictEqual(f.unit, "°C");
+    assert.strictEqual(f.wind, 14);
+    assert.strictEqual(f.days.length, 3);
+    assert.deepStrictEqual([f.days[0].high, f.days[0].low, f.days[0].rain], [5, -1, 80]);
+    assert.strictEqual(f.days[2].label, "clear");
+    assert.strictEqual(f.days[1].date, "2026-12-10");
+    assert.strictEqual(W.parseForecast("{}"), null);
+    assert.strictEqual(W.parseForecast("not json"), null);
+});
+
+test("parseLocation: coordinates or a geocoding result", () => {
+    assert.deepStrictEqual(plain(W.parseCoords("41.01, 28.97")), { lat: 41.01, lon: 28.97 });
+    assert.deepStrictEqual(plain(W.parseCoords("-33.9,18.4")), { lat: -33.9, lon: 18.4 });
+    assert.strictEqual(W.parseCoords("Istanbul"), null);
+    assert.strictEqual(W.parseCoords("95, 10"), null);
+    const g = JSON.stringify({ results: [{ name: "Istanbul", latitude: 41.01384, longitude: 28.94966, country: "Türkiye" }] });
+    assert.deepStrictEqual(plain(W.parseGeocode(g)), { lat: 41.01384, lon: 28.94966, name: "Istanbul" });
+    assert.strictEqual(W.parseGeocode('{"generationtime_ms":0.3}'), null);
+});
+
+test("forecastUrl asks for what the calendar shows, in the chosen units", () => {
+    const u = W.forecastUrl(41.01, 28.97, "imperial");
+    assert.ok(u.startsWith("https://api.open-meteo.com/v1/forecast?"));
+    assert.ok(u.includes("latitude=41.01") && u.includes("longitude=28.97"));
+    assert.ok(u.includes("temperature_unit=fahrenheit") && u.includes("wind_speed_unit=mph"));
+    assert.ok(u.includes("current=") && u.includes("daily=") && u.includes("timezone=auto"));
+    assert.ok(!W.forecastUrl(1, 2, "metric").includes("fahrenheit"));
+    assert.strictEqual(W.geocodeUrl("São Paulo"), "https://geocoding-api.open-meteo.com/v1/search?count=1&name=S%C3%A3o%20Paulo");
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

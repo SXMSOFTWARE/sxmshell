@@ -2,61 +2,70 @@ import QtQuick
 import QtQuick.Controls
 import qs.themes
 
-// Material 3 style slider with an optional leading icon inside the track.
+// Thin slider: icon on the left, 4 px track, value on the right in mono.
 Slider {
     id: root
 
     property string icon: ""
     property bool iconClickable: false
+    property bool showValue: true
+    property string valueText: Math.round(visualPosition * 100)
+    property bool muted: false
     signal iconClicked
 
     from: 0
     to: 1
-    implicitHeight: 40
-    leftPadding: 0
-    rightPadding: 0
+    implicitHeight: 32
+    leftPadding: icon !== "" ? 32 : 0
+    rightPadding: showValue ? 40 : 0
 
-    background: Rectangle {
+    background: Item {
         x: root.leftPadding
         y: root.topPadding + root.availableHeight / 2 - height / 2
         width: root.availableWidth
-        height: root.height
-        radius: height / 2
-        color: Theme.colors.surfaceContainerHighest
+        height: 4
 
         Rectangle {
-            width: Math.max(parent.height, root.visualPosition * parent.width)
+            anchors.fill: parent
+            radius: 2
+            color: Theme.alpha(Theme.colors.onSurface, 0.12)
+        }
+        Rectangle {
+            width: root.visualPosition * parent.width
             height: parent.height
-            radius: parent.radius
-            color: Theme.colors.primary
-
-            Behavior on width {
-                enabled: !root.pressed
-                NumberAnimation {
-                    duration: Theme.anim.fast
-                }
-            }
+            radius: 2
+            color: root.muted ? Theme.colors.outline : Theme.colors.onSurface
         }
     }
 
     handle: Rectangle {
-        x: root.leftPadding + Math.max(root.height / 2 - 2, root.visualPosition * root.availableWidth - width - 6)
+        x: root.leftPadding + root.visualPosition * (root.availableWidth - width)
         y: root.topPadding + root.availableHeight / 2 - height / 2
-        width: 4
-        height: root.height * 0.55
-        radius: 2
-        color: Theme.colors.onPrimary
-        opacity: root.visualPosition > 0.08 ? 0.9 : 0
+        width: 12
+        height: 12
+        radius: 6
+        color: root.muted ? Theme.colors.outline : Theme.colors.onSurface
+        scale: root.pressed ? 1.15 : root.hovered ? 1.08 : 1
+        border.width: root.visualFocus ? 2 : 0
+        border.color: Theme.colors.accent
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Theme.anim.fast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.anim.curve
+            }
+        }
     }
 
     Icon {
         anchors.verticalCenter: parent.verticalCenter
-        x: 12
+        x: 0
+        width: 20
         icon: root.icon
         visible: root.icon !== ""
-        size: 20
-        filled: true
-        color: root.visualPosition * root.availableWidth > 34 ? Theme.colors.onPrimary : Theme.colors.onSurfaceVariant
+        size: 18
+        color: Theme.colors.onSurfaceVariant
 
         MouseArea {
             anchors.fill: parent
@@ -65,5 +74,18 @@ Slider {
             cursorShape: Qt.PointingHandCursor
             onClicked: root.iconClicked()
         }
+    }
+
+    Text {
+        visible: root.showValue
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: 32
+        horizontalAlignment: Text.AlignRight
+        text: root.valueText
+        color: Theme.colors.onSurfaceVariant
+        font.family: Theme.font.mono
+        font.pixelSize: 12
+        font.features: ({ "tnum": 1 })
     }
 }

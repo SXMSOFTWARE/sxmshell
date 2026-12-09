@@ -45,8 +45,9 @@ PACMAN_PKGS=(
     hyprsunset
     inter-font ttf-jetbrains-mono papirus-icon-theme
     libnotify
+    pacman-contrib curl            # checkupdates for the update count; weather
 )
-AUR_PKGS=(ttf-material-symbols-variable-git)
+AUR_PKGS=(ttf-material-symbols-variable-git matugen)
 # Installed from the official repos when available, otherwise from the AUR.
 MAYBE_AUR=(quickshell)
 SERVICES=(NetworkManager bluetooth power-profiles-daemon)

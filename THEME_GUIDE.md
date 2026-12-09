@@ -1,11 +1,12 @@
 # Theme guide
 
-Every colour, radius, spacing value, font and animation in SxMshell comes from
+Every color, radius, spacing value, font and animation in SxMshell comes from
 `themes/Theme.qml`. Change the theme and the whole desktop follows instantly.
 
 ## Switching themes
 
-- **Control center** → Theme row: click a colour.
+- **Settings** (`Super + ,`) → Appearance: mode, accent, surface tint, radius, fonts,
+  motion, and colors from the wallpaper, pywal or a base16 scheme.
 - **Config** (`~/.config/sxmshell/config.json`):
 
 ```jsonc
@@ -16,11 +17,12 @@ Every colour, radius, spacing value, font and animation in SxMshell comes from
     "primary": "", "secondary": "", "tertiary": "",
     "accent": "", "background": "", "surface": ""
   },
-  "radius": 18,               // base corner radius (px)
+  "radius": 12,               // base corner radius (px): 4 / 6 / 8 / 12 / 16 scale
+  "surfaceTint": 0.08,        // how much of the accent hue reaches panels; 0 = graphite
   "transparency": 0.12,       // 0 = opaque panels … 0.9 = almost invisible
   "blur": true, "blurSize": 8, "blurPasses": 3,
   "applyCompositorBlur": false,  // push blur values to Hyprland with hyprctl
-  "shadow": 0.45,             // 0 disables shadows
+  "shadow": 0.3,              // 0 disables shadows
   "animationSpeed": 1.0,      // 2 = twice as fast, 0 = no animations
   "fontFamily": "Inter", "monoFamily": "JetBrains Mono",
   "iconFamily": "Material Symbols Rounded", "fontScale": 1.0
@@ -28,6 +30,19 @@ Every colour, radius, spacing value, font and animation in SxMshell comes from
 ```
 
 - **CLI**: `qs -c sxmshell ipc call theme preset violet`, `... theme toggleMode`.
+
+## Colors from elsewhere
+
+| Source | How | What it reads |
+|---|---|---|
+| Wallpaper | Settings → Appearance → Wallpaper → Apply | `matugen image <file> --json hex`. With no path set, the wallpaper is found with `swww query` or `hyprctl hyprpaper listactive`. |
+| pywal / wallust | Apply next to "pywal / wallust" | `~/.cache/wal/colors.json`: color1 is the accent, color5 and color6 the secondary and tertiary seeds. |
+| base16 | A `.yaml` scheme path, then Apply | base08 is the accent, base0E and base0C the other seeds. Both flat and `palette:` schemes work. |
+
+Imported seeds go into `theme.colors` with `preset: "custom"`, and `theme.source`
+records where they came from. Surfaces stay graphite (scaled by `surfaceTint`), so an
+imported palette changes the accent, not the whole desktop. Clicking a preset swatch
+clears the import.
 
 ## Presets
 
@@ -41,7 +56,7 @@ Every colour, radius, spacing value, font and animation in SxMshell comes from
 | `graphite` | Graphite | `#9aa4b2` |
 | `custom` | Custom | Crimson seeds, overridden by `theme.colors` |
 
-## Colour roles
+## Color roles
 
 Use these from QML as `Theme.colors.<role>`; never write a hex colour in a component.
 
@@ -71,7 +86,7 @@ Theme.anim.standard / emphasizedDecel / emphasizedAccel   // M3 bezier curves
 Theme.alpha(color, 0.5), Theme.mix(a, b, t)
 ```
 
-## How colours are generated
+## How colors are generated
 
 `themes/ColorUtils.js` turns a preset's seeds into roles:
 

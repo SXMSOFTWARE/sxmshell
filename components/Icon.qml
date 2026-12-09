@@ -9,7 +9,7 @@ Text {
     property string icon: ""
     property real size: 20
     property bool filled: false
-    property int weight: 400
+    property int weight: 300
 
     text: icon
     color: Theme.colors.onSurface

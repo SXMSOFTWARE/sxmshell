@@ -25,16 +25,15 @@ BarButton {
         cat: root.low ? "battery-low" : ""
         material: Power.icon
         rotation: useCat ? 0 : 90
-        size: 19
-        filled: true
+        size: 18
         color: root.low ? Theme.colors.error : Power.charging ? Theme.colors.success : Theme.colors.onSurface
     }
 
     StyledText {
         anchors.verticalCenter: parent.verticalCenter
         text: Math.round(Power.percentage * 100)
-        font.pixelSize: Theme.font.label
-        font.weight: Font.DemiBold
+        font.family: Theme.font.mono
+        font.pixelSize: 12
         color: Theme.colors.onSurfaceVariant
     }
 }

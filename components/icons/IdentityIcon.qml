@@ -14,7 +14,7 @@ Item {
     property real size: 20
     property bool filled: true
     property color color: Theme.colors.onSurface
-    readonly property bool useCat: cat !== "" && Config.identity.intensity !== "off"
+    readonly property bool useCat: cat !== "" && Config.identity.intensity === "full"
 
     implicitWidth: size
     implicitHeight: size

@@ -21,8 +21,10 @@ QtObject {
     property var _seed: [
         { appName: "Discord", appIcon: "discord", summary: "Ece", body: "Yeni shell çok güzel olmuş! 🔥" },
         { appName: "Spotify", appIcon: "spotify", summary: "Now playing", body: "Midnight City — M83" },
-        { appName: "System", appIcon: "", summary: "Updates available", body: "42 packages can be upgraded with <b>pacman -Syu</b>", actions: [{ identifier: "update", text: "Update now", invoke: function () {} }, { identifier: "later", text: "Later", invoke: function () {} }] }
+        { appName: "System", appIcon: "", summary: "Updates available", body: "12 packages can be upgraded with <b>pacman -Syu</b>", actions: [{ identifier: "update", text: "Update now", invoke: function () {} }, { identifier: "later", text: "Later", invoke: function () {} }] }
     ]
+    // True once the sample notifications have been sent (states start after).
+    property bool seeded: false
     Component.onCompleted: StubDesktop.notificationServer = root
     property Timer _t: Timer {
         interval: 50
@@ -33,6 +35,7 @@ QtObject {
                 const n = root._c.createObject(root, Object.assign({ id: id++, server: root }, s));
                 root.notification(n);
             }
+            root.seeded = true;
         }
     }
 }

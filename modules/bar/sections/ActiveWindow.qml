@@ -38,7 +38,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Config.bar.activeWindowMaxWidth - (appIcon.visible ? 26 : 0))
             text: root.title
-            font.weight: Font.Medium
+            textFormat: Text.PlainText
             color: Theme.colors.onSurfaceVariant
         }
     }

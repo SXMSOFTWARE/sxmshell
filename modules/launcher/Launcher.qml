@@ -17,7 +17,7 @@ import qs.themes
 //
 //   type            search (fuzzy, by name / generic name / keywords)
 //   ↑ ↓ / Tab       move / next category      Enter  launch      Esc  close
-//   Ctrl+F          toggle favourite          ">cmd" run a shell command
+//   Ctrl+F          toggle favorite          ">cmd" run a shell command
 OverlayWindow {
     id: root
 
@@ -120,7 +120,7 @@ OverlayWindow {
         radius: Theme.shape.extraLarge
         color: Theme.colors.popup
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.outlineVariant, 0.6)
+        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         clip: true
 
         opacity: root.open ? 1 : 0
@@ -163,11 +163,11 @@ OverlayWindow {
             // Search field
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 52
-                radius: height / 2
-                color: Theme.colors.surfaceContainerHigh
-                border.width: 2
-                border.color: search.activeFocus ? Theme.colors.primary : "transparent"
+                Layout.preferredHeight: 44
+                radius: Theme.shape.medium
+                color: Theme.colors.surfaceContainer
+                border.width: 1
+                border.color: Theme.alpha(Theme.colors.onSurface, search.activeFocus ? 0.16 : 0.08)
 
                 Icon {
                     id: searchIcon
@@ -175,8 +175,8 @@ OverlayWindow {
                     anchors.leftMargin: Theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
                     icon: root.commandMode ? "terminal" : "search"
-                    size: 22
-                    color: Theme.colors.primary
+                    size: 18
+                    color: Theme.colors.onSurfaceVariant
                 }
 
                 TextInput {
@@ -188,8 +188,8 @@ OverlayWindow {
                     anchors.rightMargin: Theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.colors.onSurface
-                    selectionColor: Theme.colors.primary
-                    selectedTextColor: Theme.colors.onPrimary
+                    selectionColor: Theme.alpha(Theme.colors.accent, 0.35)
+                    selectedTextColor: Theme.colors.onSurface
                     font.family: root.commandMode ? Theme.font.mono : Theme.font.family
                     font.pixelSize: Theme.font.title
                     focus: true
@@ -234,10 +234,28 @@ OverlayWindow {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: search.text === ""
-                        text: Config.launcher.allowCommands ? `Search apps, or ${root.prefix} to run a command` : "Search apps"
+                        text: "Search"
                         font.pixelSize: Theme.font.title
-                        color: Theme.colors.onSurfaceVariant
-                        opacity: 0.8
+                        color: Theme.colors.outline
+                    }
+                }
+
+                // Command prefix hint, right-aligned.
+                Row {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.spacing.md
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.spacing.sm
+                    visible: Config.launcher.allowCommands && search.text === ""
+                    Keycap {
+                        anchors.verticalCenter: parent.verticalCenter
+                        keys: [root.prefix]
+                    }
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "run a command"
+                        font.pixelSize: Theme.font.small
+                        color: Theme.colors.outline
                     }
                 }
             }
@@ -245,7 +263,7 @@ OverlayWindow {
             // Category chips
             Flickable {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 34
+                Layout.preferredHeight: 28
                 visible: !root.commandMode
                 contentWidth: chips.implicitWidth
                 flickableDirection: Flickable.HorizontalFlick
@@ -265,27 +283,18 @@ OverlayWindow {
                             required property var modelData
                             readonly property bool selected: root.category === modelData.id
 
-                            width: chipRow.implicitWidth + 24
-                            height: 32
+                            width: chipRow.implicitWidth + 20
+                            height: 28
                             radius: Theme.shape.small
-                            color: selected ? Theme.colors.secondaryContainer : "transparent"
-                            border.width: selected ? 0 : 1
-                            border.color: Theme.colors.outlineVariant
+                            color: selected ? Theme.colors.surfaceContainerHighest : "transparent"
 
                             Row {
                                 id: chipRow
                                 anchors.centerIn: parent
-                                spacing: 6
-                                Icon {
-                                    icon: chip.selected ? "check" : chip.modelData.icon
-                                    size: 16
-                                    color: chip.selected ? Theme.colors.onSecondaryContainer : Theme.colors.onSurfaceVariant
-                                }
                                 StyledText {
                                     text: chip.modelData.name
                                     font.pixelSize: Theme.font.label
-                                    font.weight: Font.Medium
-                                    color: chip.selected ? Theme.colors.onSecondaryContainer : Theme.colors.onSurfaceVariant
+                                    color: chip.selected ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
                                 }
                             }
 
@@ -310,8 +319,7 @@ OverlayWindow {
                 StyledText {
                     text: "Recent"
                     font.pixelSize: Theme.font.label
-                    font.weight: Font.DemiBold
-                    color: Theme.colors.primary
+                    color: Theme.colors.outline
                 }
 
                 Row {
@@ -366,8 +374,8 @@ OverlayWindow {
                     anchors.margins: Theme.spacing.md
                     Icon {
                         icon: "keyboard_return"
-                        size: 20
-                        color: Theme.colors.primary
+                        size: 18
+                        color: Theme.colors.onSurfaceVariant
                     }
                     StyledText {
                         Layout.fillWidth: true
@@ -387,7 +395,7 @@ OverlayWindow {
                 clip: true
                 model: root.results
                 cellWidth: root.grid ? Math.floor(width / 5) : width
-                cellHeight: root.grid ? 108 : 56
+                cellHeight: root.grid ? 108 : 48
                 currentIndex: 0
                 highlightMoveDuration: Theme.anim.fast
                 boundsBehavior: Flickable.StopAtBounds
@@ -395,7 +403,9 @@ OverlayWindow {
 
                 highlight: Rectangle {
                     radius: Theme.shape.medium
-                    color: Theme.colors.secondaryContainer
+                    color: Theme.colors.surfaceContainerHigh
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
                 }
 
                 delegate: Item {
@@ -417,8 +427,8 @@ OverlayWindow {
                         spacing: Theme.spacing.md
 
                         Image {
-                            Layout.preferredWidth: 32
-                            Layout.preferredHeight: 32
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
                             sourceSize: Qt.size(64, 64)
                             source: Apps.iconFor(entry.modelData)
                             asynchronous: true
@@ -429,23 +439,22 @@ OverlayWindow {
                             StyledText {
                                 Layout.fillWidth: true
                                 text: entry.modelData.name
-                                font.weight: Font.Medium
-                                color: entry.current ? Theme.colors.onSecondaryContainer : Theme.colors.onSurface
+                                color: Theme.colors.onSurface
                             }
                             StyledText {
                                 Layout.fillWidth: true
                                 visible: text !== ""
                                 text: entry.modelData.comment || entry.modelData.genericName || ""
                                 font.pixelSize: Theme.font.small
-                                color: entry.current ? Theme.colors.onSecondaryContainer : Theme.colors.onSurfaceVariant
+                                color: Theme.colors.onSurfaceVariant
+                                elide: Text.ElideRight
                             }
                         }
                         Icon {
                             visible: Apps.isFavorite(entry.modelData)
                             icon: "star"
-                            filled: true
-                            size: 18
-                            color: Theme.colors.tertiary
+                            size: 16
+                            color: Theme.colors.outline
                         }
                     }
 
@@ -468,7 +477,7 @@ OverlayWindow {
                             horizontalAlignment: Text.AlignHCenter
                             text: entry.modelData.name
                             font.pixelSize: Theme.font.label
-                            color: entry.current ? Theme.colors.onSecondaryContainer : Theme.colors.onSurface
+                            color: Theme.colors.onSurface
                         }
                     }
 
@@ -501,25 +510,45 @@ OverlayWindow {
                         anchors.horizontalCenter: parent.horizontalCenter
                         cat: "no-results"
                         material: "search_off"
-                        size: 56
-                        color: Theme.alpha(Theme.colors.onSurfaceVariant, 0.6)
+                        size: 40
+                        color: Theme.colors.outline
                     }
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.category === "favorites" && root.query === "" ? "No favourites yet. Right-click an app or press Ctrl+F." : "No applications found"
+                        text: root.category === "favorites" && root.query === "" ? "No favorites yet · right-click an app or press Ctrl+F" : "No matches"
                         color: Theme.colors.onSurfaceVariant
                     }
                 }
             }
 
-            // Footer hints
-            StyledText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: "↑↓ navigate   ⏎ open   Tab category   Ctrl+F favourite   Esc close"
-                font.pixelSize: Theme.font.small
-                color: Theme.colors.onSurfaceVariant
-                opacity: 0.7
+            // Footer: the keys, as keycaps.
+            Row {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: Theme.spacing.lg
+
+                Repeater {
+                    model: [
+                        { keys: ["↑", "↓"], label: "move" },
+                        { keys: ["Enter"], label: "open" },
+                        { keys: ["Tab"], label: "category" },
+                        { keys: ["Ctrl", "F"], label: "favorite" },
+                        { keys: ["Esc"], label: "close" }
+                    ]
+                    Row {
+                        required property var modelData
+                        spacing: Theme.spacing.xs + 2
+                        Keycap {
+                            anchors.verticalCenter: parent.verticalCenter
+                            keys: modelData.keys
+                        }
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            font.pixelSize: Theme.font.small
+                            color: Theme.colors.outline
+                        }
+                    }
+                }
             }
         }
     }

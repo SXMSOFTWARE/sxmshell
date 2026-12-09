@@ -48,6 +48,10 @@ To install by hand:
 | Fonts | `inter-font`, `ttf-jetbrains-mono`, **`ttf-material-symbols-variable-git`** (AUR, provides all the icons) |
 | Icons | `papirus-icon-theme` (or any freedesktop icon theme) |
 | GPU (optional) | `nvidia-utils` provides `nvidia-smi`; AMD and Intel are read from sysfs |
+| Pending updates | `pacman-contrib` (`checkupdates`); `paru` or `yay` for AUR updates |
+| Weather | `curl` (the forecast comes from open-meteo once you set a place) |
+| Wallpaper colors (optional) | `matugen` |
+| Lock screen | nothing extra: SxMlock uses PAM through Quickshell |
 
 Everything except Quickshell and the fonts is optional: a missing service only
 hides or disables the related feature.
@@ -55,8 +59,8 @@ hides or disables the related feature.
 ```sh
 sudo pacman -S --needed qt6-svg qt6-imageformats pipewire wireplumber networkmanager \
     bluez bluez-utils upower power-profiles-daemon brightnessctl hyprsunset \
-    inter-font ttf-jetbrains-mono papirus-icon-theme libnotify
-paru -S quickshell ttf-material-symbols-variable-git     # or yay
+    inter-font ttf-jetbrains-mono papirus-icon-theme libnotify pacman-contrib curl
+paru -S quickshell ttf-material-symbols-variable-git matugen     # or yay
 sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon
 ```
 
@@ -81,7 +85,8 @@ source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf
 ```
 
 That file starts the shell, binds `SUPER+SPACE` (launcher), `SUPER+A` (control
-center) and `SUPER+SHIFT+N` (Do Not Disturb), and enables blur on the shell's layers.
+center), `SUPER+COMMA` (settings), `SUPER+L` (lock) and `SUPER+SHIFT+N` (Silent
+mode), and enables blur on the shell's layers.
 If you don't bind volume / brightness keys yourself, also add
 `source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell-media-keys.conf`. Remove any other bar (waybar) or notification daemon (mako,
 dunst, swaync) from your `exec-once` lines, because only one notification server can run.
@@ -91,8 +96,25 @@ launcher, controlcenter, notifications). The included rules use the classic
 `layerrule = blur, <namespace>` syntax. Newer Hyprland releases changed the rule
 syntax; if they are rejected, translate them following the Hyprland wiki.
 
-**Locking**: until SxMlock lands, the lock button runs `loginctl lock-session`.
-Pair it with `hypridle` + `hyprlock`, or change `session.lockCommand` in the config.
+**Locking**: SxMlock locks with `ext-session-lock-v1`, so if the shell crashes the
+session stays locked. The password is handed to PAM and never stored. It uses the
+`login` service in `/etc/pam.d` by default, the same stack hyprlock uses, so faillock,
+systemd-homed and fprintd work as they do at login. Another service can be set with
+`session.pamConfig` (and `session.pamConfigDir`). If the compositor refuses the lock
+(another locker already holds it), SxMlock does not pretend: it runs
+`session.lockCommand` instead. Sleeping with "lock before sleep" waits until the
+compositor confirms the lock. A shell reload keeps the session locked. For locking on
+idle, point hypridle at the shell:
+
+```ini
+# ~/.config/hypr/hypridle.conf
+general {
+    lock_cmd = qs -c sxmshell ipc call lock lock
+    before_sleep_cmd = loginctl lock-session
+}
+```
+
+To keep hyprlock instead, set `session.locker` to `"command"` (Settings, System).
 
 ## 4. Configure
 

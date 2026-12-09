@@ -2,21 +2,21 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.components
-import qs.components.icons
-import qs.components.identity
+import qs.components.mascot
 import qs.services
 import qs.themes
 import "../../../core/Utils.js" as Utils
 
-// User, uptime, lock and the power menu. Destructive actions need a second
-// click to confirm.
+// The fetch block: the cat beside user@host and what an Arch user checks
+// first (distro, kernel, packages, pending updates, uptime). Lock and the
+// power menu sit on the right; destructive actions need a second click.
 ColumnLayout {
     id: root
 
     property bool powerOpen: false
     property string confirm: ""
 
-    spacing: Theme.spacing.sm
+    spacing: Theme.spacing.md
 
     function act(id, fn) {
         if (confirm === id) {
@@ -36,61 +36,83 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: Theme.spacing.md
+        spacing: Theme.spacing.lg
 
-        Rectangle {
-            Layout.preferredWidth: 46
-            Layout.preferredHeight: 46
-            radius: 23
-            color: Theme.colors.primaryContainer
-            clip: true
-
-            StyledText {
-                anchors.centerIn: parent
-                visible: avatar.status !== Image.Ready
-                text: Session.user.charAt(0).toUpperCase()
-                font.pixelSize: Theme.font.headline
-                font.weight: Font.Bold
-                color: Theme.colors.onPrimaryContainer
-            }
-            Image {
-                id: avatar
-                anchors.fill: parent
-                source: Config.session.avatar !== "" ? "file://" + Config.session.avatar : ""
-                fillMode: Image.PreserveAspectCrop
-                visible: status === Image.Ready
-            }
+        Mascot {
+            Layout.alignment: Qt.AlignTop
+            Layout.topMargin: Theme.spacing.xs
+            size: 64
+            mood: CatMoments.mood
         }
 
         ColumnLayout {
             Layout.fillWidth: true
+            Layout.alignment: Qt.AlignTop
             spacing: 0
-            StyledText {
-                text: Session.user
-                font.pixelSize: Theme.font.title
-                font.weight: Font.DemiBold
+
+            Row {
+                Layout.bottomMargin: Theme.spacing.xs
+                FetchText {
+                    text: Session.user
+                    color: Theme.colors.onSurface
+                    font.weight: Font.Medium
+                }
+                FetchText {
+                    text: "@"
+                    color: Theme.colors.outline
+                }
+                FetchText {
+                    text: SystemInfo.host || "localhost"
+                    color: Theme.colors.onSurface
+                    font.weight: Font.Medium
+                }
             }
-            StyledText {
-                text: "Up " + Utils.formatDuration(SystemUsage.uptime) + "  ·  " + Time.format("dddd, d MMMM")
-                font.pixelSize: Theme.font.small
-                color: Theme.colors.onSurfaceVariant
+            FetchLine {
+                key: "os"
+                value: SystemInfo.distro || "Linux"
+            }
+            FetchLine {
+                key: "kernel"
+                value: SystemInfo.kernel
+            }
+            FetchLine {
+                key: "pkgs"
+                value: SystemInfo.packages > 0 ? SystemInfo.packages + " (pacman)" : "n/a"
+            }
+            FetchLine {
+                visible: Config.system.updates.enabled
+                key: "updates"
+                value: Updates.checking && Updates.count < 0 ? "checking" : Updates.label
+                emphasis: Updates.count > 0
+                link: Updates.count > 0
+                linkTip: "Open a terminal and upgrade (" + (Updates.aurHelper || "pacman") + " -Syu)"
+                onActivated: Updates.upgrade()
+            }
+            FetchLine {
+                key: "uptime"
+                value: Utils.formatDuration(SystemUsage.uptime)
             }
         }
 
-        IconButton {
-            icon: "lock"
-            cat: "lock"
-            tooltip: "Lock"
-            baseColor: Theme.colors.surfaceContainerHigh
-            onClicked: Session.lock()
-        }
-        IconButton {
-            icon: "power_settings_new"
-            cat: "power"
-            tooltip: "Power"
-            toggled: root.powerOpen
-            baseColor: Theme.colors.surfaceContainerHigh
-            onClicked: root.powerOpen = !root.powerOpen
+        ColumnLayout {
+            Layout.alignment: Qt.AlignTop
+            spacing: Theme.spacing.xs
+
+            IconButton {
+                icon: "lock"
+                size: 28
+                iconSize: 18
+                tooltip: "Lock"
+                onClicked: Session.lock()
+            }
+            IconButton {
+                icon: "power_settings_new"
+                size: 28
+                iconSize: 18
+                tooltip: "Power"
+                toggled: root.powerOpen
+                onClicked: root.powerOpen = !root.powerOpen
+            }
         }
     }
 
@@ -101,10 +123,10 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { id: "suspend", icon: "bedtime", cat: "sleep", label: "Sleep" },
-                { id: "logout", icon: "logout", cat: "", label: "Log out" },
-                { id: "reboot", icon: "restart_alt", cat: "", label: "Restart" },
-                { id: "poweroff", icon: "power_settings_new", cat: "power", label: "Shut down" }
+                { id: "suspend", icon: "bedtime", label: "Sleep" },
+                { id: "logout", icon: "logout", label: "Log out" },
+                { id: "reboot", icon: "restart_alt", label: "Restart" },
+                { id: "poweroff", icon: "power_settings_new", label: "Shut down" }
             ]
 
             Rectangle {
@@ -114,9 +136,12 @@ ColumnLayout {
                 readonly property bool confirming: root.confirm === modelData.id
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: 62
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 52
                 radius: Theme.shape.medium
-                color: confirming ? Theme.colors.errorContainer : Theme.colors.surfaceContainerHigh
+                color: confirming ? Theme.colors.errorContainer : Theme.colors.surfaceContainer
+                border.width: 1
+                border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
 
                 Behavior on color {
                     ColorAnimation {
@@ -126,17 +151,16 @@ ColumnLayout {
 
                 Column {
                     anchors.centerIn: parent
-                    spacing: 2
-                    IdentityIcon {
+                    spacing: Theme.spacing.xs
+                    Icon {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        cat: action.modelData.cat
-                        material: action.modelData.icon
-                        size: 20
-                        color: action.confirming ? Theme.colors.onErrorContainer : Theme.colors.onSurface
+                        icon: action.modelData.icon
+                        size: 18
+                        color: action.confirming ? Theme.colors.onErrorContainer : Theme.colors.onSurfaceVariant
                     }
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: action.confirming ? "Confirm?" : action.modelData.label
+                        text: action.confirming ? "Again to confirm" : action.modelData.label
                         font.pixelSize: Theme.font.small
                         color: action.confirming ? Theme.colors.onErrorContainer : Theme.colors.onSurfaceVariant
                     }
@@ -154,6 +178,53 @@ ColumnLayout {
                     }
                 }
             }
+        }
+    }
+
+    component FetchText: Text {
+        font.family: Theme.font.mono
+        font.pixelSize: 12
+        color: Theme.colors.onSurfaceVariant
+    }
+
+    component FetchLine: Item {
+        id: line
+
+        property string key
+        property string value
+        property bool emphasis: false
+        property bool link: false
+        property string linkTip: ""
+        signal activated
+
+        Layout.fillWidth: true
+        implicitHeight: 18
+
+        FetchText {
+            id: keyText
+            width: 64
+            text: line.key
+            color: Theme.colors.outline
+        }
+        FetchText {
+            anchors.left: keyText.right
+            anchors.right: parent.right
+            text: line.value
+            elide: Text.ElideRight
+            color: line.emphasis ? Theme.colors.accent : Theme.colors.onSurfaceVariant
+            font.underline: line.link && linkArea.containsMouse
+        }
+        MouseArea {
+            id: linkArea
+            anchors.fill: parent
+            enabled: line.link
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: line.activated()
+        }
+        Tooltip {
+            text: line.linkTip
+            target: linkArea
         }
     }
 }

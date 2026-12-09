@@ -134,7 +134,20 @@ def finish():
         app.exit(0)
 
 
-QTimer.singleShot(300, apply_state)
+def start_when_seeded(waited=0):
+    # States clear or count notifications, so they start only after the
+    # sample notifications have arrived (a slow first frame can delay them).
+    stub = h.engine.singletonInstance("Quickshell", "StubDesktop") if hasattr(h.engine, "singletonInstance") else None
+    server = stub.property("notificationServer") if stub is not None else None
+    if (server is None or not server.property("seeded")) and waited < 5000:
+        QTimer.singleShot(50, lambda: start_when_seeded(waited + 50))
+        return
+    if os.environ.get("SXM_DEBUG_SEED"):
+        print(f"seeded after {waited} ms (server found: {server is not None})")
+    QTimer.singleShot(250, apply_state)
+
+
+QTimer.singleShot(50, start_when_seeded)
 rc = app.exec()
 h.cleanup()
 sys.exit(rc)

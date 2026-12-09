@@ -13,8 +13,7 @@ BarButton {
 
     Icon {
         icon: "tune"
-        size: 19
-        filled: true
-        color: ShellState.controlCenterOpen ? Theme.colors.onPrimaryContainer : Theme.colors.primary
+        size: 18
+        color: ShellState.controlCenterOpen ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
     }
 }

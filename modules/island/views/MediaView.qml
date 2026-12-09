@@ -30,16 +30,15 @@ Item {
         height: width
         radius: root.expanded ? Theme.shape.large : width / 2
         anchors.verticalCenter: parent.verticalCenter
-        color: Theme.colors.primaryContainer
+        color: Theme.colors.surfaceContainerHighest
         clip: true
 
         Icon {
             anchors.centerIn: parent
             visible: cover.status !== Image.Ready
             icon: "music_note"
-            size: parent.width * 0.55
-            filled: true
-            color: Theme.colors.onPrimaryContainer
+            size: parent.width * 0.5
+            color: Theme.colors.onSurfaceVariant
         }
         Image {
             id: cover
@@ -65,7 +64,7 @@ Item {
             width: Math.min(implicitWidth, parent.width * 0.62)
             text: Media.title
             textFormat: Text.PlainText
-            font.weight: Font.Bold
+            font.weight: Font.Medium
             color: Theme.colors.onSurface
             elide: Text.ElideRight
         }
@@ -103,7 +102,7 @@ Item {
             text: Media.title
             textFormat: Text.PlainText
             font.pixelSize: Theme.font.title
-            font.weight: Font.Bold
+            font.weight: Font.Medium
             color: Theme.colors.onSurface
             elide: Text.ElideRight
         }
@@ -119,7 +118,7 @@ Item {
             height: 4
             visible: root.length > 0
             value: root.length > 0 ? root.position / root.length : 0
-            fill: Theme.colors.accent
+            fill: Theme.colors.onSurface
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter

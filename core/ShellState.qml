@@ -12,6 +12,31 @@ Singleton {
     property bool controlCenterOpen: false
     // main | network | bluetooth | audio | power
     property string controlCenterPage: "main"
+    property bool settingsOpen: false
+    property bool calendarOpen: false
+    // SxMlock is up. Only PAM success (modules/lock) sets it back to false,
+    // or the compositor refusing the lock (then session.lockCommand runs).
+    property bool locked: false
+    // The compositor confirmed the lock (ext-session-lock "locked" event).
+    property bool lockSecure: false
+    // modules/lock loaded; Session.lock() falls back to lockCommand if not.
+    property bool lockerReady: false
+    // appearance | layout | dock | mascot | notifications | clock | system | keys | about
+    property string settingsPage: "appearance"
+
+    function openSettings(page) {
+        closeAll();
+        if (page)
+            settingsPage = page;
+        settingsOpen = true;
+    }
+
+    function toggleSettings() {
+        if (settingsOpen)
+            settingsOpen = false;
+        else
+            openSettings("");
+    }
 
     function toggleLauncher() {
         const next = !launcherOpen;
@@ -30,8 +55,15 @@ Singleton {
         controlCenterOpen = true;
     }
 
+    function toggleCalendar() {
+        const next = !calendarOpen;
+        closeAll();
+        calendarOpen = next;
+    }
+
     function closeAll() {
         launcherOpen = false;
         controlCenterOpen = false;
+        calendarOpen = false;
     }
 }

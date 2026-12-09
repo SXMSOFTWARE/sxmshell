@@ -125,7 +125,7 @@ WlrLayershell {
         radius: Config.dock.floating ? Theme.shape.extraLarge : Theme.shape.large
         color: Theme.colors.panel
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.outlineVariant, 0.5)
+        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
 
         x: root.vertical ? (root.position === "left" ? root.edgeGap - hiddenOffset : parent.width - width - root.edgeGap + hiddenOffset) : (parent.width - width) / 2
         y: root.vertical ? (parent.height - height) / 2 : parent.height - height - root.edgeGap + hiddenOffset
@@ -183,7 +183,7 @@ WlrLayershell {
                 visible: Config.dock.launcherButton && root.items.length > 0
                 width: root.vertical ? root.iconSize * 0.6 : 1
                 height: root.vertical ? 1 : root.iconSize * 0.6
-                color: Theme.colors.outlineVariant
+                color: Theme.alpha(Theme.colors.onSurface, 0.10)
             }
 
             Repeater {

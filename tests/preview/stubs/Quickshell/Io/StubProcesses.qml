@@ -10,7 +10,17 @@ QtObject {
         { match: "nmcli radio wifi;", out: "#radio\nenabled\n#dev\nwifi:connected:SxM-Home 5G\nethernet:unavailable:\nloopback:connected (externally):lo\n#wifi\n*:SxM-Home 5G:86:WPA2\n :SxM-Home:71:WPA2\n :Kafe\\: Misafir:54:\n :TurkTelekom_ZT8E1:38:WPA2 WPA3\n :Komsu-Net:22:WPA2\n#saved\nSxM-Home 5G:802-11-wireless\nSxM-Home:802-11-wireless\nlo:loopback\n" },
         { match: "brightnessctl -m", out: "intel_backlight,backlight,72000,60%,120000\n" },
         { match: "hyprsunset", persistent: true, out: "" },
-        { match: "mkdir", out: "" }
+        { match: "mkdir", out: "" },
+        { match: "uname -r", out: "6.12.4-arch1-1\nsxm-thinkpad\nID=arch\nPRETTY_NAME=\"Arch Linux\"\n1184\n" },
+        { match: "name=Ankara", delay: 600, out: '{"results":[{"name":"Ankara","latitude":39.93336,"longitude":32.85974}]}' },
+        { match: "name=Istanbul", delay: 600, out: '{"results":[{"name":"Istanbul","latitude":41.01384,"longitude":28.94966}]}' },
+        { match: "matugen image /missing", missing: true, out: "" },
+        { match: "geocoding-api.open-meteo.com", out: '{"results":[{"name":"Istanbul","latitude":41.01384,"longitude":28.94966}]}' },
+        { match: "api.open-meteo.com/v1/forecast", out: '{"current":{"temperature_2m":7.4,"apparent_temperature":4.9,"weather_code":2,"is_day":0,"wind_speed_10m":12.1},"current_units":{"temperature_2m":"°C","wind_speed_10m":"km/h"},"daily":{"time":["2026-12-09","2026-12-10","2026-12-11","2026-12-12"],"weather_code":[2,61,3,0],"temperature_2m_max":[9.8,8.1,7.2,10.4],"temperature_2m_min":[4.1,5.0,3.3,2.9],"precipitation_probability_max":[10,85,30,0]}}' },
+        { match: "swww query", out: "eDP-1: 1920x1080, scale: 1, currently displaying: image: /home/sxm/Pictures/dunes.jpg\n" },
+        { match: "matugen image", out: '{"colors":{"dark":{"primary":"#e9b98c","secondary":"#dcc2ab","tertiary":"#b8cea1","surface":"#19120c"},"light":{"primary":"#805533","secondary":"#735a43","tertiary":"#56643f","surface":"#fff8f5"}}}' },
+        { match: "command -v paru", out: "/usr/bin/yay\n" },
+        { match: "checkupdates", out: "linux 6.12.3.arch1-1 -> 6.12.4.arch1-1\nlinux-headers 6.12.3.arch1-1 -> 6.12.4.arch1-1\nmesa 1:24.2.7-1 -> 1:24.3.1-1\nhyprland 0.45.2-1 -> 0.46.0-1\nquickshell 0.1.0-3 -> 0.1.0-4\nfirefox 133.0-1 -> 133.0.3-1\npipewire 1:1.2.6-1 -> 1:1.2.7-1\nsystemd 256.8-1 -> 257-1\nvulkan-radeon 1:24.2.7-1 -> 1:24.3.1-1\nyay 12.4.1-1 -> 12.4.2-1\nvesktop-bin 1.5.3-1 -> 1.5.4-1\nspotify 1:1.2.50-1 -> 1:1.2.52-1\n" }
     ]
     function lookup(cmd) {
         const line = (cmd || []).join(" ");

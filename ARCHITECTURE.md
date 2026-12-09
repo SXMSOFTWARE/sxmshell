@@ -1,6 +1,6 @@
 # Architecture
 
-SxMshell is a Quickshell configuration organised like an application: small
+SxMshell is a Quickshell configuration organized like an application: small
 single-purpose QML files, a clear dependency direction, and isolation between
 modules so one failure never takes down the desktop.
 
@@ -8,12 +8,15 @@ modules so one failure never takes down the desktop.
 shell.qml               entry point (ShellRoot) → Main
 Main.qml                composition root: instantiates every module via SafeModule
 config/   Config        ~/.config/sxmshell/config.json ⇄ JsonAdapter (live reload + write-back)
-themes/   Theme         colour roles, shape, spacing, typography, motion
-          ColorUtils.js colour engine (pure JS, unit-tested)
+themes/   Theme         color roles, shape, spacing, typography, motion
+          ColorUtils.js color engine (pure JS, unit-tested)
           Presets.js    seed palettes
-core/     ShellState    runtime UI state (which popup is open)
+          Import.js     matugen / pywal / base16 / swww / hyprpaper parsers
+core/     ShellState    runtime UI state (which popup is open, locked)
           LayoutManager active layout (layouts/*.json + config overrides)
           Moments.js    pure rules: cat moods, peeks, badge, island state priority
+          Arch.js       checkupdates / AUR output and system probe parsing
+          Calendar.js   month grids and ISO weeks;  Weather.js  open-meteo parsing
           AppState      persistent history (~/.local/state/sxmshell/state.json)
           Registry      bar section id → file
           SafeModule    error-isolating module loader
@@ -22,17 +25,21 @@ core/     ShellState    runtime UI state (which popup is open)
 integrations/ Compositor   compositor abstraction (Hyprland backend today)
 services/ SystemUsage, Gpu, Audio, Network, Power, Brightness, NightLight,
           Media, Notifications, Session, Apps, Time, Osd,
+          SystemInfo (kernel, host, packages), Updates (pacman + AUR),
+          Weather (open-meteo via curl), ThemeImport (matugen, pywal, base16),
           CatMoments  (turns events into cat moments: peek, twitch, blink)
           bluetooth/BluetoothStatus   (own module, see "Isolation")
-components/  StyledText, Icon, IconButton, StateLayer, ToggleTile, StyledSlider,
-             Card, MiniBar, CircularGauge, Elevation, Tooltip, OverlayWindow
+components/  StyledText, Icon, IconButton, StateLayer, ToggleTile, ToggleChip,
+             StyledSlider, Switch, Keycap, Hairline, Card, MiniBar, CircularGauge,
+             Elevation, Tooltip, OverlayWindow
              mascot/   Mascot + CatPaths.js (the cat's vector geometry, also the logo)
              icons/    CatIcon, IdentityIcon, CatIcons.js (16-glyph cat icon set)
              identity/ DripEdge, DripLoader, InkReveal
-layouts/  catisland.json, islands.json, Layouts.js (merge / validate, unit-tested)
+layouts/  catisland, islands, minimal, classic (.json), Layouts.js (merge / validate)
 modules/  bar/ dock/ controlcenter/ launcher/ notifications/   UI modules
           island/ (Cat Island)  mascot/ (notification peek)
-          widgets/ lock/                                       planned
+          settings/ (SxMsettings: parts/ + pages/)  calendar/  lock/ (SxMlock)
+          widgets/                                             planned
 plugins/  widget.schema.json   widget manifest format
 scripts/  install, lint, hardware detection helpers
 tests/    unit.test.js (Node), preview/ (PySide6 + stub Quickshell)
@@ -126,7 +133,7 @@ detection property (like `isHyprland`) and implement the same functions.
 
 ## Testing
 
-- `node tests/unit.test.js`: colour engine (contrast, ordering, overrides) and helpers.
+- `node tests/unit.test.js`: color engine (contrast, ordering, overrides) and helpers.
 - `python3 tests/preview/run.py`: loads the real shell against **stub Quickshell
   modules** (`tests/preview/stubs`) in PySide6, composites all layer windows on a
   fake desktop, saves a screenshot and fails on any QML warning. It catches compile

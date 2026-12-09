@@ -14,7 +14,8 @@ Item {
     readonly property string path: CatIcons.icons[name] ?? ""
     readonly property bool valid: path !== ""
 
-    onNameChanged: if (name !== "" && !valid) console.warn("[sxmshell] unknown cat icon:", name)
+    // Checks the table, not `valid`: that binding may not have updated yet.
+    onNameChanged: if (name !== "" && !(CatIcons.icons[name])) console.warn("[sxmshell] unknown cat icon:", name)
 
     implicitWidth: size
     implicitHeight: size

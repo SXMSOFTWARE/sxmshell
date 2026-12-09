@@ -1,0 +1,17 @@
+{
+    "id": "classic",
+    "name": "Classic",
+    "description": "A full-width strip with everything in it, the clock on the right, plus the dock.",
+    "summary": "Full-width strip and a dock",
+    "shells": {
+        "topbar": { "enabled": true, "style": "strip" },
+        "island": { "enabled": false, "ears": false },
+        "dock": { "enabled": true, "mascot": true }
+    },
+    "bar": {
+        "left": ["launcher", "workspaces", "activewindow"],
+        "center": [],
+        "right": ["media", "tray", "system", "network", "bluetooth", "audio", "battery", "notifications", "clock", "controlcenter"]
+    },
+    "notifications": { "popups": true }
+}

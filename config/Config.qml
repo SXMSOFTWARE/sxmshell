@@ -28,6 +28,8 @@ Singleton {
     readonly property alias controlCenter: adapter.controlCenter
     readonly property alias notifications: adapter.notifications
     readonly property alias system: adapter.system
+    readonly property alias calendar: adapter.calendar
+    readonly property alias weather: adapter.weather
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
     readonly property alias widgets: adapter.widgets
@@ -76,7 +78,10 @@ Singleton {
                     property string background: ""
                     property string surface: ""
                 }
-                property real radius: 18
+                // Corner radius of cards; panels use 1.5x, controls 0.75x.
+                property real radius: 12
+                // 0 = graphite surfaces, 1 = surfaces tinted with the preset.
+                property real surfaceTint: 0.08
                 // 0 = fully opaque panels, 1 = fully transparent.
                 property real transparency: 0.12
                 // Blur is drawn by Hyprland; these values are applied with
@@ -85,12 +90,17 @@ Singleton {
                 property int blurSize: 8
                 property int blurPasses: 3
                 property bool applyCompositorBlur: false
-                property real shadow: 0.45
+                property real shadow: 0.3
                 // Multiplier: 2 = twice as fast, 0 = no animations.
                 property real animationSpeed: 1.0
                 property string fontFamily: "Inter"
                 property string monoFamily: "JetBrains Mono"
                 property string iconFamily: "Material Symbols Rounded"
+                // Wallpaper used for "colours from wallpaper" ("" = ask
+                // swww / hyprpaper which one is showing).
+                property string wallpaper: ""
+                // Where the current custom colours came from (shown in Settings).
+                property string source: ""
                 property real fontScale: 1.0
             }
 
@@ -98,7 +108,9 @@ Singleton {
                 property bool enabled: true
                 // top | bottom
                 property string position: "top"
-                property int height: 42
+                property int height: 36
+                // Draw tray icons grey instead of in their app colours.
+                property bool trayMonochrome: true
                 // Floating = detached "islands" with a gap to the screen edge.
                 property bool floating: true
                 property int margin: 8
@@ -114,7 +126,7 @@ Singleton {
                 property int count: 6
                 property bool showEmpty: true
                 property bool perMonitor: false
-                property bool showNumbers: false
+                property bool showNumbers: true
             }
 
             property JsonObject dock: JsonObject {
@@ -169,6 +181,29 @@ Singleton {
                 property int pollInterval: 2000
                 property int gpuPollInterval: 3000
                 property int tempWarning: 80
+                // Pending pacman (+ AUR) updates, checked with checkupdates
+                // from pacman-contrib. Never syncs the real database.
+                property JsonObject updates: JsonObject {
+                    property bool enabled: true
+                    property int intervalMinutes: 60
+                    // auto | yay | paru | none
+                    property string aurHelper: "auto"
+                }
+            }
+
+            // Calendar popout (click the clock) and its weather line.
+            property JsonObject calendar: JsonObject {
+                property int firstDay: 1 // 0 Sunday, 1 Monday
+                property bool weekNumbers: true
+            }
+
+            // open-meteo, no key. Nothing is fetched until a location is set:
+            // a city name or "lat, lon".
+            property JsonObject weather: JsonObject {
+                property bool enabled: true
+                property string location: ""
+                property string units: "metric" // or "imperial"
+                property int intervalMinutes: 30
             }
 
             property JsonObject nightLight: JsonObject {
@@ -177,6 +212,17 @@ Singleton {
             }
 
             property JsonObject session: JsonObject {
+                // "sxmlock": the built-in lock screen (WlSessionLock + PAM).
+                // "command": run lockCommand instead (e.g. hyprlock).
+                property string locker: "sxmlock"
+                // PAM service SxMlock authenticates against: /etc/pam.d/login
+                // by default, the same stack hyprlock uses (faillock, homed,
+                // fprintd if configured there).
+                property string pamConfigDir: "/etc/pam.d"
+                property string pamConfig: "login"
+                // Seconds to wait for PAM before giving the field back.
+                property int pamTimeout: 30
+                property bool lockBeforeSleep: true
                 property list<string> lockCommand: ["loginctl", "lock-session"]
                 property list<string> suspendCommand: ["systemctl", "suspend"]
                 property list<string> rebootCommand: ["systemctl", "reboot"]

@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.themes
 
-// Control-center quick setting tile: icon, title, subtitle, optional chevron
-// that opens a detail page.
+// Quick setting with a detail page (Wi-Fi, Bluetooth): icon, title, state
+// line, and a chevron that opens the page. Active = raised surface and the
+// icon in the accent; nothing else changes colour.
 Rectangle {
     id: root
 
@@ -17,42 +18,30 @@ Rectangle {
     signal toggled
     signal detailsRequested
 
-    implicitHeight: 64
-    radius: Theme.shape.large
-    color: unavailable ? Theme.colors.surfaceContainer : active ? Theme.colors.primaryContainer : Theme.colors.surfaceContainerHigh
-    opacity: unavailable ? 0.55 : 1
+    implicitHeight: 52
+    radius: Theme.shape.medium
+    color: active ? Theme.colors.surfaceContainerHighest : Theme.colors.surfaceContainer
+    border.width: 1
+    border.color: Theme.alpha(Theme.colors.onSurface, active ? 0.10 : 0.06)
+    opacity: unavailable ? 0.5 : 1
 
     Behavior on color {
         ColorAnimation {
-            duration: Theme.anim.medium
+            duration: Theme.anim.fast
         }
     }
 
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: Theme.spacing.md
-        anchors.rightMargin: Theme.spacing.xs
-        spacing: Theme.spacing.md
+        anchors.rightMargin: root.hasDetails ? 0 : Theme.spacing.md
+        spacing: Theme.spacing.sm
 
-        Rectangle {
-            Layout.preferredWidth: 38
-            Layout.preferredHeight: 38
-            radius: width / 2
-            color: root.active ? Theme.colors.primary : Theme.colors.surfaceContainerHighest
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.anim.medium
-                }
-            }
-
-            Icon {
-                anchors.centerIn: parent
-                icon: root.icon
-                size: 20
-                filled: root.active
-                color: root.active ? Theme.colors.onPrimary : Theme.colors.onSurfaceVariant
-            }
+        Icon {
+            Layout.preferredWidth: 20
+            icon: root.icon
+            size: 18
+            color: root.active ? Theme.colors.accent : Theme.colors.onSurfaceVariant
         }
 
         ColumnLayout {
@@ -63,16 +52,17 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.title
                 font.pixelSize: Theme.font.body
-                font.weight: Font.DemiBold
-                color: root.active ? Theme.colors.onPrimaryContainer : Theme.colors.onSurface
+                font.weight: Font.Medium
+                color: Theme.colors.onSurface
+                elide: Text.ElideRight
             }
             StyledText {
                 Layout.fillWidth: true
                 text: root.subtitle
                 visible: text !== ""
                 font.pixelSize: Theme.font.small
-                color: root.active ? Theme.colors.onPrimaryContainer : Theme.colors.onSurfaceVariant
-                opacity: 0.85
+                color: Theme.colors.onSurfaceVariant
+                elide: Text.ElideRight
             }
         }
 
@@ -84,33 +74,34 @@ Rectangle {
     }
 
     StateLayer {
-        anchors.rightMargin: root.hasDetails ? 36 : 0
+        anchors.rightMargin: root.hasDetails ? 32 : 0
         disabled: root.unavailable
-        tint: root.active ? Theme.colors.onPrimaryContainer : Theme.colors.onSurface
         onClicked: root.toggled()
     }
 
-    // Separate hit area for the detail page chevron.
-    Rectangle {
+    // Detail page: a separate hit area behind a hairline.
+    Item {
         visible: root.hasDetails
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.margins: 6
-        width: 30
-        radius: Theme.shape.medium
-        color: "transparent"
+        width: 32
 
+        Hairline {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: parent.height - 2 * Theme.spacing.md
+        }
         Icon {
             anchors.centerIn: parent
             icon: "chevron_right"
-            size: 20
-            color: root.active ? Theme.colors.onPrimaryContainer : Theme.colors.onSurfaceVariant
+            size: 18
+            color: Theme.colors.outline
         }
-
         StateLayer {
+            radius: Theme.shape.medium
             disabled: root.unavailable
-            tint: root.active ? Theme.colors.onPrimaryContainer : Theme.colors.onSurface
             onClicked: root.detailsRequested()
         }
     }

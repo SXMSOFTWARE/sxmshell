@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 QtObject {
     id: root
     property var mon: ({ name: "DP-1", activeWorkspace: { id: 2 } })
@@ -8,5 +9,8 @@ QtObject {
     }
     property var focusedMonitor: mon
     function monitorFor(screen) { return mon; }
-    function dispatch(cmd) { console.log("[stub] hyprland dispatch", cmd); }
+    function dispatch(cmd) {
+        console.log("[stub] hyprland dispatch", cmd);
+        StubDesktop.dispatched = StubDesktop.dispatched.concat([cmd]);
+    }
 }

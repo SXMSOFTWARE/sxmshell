@@ -21,6 +21,7 @@ import qs.services
 //   bind = SUPER SHIFT, S, global, sxmshell:screenshot
 //   bind = SUPER, W,     global, sxmshell:wallpaper
 //   bind = SUPER, ESCAPE, global, sxmshell:power
+//   bind = SUPER, TAB,   global, sxmshell:overview
 Scope {
     IpcHandler {
         target: "launcher"
@@ -110,6 +111,14 @@ Scope {
         }
         function check(): void {
             Updates.check();
+        }
+    }
+
+    IpcHandler {
+        target: "overview"
+
+        function toggle(): void {
+            ShellState.toggleOverview();
         }
     }
 
@@ -216,6 +225,13 @@ Scope {
         name: "wallpaper"
         description: "Wallpaper picker"
         onPressed: ShellState.toggleWallpaper()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "overview"
+        description: "Workspace overview"
+        onPressed: ShellState.toggleOverview()
     }
 
     GlobalShortcut {

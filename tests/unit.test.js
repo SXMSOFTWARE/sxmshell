@@ -899,4 +899,43 @@ test("webUrl puts the encoded query into the template", () => {
     assert.strictEqual(LM.webUrl("javascript:alert(1)//%s", "x"), "");
 });
 
+// --- workspace overview --------------------------------------------------------
+const OV = tryLoad("core/Overview.js");
+
+test("build places windows on their workspace as fractions of the monitor", () => {
+    assert.ok(!OV.__error, "Overview.js did not load: " + OV.__error);
+    const monitors = JSON.stringify([
+        { id: 0, name: "eDP-1", x: 0, y: 0, width: 2880, height: 1800, scale: 1.5, transform: 0, focused: true, activeWorkspace: { id: 2 } },
+        { id: 1, name: "HDMI-A-1", x: 1920, y: 0, width: 1920, height: 1080, scale: 1, transform: 0, focused: false, activeWorkspace: { id: 7 } }
+    ]);
+    const clients = JSON.stringify([
+        { address: "0xa", mapped: true, hidden: false, at: [0, 0], size: [960, 1200], workspace: { id: 2 }, monitor: 0, class: "kitty", title: "nvim", focusHistoryID: 1 },
+        { address: "0xb", mapped: true, hidden: false, at: [960, 0], size: [960, 1200], workspace: { id: 2 }, monitor: 0, class: "firefox", title: "Arch Wiki", focusHistoryID: 0 },
+        { address: "0xc", mapped: true, hidden: false, at: [1920, 0], size: [1920, 1080], workspace: { id: 7 }, monitor: 1, class: "mpv", title: "video", focusHistoryID: 2 },
+        { address: "0xd", mapped: true, hidden: false, at: [0, 0], size: [100, 100], workspace: { id: -98 }, monitor: 0, class: "scratch", title: "special", focusHistoryID: 3 },
+        { address: "0xe", mapped: false, hidden: false, at: [0, 0], size: [100, 100], workspace: { id: 2 }, monitor: 0, class: "x", title: "", focusHistoryID: 4 }
+    ]);
+    const o = OV.build(clients, monitors, 4);
+    assert.deepStrictEqual(plain(o.workspaces.map(w => w.id)), [1, 2, 3, 4, 5, 6, 7]);
+    assert.strictEqual(o.active, 2);
+    assert.strictEqual(o.aspect, 1920 / 1200);
+    const ws2 = o.workspaces[1];
+    // back to front: the focused window (focusHistoryID 0) is drawn last
+    assert.deepStrictEqual(plain(ws2.windows.map(w => w.address)), ["0xa", "0xb"]);
+    assert.deepStrictEqual(plain([ws2.windows[1].x, ws2.windows[1].y, ws2.windows[1].w, ws2.windows[1].h]), [0.5, 0, 0.5, 1]);
+    assert.deepStrictEqual(plain([o.workspaces[6].windows[0].x, o.workspaces[6].windows[0].w]), [0, 1]);
+    assert.strictEqual(ws2.windows[1].cls, "firefox");
+    assert.deepStrictEqual(plain(OV.build("nope", "nope", 3).workspaces.map(w => w.id)), [1, 2, 3]);
+});
+
+test("step moves through the grid and stays inside it", () => {
+    assert.strictEqual(OV.step(1, "right", 10, 5), 2);
+    assert.strictEqual(OV.step(5, "right", 10, 5), 5);
+    assert.strictEqual(OV.step(2, "down", 10, 5), 7);
+    assert.strictEqual(OV.step(7, "down", 10, 5), 7);
+    assert.strictEqual(OV.step(6, "left", 10, 5), 6);
+    assert.strictEqual(OV.step(8, "up", 10, 5), 3);
+    assert.strictEqual(OV.step(4, "down", 6, 5), 6);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

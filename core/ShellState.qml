@@ -19,6 +19,7 @@ Singleton {
     property bool wallpaperOpen: false
     property bool powerOpen: false
     property bool updatesOpen: false
+    property bool overviewOpen: false
     // SxMlock is up. Only PAM success (modules/lock) sets it back to false,
     // or the compositor refusing the lock (then session.lockCommand runs).
     property bool locked: false
@@ -96,8 +97,15 @@ Singleton {
         updatesOpen = next;
     }
 
+    function toggleOverview() {
+        const next = !overviewOpen;
+        closeAll();
+        overviewOpen = next;
+    }
+
     function closeAll() {
         launcherOpen = false;
+        overviewOpen = false;
         updatesOpen = false;
         powerOpen = false;
         wallpaperOpen = false;

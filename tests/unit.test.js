@@ -710,4 +710,34 @@ test("transitionPos turns a point into swww's bottom-left fractions", () => {
     assert.strictEqual(WP.transitionPos(10, 10, 0, 0), "0.500,0.500");
 });
 
+// --- notification groups -----------------------------------------------------
+const NG = tryLoad("core/NotifyGroups.js");
+
+test("group collects notifications by app, newest group first", () => {
+    assert.ok(!NG.__error, "NotifyGroups.js did not load: " + NG.__error);
+    // history is newest first
+    const h = [
+        { id: 6, appName: "Discord" }, { id: 5, appName: "Firefox" },
+        { id: 4, appName: "Discord" }, { id: 3, appName: "" },
+        { id: 2, appName: "Discord" }, { id: 1, appName: "Firefox" }
+    ];
+    const g = NG.group(h);
+    assert.deepStrictEqual(plain(g.map(x => [x.app, x.items.map(n => n.id)])), [
+        ["Discord", [6, 4, 2]], ["Firefox", [5, 1]], ["", [3]]
+    ]);
+    assert.strictEqual(g[0].key, "Discord");
+    assert.strictEqual(g[2].key, "#3");
+});
+
+test("group keeps notifications without an app apart", () => {
+    const g = NG.group([{ id: 2, appName: "" }, { id: 1, appName: "" }]);
+    assert.strictEqual(g.length, 2);
+});
+
+test("visible shows the newest one of a collapsed group, all when expanded", () => {
+    const g = NG.group([{ id: 3, appName: "A" }, { id: 2, appName: "A" }, { id: 1, appName: "A" }])[0];
+    assert.deepStrictEqual(plain(NG.visible(g, false).map(n => n.id)), [3]);
+    assert.deepStrictEqual(plain(NG.visible(g, true).map(n => n.id)), [3, 2, 1]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

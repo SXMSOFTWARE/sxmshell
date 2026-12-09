@@ -202,6 +202,55 @@ Rectangle {
                 }
             }
         }
+        // Inline reply (chat apps that offer it).
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            visible: root.notification?.hasInlineReply ?? false
+            radius: Theme.shape.medium
+            color: Theme.colors.surfaceContainerHighest
+            border.width: 1
+            border.color: Theme.alpha(Theme.colors.onSurface, replyInput.activeFocus ? 0.16 : 0.08)
+
+            TextInput {
+                id: replyInput
+                anchors.left: parent.left
+                anchors.right: send.left
+                anchors.leftMargin: Theme.spacing.md
+                anchors.rightMargin: Theme.spacing.sm
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.colors.onSurface
+                selectionColor: Theme.alpha(Theme.colors.accent, 0.35)
+                font.family: Theme.font.family
+                font.pixelSize: Theme.font.label
+                clip: true
+                onAccepted: root.sendReply()
+                Keys.onEscapePressed: focus = false
+
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: replyInput.text === ""
+                    text: root.notification?.inlineReplyPlaceholder || "Reply"
+                    font.pixelSize: Theme.font.label
+                    color: Theme.colors.outline
+                }
+            }
+            IconButton {
+                id: send
+                anchors.right: parent.right
+                anchors.rightMargin: 3
+                anchors.verticalCenter: parent.verticalCenter
+                size: 28
+                iconSize: 16
+                icon: "send"
+                onClicked: root.sendReply()
+            }
+        }
+    }
+
+    function sendReply() {
+        Notifications.reply(notification, replyInput.text);
+        replyInput.text = "";
     }
 
     DripEdge {

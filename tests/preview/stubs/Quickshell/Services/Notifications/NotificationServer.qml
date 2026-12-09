@@ -9,6 +9,7 @@ QtObject {
     property bool bodyImagesSupported
     property bool actionsSupported
     property bool imageSupported
+    property bool inlineReplySupported
     property QtObject trackedNotifications: QtObject {
         property var values: []
     }

@@ -43,7 +43,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Power menu** | `Super + Esc`. Lock, sleep, log out, restart, shut down, each on a letter. Log out, restart and shut down want the same key twice within 3 s. |
 | **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
-| **SxMnotifications** | freedesktop notification server: popups with actions, history, Silent mode, per-app mute, position. |
+| **SxMnotifications** | freedesktop notification server: popups with actions and inline reply (chat apps that offer it), history grouped by app, Silent mode, per-app mute, position. |
 | **Updates** | `checkupdates` plus `paru -Qua` / `yay -Qua`, checked hourly. Upgrading opens your terminal; the shell never sees your sudo password. |
 | **Layouts** | `catisland` (island with cat ears and the cat dock), `islands`, `minimal` (one strip, no dock), `classic` (full strip and a dock), `frame` (a thin rounded frame around the screen) and `dockcentric` (no top bar; status and clock live in the dock). JSON files, switchable live. |
 | **Theme** | Graphite surfaces with one accent. Seeds from a preset, a hex value, the wallpaper (matugen), pywal / wallust or a base16 scheme. Light / dark, radius, transparency, surface tint, motion speed. Contrast is unit tested. |

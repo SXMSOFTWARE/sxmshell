@@ -1,0 +1,81 @@
+# Fallback for the launcher's :emoji mode, in emoji-test.txt format.
+# The full list comes from /usr/share/unicode/emoji/emoji-test.txt (unicode-emoji).
+1F600 ; fully-qualified # 😀 E1.0 grinning face
+1F602 ; fully-qualified # 😂 E1.0 face with tears of joy
+1F642 ; fully-qualified # 🙂 E1.0 slightly smiling face
+1F609 ; fully-qualified # 😉 E1.0 winking face
+1F60A ; fully-qualified # 😊 E1.0 smiling face with smiling eyes
+1F60D ; fully-qualified # 😍 E1.0 smiling face with heart-eyes
+1F914 ; fully-qualified # 🤔 E1.0 thinking face
+1F610 ; fully-qualified # 😐 E1.0 neutral face
+1F644 ; fully-qualified # 🙄 E1.0 face with rolling eyes
+1F62D ; fully-qualified # 😭 E1.0 loudly crying face
+1F621 ; fully-qualified # 😡 E1.0 enraged face
+1F62E ; fully-qualified # 😮 E1.0 face with open mouth
+1F634 ; fully-qualified # 😴 E1.0 sleeping face
+1F973 ; fully-qualified # 🥳 E1.0 partying face
+1F60E ; fully-qualified # 😎 E1.0 smiling face with sunglasses
+1F480 ; fully-qualified # 💀 E1.0 skull
+1F44D ; fully-qualified # 👍 E1.0 thumbs up
+1F44E ; fully-qualified # 👎 E1.0 thumbs down
+1F44F ; fully-qualified # 👏 E1.0 clapping hands
+1F64F ; fully-qualified # 🙏 E1.0 folded hands
+1F44B ; fully-qualified # 👋 E1.0 waving hand
+1F4AA ; fully-qualified # 💪 E1.0 flexed biceps
+1F440 ; fully-qualified # 👀 E1.0 eyes
+2764 FE0F ; fully-qualified # ❤️ E1.0 red heart
+1F494 ; fully-qualified # 💔 E1.0 broken heart
+1F525 ; fully-qualified # 🔥 E1.0 fire
+2728 ; fully-qualified # ✨ E1.0 sparkles
+1F389 ; fully-qualified # 🎉 E1.0 party popper
+2705 ; fully-qualified # ✅ E1.0 check mark button
+274C ; fully-qualified # ❌ E1.0 cross mark
+26A0 FE0F ; fully-qualified # ⚠️ E1.0 warning
+1F4A1 ; fully-qualified # 💡 E1.0 light bulb
+1F680 ; fully-qualified # 🚀 E1.0 rocket
+1F41B ; fully-qualified # 🐛 E1.0 bug
+1F527 ; fully-qualified # 🔧 E1.0 wrench
+1F512 ; fully-qualified # 🔒 E1.0 locked
+1F4E6 ; fully-qualified # 📦 E1.0 package
+1F4BB ; fully-qualified # 💻 E1.0 laptop
+2328 FE0F ; fully-qualified # ⌨️ E1.0 keyboard
+1F5A5 FE0F ; fully-qualified # 🖥️ E1.0 desktop computer
+1F427 ; fully-qualified # 🐧 E1.0 penguin
+1F431 ; fully-qualified # 🐱 E1.0 cat face
+1F408 ; fully-qualified # 🐈 E1.0 cat
+1F408 200D 2B1B ; fully-qualified # 🐈‍⬛ E1.0 black cat
+1F436 ; fully-qualified # 🐶 E1.0 dog face
+2615 ; fully-qualified # ☕ E1.0 hot beverage
+1F375 ; fully-qualified # 🍵 E1.0 teacup without handle
+1F355 ; fully-qualified # 🍕 E1.0 pizza
+1F37A ; fully-qualified # 🍺 E1.0 beer mug
+1F3B5 ; fully-qualified # 🎵 E1.0 musical note
+1F3AE ; fully-qualified # 🎮 E1.0 video game
+1F4F7 ; fully-qualified # 📷 E1.0 camera
+1F4DD ; fully-qualified # 📝 E1.0 memo
+1F4C5 ; fully-qualified # 📅 E1.0 calendar
+23F0 ; fully-qualified # ⏰ E1.0 alarm clock
+1F319 ; fully-qualified # 🌙 E1.0 crescent moon
+2600 FE0F ; fully-qualified # ☀️ E1.0 sun
+1F327 FE0F ; fully-qualified # 🌧️ E1.0 cloud with rain
+2744 FE0F ; fully-qualified # ❄️ E1.0 snowflake
+1F308 ; fully-qualified # 🌈 E1.0 rainbow
+1F30D ; fully-qualified # 🌍 E1.0 globe showing Europe-Africa
+1F1F9 1F1F7 ; fully-qualified # 🇹🇷 E1.0 flag: Türkiye
+1F4AF ; fully-qualified # 💯 E1.0 hundred points
+1F937 ; fully-qualified # 🤷 E1.0 person shrugging
+1F926 ; fully-qualified # 🤦 E1.0 person facepalming
+1F91D ; fully-qualified # 🤝 E1.0 handshake
+270C FE0F ; fully-qualified # ✌️ E1.0 victory hand
+1F918 ; fully-qualified # 🤘 E1.0 sign of the horns
+1F4A9 ; fully-qualified # 💩 E1.0 pile of poo
+1F47B ; fully-qualified # 👻 E1.0 ghost
+1F916 ; fully-qualified # 🤖 E1.0 robot
+1F383 ; fully-qualified # 🎃 E1.0 jack-o-lantern
+1F381 ; fully-qualified # 🎁 E1.0 wrapped gift
+1F3C6 ; fully-qualified # 🏆 E1.0 trophy
+2B50 ; fully-qualified # ⭐ E1.0 star
+1F31F ; fully-qualified # 🌟 E1.0 glowing star
+1F4CC ; fully-qualified # 📌 E1.0 pushpin
+1F517 ; fully-qualified # 🔗 E1.0 link
+1F50D ; fully-qualified # 🔍 E1.0 magnifying glass tilted left

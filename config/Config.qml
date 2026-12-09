@@ -156,6 +156,8 @@ Singleton {
                 property string commandPrefix: ">"
                 property string terminal: "kitty"
                 property list<string> favorites: []
+                // "?query" opens this; %s is the query.
+                property string searchUrl: "https://duckduckgo.com/?q=%s"
             }
 
             property JsonObject controlCenter: JsonObject {

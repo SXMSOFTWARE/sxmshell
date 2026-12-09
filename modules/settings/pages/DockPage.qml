@@ -91,6 +91,19 @@ ColumnLayout {
             }
         }
         SettingRow {
+            label: "Web search"
+            description: "Type ? then words; %s is where they go"
+            Field {
+                implicitWidth: 260
+                mono: true
+                text: Config.launcher.searchUrl
+                onCommitted: t => {
+                    if (/^https?:\/\//.test(t.trim()))
+                        Config.launcher.searchUrl = t.trim();
+                }
+            }
+        }
+        SettingRow {
             label: "Terminal"
             description: "For terminal apps, commands and system upgrades"
             Field {

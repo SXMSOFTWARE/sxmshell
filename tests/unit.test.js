@@ -836,4 +836,67 @@ test("summary lists what needs attention", () => {
     assert.strictEqual(MT.summary(m), "2 orphans · 120.5 MiB in old packages · 1 failed unit · 1 .pacnew");
 });
 
+// --- launcher modes ------------------------------------------------------------
+const LM = tryLoad("core/LauncherModes.js");
+
+test("mode picks the prefix, apps otherwise", () => {
+    assert.ok(!LM.__error, "LauncherModes.js did not load: " + LM.__error);
+    const p = { command: ">" };
+    assert.deepStrictEqual(plain(LM.mode("=2+2", p)), { kind: "calc", text: "2+2" });
+    assert.deepStrictEqual(plain(LM.mode(":fire", p)), { kind: "emoji", text: "fire" });
+    assert.deepStrictEqual(plain(LM.mode("/notes", p)), { kind: "files", text: "notes" });
+    assert.deepStrictEqual(plain(LM.mode("?arch wiki", p)), { kind: "web", text: "arch wiki" });
+    assert.deepStrictEqual(plain(LM.mode(">ls -la", p)), { kind: "command", text: "ls -la" });
+    assert.deepStrictEqual(plain(LM.mode("firefox", p)), { kind: "apps", text: "firefox" });
+    assert.deepStrictEqual(plain(LM.mode(">x", { command: "" })), { kind: "apps", text: ">x" });
+});
+
+test("calc evaluates arithmetic without eval", () => {
+    assert.strictEqual(LM.calc("2+3*4"), 14);
+    assert.strictEqual(LM.calc("(2+3)*4"), 20);
+    assert.strictEqual(LM.calc("2^10"), 1024);
+    assert.strictEqual(LM.calc("2^3^2"), 512);
+    assert.strictEqual(LM.calc("-3 + 5"), 2);
+    assert.strictEqual(LM.calc("2*-3"), -6);
+    assert.strictEqual(LM.calc("10 % 4"), 2);
+    assert.strictEqual(LM.calc("1,5 * 2"), 3);
+    assert.strictEqual(LM.calc("3 x 4"), 12);
+    assert.strictEqual(LM.calc("sqrt(16) + abs(-2)"), 6);
+    assert.ok(Math.abs(LM.calc("sin(pi/2)") - 1) < 1e-12);
+    assert.ok(Math.abs(LM.calc("ln(e)") - 1) < 1e-12);
+    assert.strictEqual(LM.calc("log(1000)"), 3);
+    assert.strictEqual(LM.calc("50%"), 0.5);
+});
+
+test("calc rejects anything that is not arithmetic", () => {
+    for (const bad of ["", "2+", "(1", "1)", "alert(1)", "constructor", "2 3", "1/0", "this", "x"])
+        assert.ok(Number.isNaN(LM.calc(bad)), bad);
+});
+
+test("formatNumber keeps results short", () => {
+    assert.strictEqual(LM.formatNumber(14), "14");
+    assert.strictEqual(LM.formatNumber(0.1 + 0.2), "0.3");
+    assert.strictEqual(LM.formatNumber(1 / 3), "0.3333333333");
+    assert.strictEqual(LM.formatNumber(123456789012345), "123456789012345");
+    assert.strictEqual(LM.formatNumber(1e21), "1e+21");
+});
+
+test("parseEmoji reads emoji-test.txt fully-qualified lines", () => {
+    const t = "# group: Smileys\n1F600 ; fully-qualified # 😀 E1.0 grinning face\n263A FE0F ; fully-qualified # ☺️ E0.6 smiling face\n263A ; unqualified # ☺ E0.6 smiling face\n1F525 ; fully-qualified # 🔥 E0.6 fire\n";
+    assert.deepStrictEqual(plain(LM.parseEmoji(t)), [{ char: "😀", name: "grinning face" }, { char: "☺️", name: "smiling face" }, { char: "🔥", name: "fire" }]);
+});
+
+test("searchEmoji prefers names that start with the query", () => {
+    const list = [{ char: "🚒", name: "fire engine" }, { char: "🎆", name: "fireworks" }, { char: "🔥", name: "fire" }, { char: "🧯", name: "fire extinguisher" }, { char: "😀", name: "grinning face" }];
+    assert.deepStrictEqual(plain(LM.searchEmoji(list, "fire", 3).map(e => e.char)), ["🔥", "🚒", "🎆"]);
+    assert.deepStrictEqual(plain(LM.searchEmoji(list, "face grin", 5).map(e => e.char)), ["😀"]);
+    assert.strictEqual(LM.searchEmoji(list, "", 2).length, 2);
+});
+
+test("webUrl puts the encoded query into the template", () => {
+    assert.strictEqual(LM.webUrl("https://duckduckgo.com/?q=%s", "arch wiki & hyprland"), "https://duckduckgo.com/?q=arch%20wiki%20%26%20hyprland");
+    assert.strictEqual(LM.webUrl("https://example.org/search", "x"), "https://example.org/search?q=x");
+    assert.strictEqual(LM.webUrl("javascript:alert(1)//%s", "x"), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

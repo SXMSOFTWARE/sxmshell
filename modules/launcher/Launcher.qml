@@ -12,12 +12,14 @@ import qs.components.identity
 import qs.integrations
 import qs.services
 import qs.themes
+import "../../core/LauncherModes.js" as LM
 
 // SxMlauncher: application search.
 //
 //   type            search (fuzzy, by name / generic name / keywords)
 //   ↑ ↓ / Tab       move / next category      Enter  launch      Esc  close
 //   Ctrl+F          toggle favorite          ">cmd" run a shell command
+//   =2+2 calculator   :fire emoji   /notes files   ?words web search
 OverlayWindow {
     id: root
 
@@ -27,9 +29,13 @@ OverlayWindow {
     property bool hoverArmed: false
     property point pointerOrigin: Qt.point(-1, -1)
     property string category: "all"
+    readonly property alias modes: modeResults
     readonly property string prefix: Config.launcher.commandPrefix
-    readonly property bool commandMode: Config.launcher.allowCommands && prefix !== "" && query.startsWith(prefix)
-    readonly property var results: commandMode ? [] : Apps.search(query, category)
+    readonly property var lmode: LM.mode(query, { command: Config.launcher.allowCommands ? prefix : "" })
+    readonly property bool commandMode: lmode.kind === "command"
+    // calculator, emoji, files or web: shown by ModeResults instead of apps.
+    readonly property bool otherMode: lmode.kind !== "apps" && lmode.kind !== "command"
+    readonly property var results: lmode.kind === "apps" ? Apps.search(query, category) : []
     readonly property bool grid: Config.launcher.layout === "grid"
     // identity "full": the launcher spreads open like ink from the dock cat.
     readonly property bool inkReveal: Config.identity.intensity === "full" && Config.mascot.moments.inkLauncher && Theme.anim.enabled
@@ -66,6 +72,10 @@ OverlayWindow {
     }
 
     function launchCurrent() {
+        if (otherMode) {
+            modeResults.activate();
+            return;
+        }
         if (commandMode) {
             Apps.runCommand(query.substring(prefix.length));
             AppState.recordSearch(query);
@@ -174,7 +184,7 @@ OverlayWindow {
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
-                    icon: root.commandMode ? "terminal" : "search"
+                    icon: ({ command: "terminal", calc: "calculate", emoji: "mood", files: "folder_open", web: "travel_explore" })[root.lmode.kind] || "search"
                     size: 18
                     color: Theme.colors.onSurfaceVariant
                 }
@@ -190,7 +200,7 @@ OverlayWindow {
                     color: Theme.colors.onSurface
                     selectionColor: Theme.alpha(Theme.colors.accent, 0.35)
                     selectedTextColor: Theme.colors.onSurface
-                    font.family: root.commandMode ? Theme.font.mono : Theme.font.family
+                    font.family: root.commandMode || root.lmode.kind === "calc" ? Theme.font.mono : Theme.font.family
                     font.pixelSize: Theme.font.title
                     focus: true
                     clip: true
@@ -205,6 +215,23 @@ OverlayWindow {
 
                     Keys.onPressed: event => {
                         const step = root.grid ? 5 : 1;
+                        if (root.otherMode && event.key !== Qt.Key_Escape) {
+                            const k = event.key;
+                            if (k === Qt.Key_Down)
+                                modeResults.move(0, 1);
+                            else if (k === Qt.Key_Up)
+                                modeResults.move(0, -1);
+                            else if (k === Qt.Key_Tab)
+                                modeResults.move(1, 0);
+                            else if (k === Qt.Key_Backtab)
+                                modeResults.move(-1, 0);
+                            else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+                                root.launchCurrent();
+                            else
+                                return;
+                            event.accepted = true;
+                            return;
+                        }
                         if (event.key === Qt.Key_Escape) {
                             ShellState.launcherOpen = false;
                         } else if (event.key === Qt.Key_Down) {
@@ -240,22 +267,36 @@ OverlayWindow {
                     }
                 }
 
-                // Command prefix hint, right-aligned.
+                // The prefixes, right-aligned while the field is empty.
                 Row {
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.spacing.md
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.spacing.sm
-                    visible: Config.launcher.allowCommands && search.text === ""
-                    Keycap {
-                        anchors.verticalCenter: parent.verticalCenter
-                        keys: [root.prefix]
-                    }
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "run a command"
-                        font.pixelSize: Theme.font.small
-                        color: Theme.colors.outline
+                    spacing: Theme.spacing.md
+                    visible: search.text === ""
+
+                    Repeater {
+                        model: [
+                            { key: "=", label: "calc" },
+                            { key: ":", label: "emoji" },
+                            { key: "/", label: "files" },
+                            { key: "?", label: "web" }
+                        ].concat(Config.launcher.allowCommands && root.prefix !== "" ? [{ key: root.prefix, label: "run" }] : [])
+
+                        Row {
+                            required property var modelData
+                            spacing: Theme.spacing.xs
+                            Keycap {
+                                anchors.verticalCenter: parent.verticalCenter
+                                keys: [parent.modelData.key]
+                            }
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: parent.modelData.label
+                                font.pixelSize: Theme.font.small
+                                color: Theme.colors.outline
+                            }
+                        }
                     }
                 }
             }
@@ -264,7 +305,7 @@ OverlayWindow {
             Flickable {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 28
-                visible: !root.commandMode
+                visible: !root.commandMode && !root.otherMode
                 contentWidth: chips.implicitWidth
                 flickableDirection: Flickable.HorizontalFlick
                 boundsBehavior: Flickable.StopAtBounds
@@ -385,13 +426,22 @@ OverlayWindow {
                 }
             }
 
+            ModeResults {
+                id: modeResults
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.otherMode
+                mode: root.otherMode ? root.lmode : ({ kind: "apps", text: "" })
+                onDone: ShellState.launcherOpen = false
+            }
+
             // Results
             GridView {
                 id: list
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: !root.commandMode
+                visible: !root.commandMode && !root.otherMode
                 clip: true
                 model: root.results
                 cellWidth: root.grid ? Math.floor(width / 5) : width
@@ -527,13 +577,20 @@ OverlayWindow {
                 spacing: Theme.spacing.lg
 
                 Repeater {
-                    model: [
-                        { keys: ["↑", "↓"], label: "move" },
-                        { keys: ["Enter"], label: "open" },
-                        { keys: ["Tab"], label: "category" },
-                        { keys: ["Ctrl", "F"], label: "favorite" },
-                        { keys: ["Esc"], label: "close" }
-                    ]
+                    model: {
+                        const k = root.lmode.kind;
+                        if (k === "calc")
+                            return [{ keys: ["Enter"], label: "copy the result" }, { keys: ["Esc"], label: "close" }];
+                        if (k === "emoji")
+                            return [{ keys: ["Tab"], label: "next" }, { keys: ["↑", "↓"], label: "row" }, { keys: ["Enter"], label: "copy" }, { keys: ["Esc"], label: "close" }];
+                        if (k === "files")
+                            return [{ keys: ["↑", "↓"], label: "move" }, { keys: ["Enter"], label: "open" }, { keys: ["Esc"], label: "close" }];
+                        if (k === "web")
+                            return [{ keys: ["Enter"], label: "search" }, { keys: ["Esc"], label: "close" }];
+                        if (k === "command")
+                            return [{ keys: ["Enter"], label: "run" }, { keys: ["Esc"], label: "close" }];
+                        return [{ keys: ["↑", "↓"], label: "move" }, { keys: ["Enter"], label: "open" }, { keys: ["Tab"], label: "category" }, { keys: ["Ctrl", "F"], label: "favorite" }, { keys: ["Esc"], label: "close" }];
+                    }
                     Row {
                         required property var modelData
                         spacing: Theme.spacing.xs + 2

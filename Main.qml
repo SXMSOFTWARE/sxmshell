@@ -50,6 +50,9 @@ Scope {
         source: Qt.resolvedUrl("modules/power/PowerMenu.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/updates/UpdatesWindow.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/lock/Lock.qml")
     }
 

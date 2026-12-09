@@ -26,6 +26,12 @@ Singleton {
 
     property bool _waitForHelper: false
 
+    // Arch news since the last `pacman -Syu` (newest first), and when that was.
+    property var news: []
+    property real lastUpgradeAt: 0
+    readonly property bool interventionNews: news.some(n => n.intervention)
+    readonly property var rebootNeededBy: list.filter(u => !u.ignored && Arch.needsReboot(u.name)).map(u => u.name)
+
     function check() {
         if (!Config.system.updates.enabled || probe.running)
             return;
@@ -37,6 +43,15 @@ Singleton {
         }
         checking = true;
         probe.running = true;
+        if (Config.system.updates.news) {
+            newsProbe.running = false;
+            newsProbe.running = true;
+        }
+    }
+
+    function openNews(item) {
+        if (item && /^https:\/\/archlinux\.org\//.test(item.link))
+            Quickshell.execDetached(["xdg-open", item.link]);
     }
 
     // Opens a terminal with the system upgrade; the user types their
@@ -72,7 +87,7 @@ Singleton {
 
     Process {
         id: probe
-        command: ["sh", "-c", "checkupdates 2>/dev/null; s=$?; " + (root.aurHelper !== "" ? root.aurHelper + " -Qua 2>/dev/null; " : "") + "[ $s -eq 0 ] || [ $s -eq 2 ] || exit 1"]
+        command: ["sh", "-c", "checkupdates 2>/dev/null; s=$?; " + (root.aurHelper !== "" ? "echo '#aur'; " + root.aurHelper + " -Qua 2>/dev/null; " : "") + "[ $s -eq 0 ] || [ $s -eq 2 ] || exit 1"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.list = Arch.parseUpdates(text);
@@ -83,6 +98,19 @@ Singleton {
             root.checking = false;
             root.failed = code !== 0;
             root.checkedAt = new Date();
+        }
+    }
+
+    // The news feed and the last upgrade line of pacman.log, split by \x1e.
+    Process {
+        id: newsProbe
+        command: ["sh", "-c", "curl -sf --max-time 10 https://archlinux.org/feeds/news/; printf '\\036'; grep 'starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.split("\x1e");
+                root.lastUpgradeAt = Arch.lastUpgrade(parts[1] || "");
+                root.news = Arch.unreadNews(Arch.parseNews(parts[0]), root.lastUpgradeAt).slice(0, 5);
+            }
         }
     }
 }

@@ -93,8 +93,8 @@ ColumnLayout {
                 value: Updates.checking && Updates.count < 0 ? "checking" : Updates.label
                 emphasis: Updates.count > 0
                 link: Updates.count > 0
-                linkTip: "Open a terminal and upgrade (" + (Updates.aurHelper || "pacman") + " -Syu)"
-                onActivated: Updates.upgrade()
+                linkTip: "Show the updates and the Arch news"
+                onActivated: ShellState.toggleUpdates()
             }
             FetchLine {
                 key: "uptime"

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core
 import qs.components
 import qs.services
 import qs.themes
@@ -26,8 +27,11 @@ ColumnLayout {
                 TextButton {
                     visible: Updates.count > 0
                     primary: true
-                    text: "Upgrade"
-                    onClicked: Updates.upgrade()
+                    text: "Show"
+                    onClicked: {
+                        ShellState.settingsOpen = false;
+                        ShellState.toggleUpdates();
+                    }
                 }
                 Switch {
                     anchors.verticalCenter: parent.verticalCenter
@@ -45,6 +49,14 @@ ColumnLayout {
                 value: Config.system.updates.intervalMinutes
                 format: v => v >= 60 ? (v / 60).toFixed(v % 60 === 0 ? 0 : 1) + "h" : Math.round(v) + "m"
                 onMoved: Config.system.updates.intervalMinutes = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: "Arch news"
+            description: "Posts on archlinux.org since your last full upgrade, above the update list"
+            Switch {
+                checked: Config.system.updates.news
+                onClicked: Config.system.updates.news = !Config.system.updates.news
             }
         }
         SettingRow {

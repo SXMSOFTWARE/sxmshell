@@ -7,6 +7,7 @@ import qs.config
 import qs.core
 import qs.components
 import qs.integrations
+import qs.modules.bar
 import qs.services
 import qs.themes
 
@@ -32,6 +33,9 @@ WlrLayershell {
     // Extra room for the hover label next to the icons.
     readonly property int labelRoom: 44
     readonly property bool hovered: hover.hovered
+    // Bar sections beside the apps (layouts without a top bar).
+    readonly property var leading: LayoutManager.dockSections("leading")
+    readonly property var trailing: LayoutManager.dockSections("trailing")
     // The SxM cat replaces the plain launcher icon (mascot.placement "dock").
     readonly property bool catLauncher: Config.mascot.enabled && Config.mascot.placement === "dock" && (LayoutManager.current.shells?.dock?.mascot ?? true)
     readonly property bool revealed: !Config.dock.autoHide || hovered || ShellState.launcherOpen || items.length === 0
@@ -162,6 +166,20 @@ WlrLayershell {
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
 
+            // Layouts without a top bar (dockcentric) put bar sections here.
+            BarGroup {
+                visible: !root.vertical && root.leading.length > 0
+                sections: root.vertical ? [] : root.leading
+                barWindow: root
+                island: false
+            }
+            Rectangle {
+                visible: !root.vertical && root.leading.length > 0
+                width: 1
+                height: root.iconSize * 0.6
+                color: Theme.alpha(Theme.colors.onSurface, 0.10)
+            }
+
             DockMascot {
                 visible: Config.dock.launcherButton && root.catLauncher
                 size: root.iconSize
@@ -197,6 +215,19 @@ WlrLayershell {
                     vertical: root.vertical
                     position: root.position
                 }
+            }
+
+            Rectangle {
+                visible: !root.vertical && root.trailing.length > 0
+                width: 1
+                height: root.iconSize * 0.6
+                color: Theme.alpha(Theme.colors.onSurface, 0.10)
+            }
+            BarGroup {
+                visible: !root.vertical && root.trailing.length > 0
+                sections: root.vertical ? [] : root.trailing
+                barWindow: root
+                island: false
             }
         }
     }

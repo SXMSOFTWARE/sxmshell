@@ -1,0 +1,18 @@
+{
+    "id": "frame",
+    "name": "Frame",
+    "description": "A thin frame around the screen with rounded inner corners, the bar as its top edge. No dock.",
+    "summary": "Rounded frame, top strip",
+    "shells": {
+        "topbar": { "enabled": true, "style": "strip" },
+        "island": { "enabled": false, "ears": false },
+        "dock": { "enabled": false, "mascot": false },
+        "frame": { "enabled": true, "thickness": 6, "radius": 14 }
+    },
+    "bar": {
+        "left": ["launcher", "workspaces", "activewindow"],
+        "center": ["clock"],
+        "right": ["tray", "system", "network", "bluetooth", "audio", "battery", "controlcenter"]
+    },
+    "notifications": { "popups": true }
+}

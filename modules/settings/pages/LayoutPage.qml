@@ -18,7 +18,7 @@ ColumnLayout {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: 4
+            columns: 3
             columnSpacing: Theme.spacing.md
             rowSpacing: Theme.spacing.md
 
@@ -57,9 +57,21 @@ ColumnLayout {
                         readonly property color ink: Theme.alpha(Theme.colors.onSurface, 0.22)
                         readonly property real u: width / 100
 
+                        // frame: a border with a rounded opening
+                        Rectangle {
+                            visible: card.def.shells?.frame?.enabled ?? false
+                            x: -10 * thumb.u
+                            y: -10 * thumb.u
+                            width: parent.width + 20 * thumb.u
+                            height: parent.height + 20 * thumb.u
+                            color: "transparent"
+                            border.width: 11.5 * thumb.u
+                            border.color: thumb.ink
+                            radius: 15 * thumb.u
+                        }
                         // strip: one bar across the top
                         Rectangle {
-                            visible: card.style === "strip"
+                            visible: card.style === "strip" && (card.def.shells?.topbar?.enabled ?? true)
                             width: parent.width
                             height: 4 * thumb.u
                             color: thumb.ink
@@ -121,7 +133,7 @@ ColumnLayout {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 3 * thumb.u
-                            width: 34 * thumb.u
+                            width: ((card.def.shells?.dock?.trailing ?? []).length > 0 ? 56 : 34) * thumb.u
                             height: 6 * thumb.u
                             radius: 2 * thumb.u
                             color: thumb.ink

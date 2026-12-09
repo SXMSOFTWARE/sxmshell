@@ -304,7 +304,7 @@ test("layout resolve falls back to catisland", () => {
 
 test("built-in layouts are valid", () => {
     needL();
-    for (const id of ["catisland", "islands", "minimal", "classic"]) {
+    for (const id of ["catisland", "islands", "minimal", "classic", "frame", "dockcentric"]) {
         const def = readLayout(id);
         assert.strictEqual(def.id, id);
         const r = L.validate(def, KNOWN);
@@ -330,6 +330,35 @@ test("built-in layouts are valid", () => {
     assert.strictEqual(cl.shells.topbar.style, "strip");
     assert.strictEqual(cl.shells.dock.enabled, true);
     assert.strictEqual(cl.notifications.popups, true);
+    const fr = readLayout("frame");
+    assert.strictEqual(fr.shells.topbar.style, "strip");
+    assert.strictEqual(fr.shells.frame.enabled, true);
+    assert.ok(fr.shells.frame.thickness > 0 && fr.shells.frame.radius > 0);
+    const dc = readLayout("dockcentric");
+    assert.strictEqual(dc.shells.topbar.enabled, false);
+    assert.strictEqual(dc.shells.dock.enabled, true);
+    assert.ok(dc.shells.dock.trailing.indexOf("clock") >= 0, "dock-centric keeps a clock");
+    assert.ok(dc.shells.dock.trailing.indexOf("controlcenter") >= 0, "dock-centric keeps the control center");
+});
+
+test("layout validate checks the dock's section lists too", () => {
+    needL();
+    const r = L.validate({ bar: {}, shells: { dock: { enabled: true, leading: "clock", trailing: ["clock", "nope"] } } }, KNOWN);
+    assert.strictEqual(JSON.stringify(r.def.shells.dock.trailing), '["clock"]');
+    assert.strictEqual(JSON.stringify(r.def.shells.dock.leading), "[]");
+    assert.strictEqual(r.warnings.length, 2);
+    const plainDock = L.validate({ bar: {}, shells: { dock: { enabled: true } } }, KNOWN);
+    assert.strictEqual(plainDock.def.shells.dock.trailing, undefined, "no lists are invented");
+});
+
+test("panels open from the edge the shell lives on", () => {
+    needL();
+    const top = { shells: { topbar: { enabled: true }, dock: { enabled: true } } };
+    const dockOnly = { shells: { topbar: { enabled: false }, dock: { enabled: true } } };
+    assert.strictEqual(L.panelEdge(top, "top", "bottom"), "top");
+    assert.strictEqual(L.panelEdge(top, "bottom", "bottom"), "bottom");
+    assert.strictEqual(L.panelEdge(dockOnly, "top", "bottom"), "bottom");
+    assert.strictEqual(L.panelEdge(dockOnly, "top", "left"), "top");
 });
 
 test("LayoutManager loads every layout file", () => {

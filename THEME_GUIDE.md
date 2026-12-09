@@ -195,9 +195,19 @@ SVG copies for other programs are in `assets/icons/cat/` (regenerate with
 
 ## Layouts
 
-`layout.id` picks the overall layout: `catisland` (default) or `islands`. A layout
-is a JSON file in `layouts/` that says which shells exist (top bar style, Cat
-Island, dock) and which bar sections go where. Adjust it without copying the file:
+`layout.id` picks the overall layout:
+
+| id | |
+|---|---|
+| `catisland` | default: island with cat ears, side strips, cat dock |
+| `islands` | floating groups, clock in the middle, dock |
+| `minimal` | one strip, no dock |
+| `classic` | full-width strip and a dock |
+| `frame` | strip on top and a thin frame around the screen with rounded inner corners (`shells.frame.thickness`, `shells.frame.radius`) |
+| `dockcentric` | no top bar: `shells.dock.leading` / `trailing` put bar sections beside the apps; panels open from the bottom |
+
+A layout is a JSON file in `layouts/` that says which shells exist (top bar style,
+Cat Island, dock, frame) and which bar sections go where. Adjust it without copying the file:
 
 ```jsonc
 "layout": {
@@ -205,6 +215,7 @@ Island, dock) and which bar sections go where. Adjust it without copying the fil
   "overrides": {
     "bar": { "left": ["launcher", "workspaces"] },
     "shells": { "island": { "ears": false } }
+    // e.g. with dockcentric: "shells": { "dock": { "trailing": ["audio", "clock"] } }
   }
 }
 ```

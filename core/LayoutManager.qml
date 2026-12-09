@@ -15,7 +15,7 @@ import "../layouts/Layouts.js" as Layouts
 Singleton {
     id: root
 
-    readonly property var builtIn: ["catisland", "islands", "minimal", "classic"]
+    readonly property var builtIn: ["catisland", "islands", "minimal", "classic", "frame", "dockcentric"]
     property var defs: ({})
     readonly property bool ready: builtIn.every(id => defs[id] !== undefined)
     readonly property string id: current.id ?? "catisland"
@@ -54,6 +54,18 @@ Singleton {
         if (p === "off")
             return false;
         return current.notifications?.popups ?? true;
+    }
+
+    // Where popups (control center, calendar) open from, and how far from
+    // that edge: below the top bar, or above the dock when there is no bar.
+    readonly property bool barShown: Config.bar.enabled && has("topbar")
+    readonly property string panelEdge: Layouts.panelEdge({ shells: { topbar: { enabled: barShown } } }, Config.bar.position, Config.dock.position)
+    readonly property int panelInset: barShown ? Config.bar.margin + Config.bar.height + 8 : Config.dock.iconSize + 8 * 2 + 6 + (Config.dock.floating ? 10 : 0) + 10
+    // The frame shell (layouts/frame.json): thickness and inner radius.
+    readonly property var frame: current.shells?.frame ?? ({ enabled: false })
+
+    function dockSections(side) {
+        return current.shells?.dock?.[side] ?? [];
     }
 
     function has(shell) {

@@ -1,0 +1,18 @@
+{
+    "id": "dockcentric",
+    "name": "Dock",
+    "description": "No top bar: the dock carries the apps, the status icons and the clock. Panels open from the bottom.",
+    "summary": "Everything in the dock",
+    "shells": {
+        "topbar": { "enabled": false, "style": "strip" },
+        "island": { "enabled": false, "ears": false },
+        "dock": {
+            "enabled": true,
+            "mascot": true,
+            "leading": ["workspaces"],
+            "trailing": ["tray", "network", "audio", "battery", "clock", "controlcenter"]
+        }
+    },
+    "bar": { "left": [], "center": [], "right": [] },
+    "notifications": { "popups": true }
+}

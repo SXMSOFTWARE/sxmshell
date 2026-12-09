@@ -41,6 +41,9 @@ Scope {
         source: Qt.resolvedUrl("modules/clipboard/ClipboardHistory.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/screenshot/ScreenshotBar.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/lock/Lock.qml")
     }
 

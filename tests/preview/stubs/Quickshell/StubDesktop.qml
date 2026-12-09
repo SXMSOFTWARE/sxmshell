@@ -10,6 +10,8 @@ QtObject {
     property var fixedDate: null
     // Every execDetached command line, newest last (states check these).
     property var detached: []
+    // Every Process command line started, newest last.
+    property var started: []
     // Make the session lock fail the way a compositor refuses it.
     property bool refuseLock: false
     // Make PAM start a conversation that never asks for anything.

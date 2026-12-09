@@ -38,6 +38,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **SxMsettings** | `Super + ,`. Account (profile photo, name), appearance, layout, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
 | **Profile** | Your photo in the control center and on the lock screen, the cat when there is none. A picture chosen in Settings is copied to `~/.face`, so SDDM shows it too. |
 | **Clipboard history** | `Super + V`. Text and pictures from `cliphist`, filtered as you type; links, paths and color codes are marked, pictures show a thumbnail. Enter copies, Delete forgets. |
+| **Screenshots** | `Super + Shift + S` opens a small bar: region, window (pick one of the windows on screen) or screen, each on a number key. Copy, save, edit in satty/swappy and a delay stick between captures. `Print` takes the focused screen, `Shift + Print` a region. grim + slurp. |
 | **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
 | **SxMnotifications** | freedesktop notification server: popups with actions, history, Silent mode, per-app mute, position. |
@@ -75,6 +76,7 @@ Hyprland:
 | `Super + ,` | settings |
 | `Super + L` | lock |
 | `Super + V` | clipboard history |
+| `Super + Shift + S` | screenshot (`Print`: screen, `Shift + Print`: region) |
 | `Super + Shift + N` | Silent mode |
 
 ```sh
@@ -123,6 +125,7 @@ qs -c sxmshell ipc call notifications toggleDnd
 qs -c sxmshell ipc call settings open appearance
 qs -c sxmshell ipc call lock lock          # hypridle: lock_cmd = this
 qs -c sxmshell ipc call clipboard toggle
+qs -c sxmshell ipc call screenshot capture region   # region | window | screen
 ```
 
 ## Documentation
@@ -148,6 +151,7 @@ qs -c sxmshell ipc call clipboard toggle
 - [ ] SxMwidgets: desktop widget host, placement, multiple instances
 - [ ] Widget library: install / remove / update with permission prompts
 - [x] Clipboard history (`cliphist`)
+- [x] Screenshots (grim + slurp)
 - [ ] Other compositors (niri, sway)
 
 ## Türkçe özet
@@ -158,7 +162,8 @@ ve aynı ayar dosyasını (`~/.config/sxmshell/config.json`) kullanır. Kurulum 
 `./scripts/install.sh` çalıştırın, Hyprland ayarına yukarıdaki `source` satırını ekleyin
 ve oturumu yeniden açın. `Super + Space` başlatıcıyı, `Super + A` kontrol merkezini,
 `Super + ,` ayarları açar, `Super + L` ekranı kilitler (şifre doğrudan PAM'e gider, hiçbir
-yerde saklanmaz), `Super + V` pano geçmişini (cliphist; metin ve resim) gösterir. Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
+yerde saklanmaz), `Super + V` pano geçmişini (cliphist; metin ve resim) gösterir, `Super + Shift + S` ekran görüntüsü
+alır (bölge, pencere veya ekran; kopyala, kaydet, düzenle). Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
 ön ayardan, duvar kağıdından (matugen), pywal'dan veya bir base16 şemasından alınabilir.
 
 Varsayılan yerleşim **Kedi Adası**dır: üst ortada kedi kulaklı, duruma göre şekil

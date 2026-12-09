@@ -652,4 +652,34 @@ test("kind guesses what a text entry is, for its icon", () => {
     assert.strictEqual(CB.kind("just words"), "text");
 });
 
+// --- screenshot --------------------------------------------------------------
+const SS = tryLoad("core/Screenshot.js");
+
+test("fileName is sortable and local-time", () => {
+    assert.ok(!SS.__error, "Screenshot.js did not load: " + SS.__error);
+    assert.strictEqual(SS.fileName(new Date(2026, 11, 9, 7, 5, 3)), "Screenshot_2026-12-09_07-05-03.png");
+});
+
+test("windowBoxes lists mapped windows on visible workspaces for slurp -r", () => {
+    const monitors = JSON.stringify([
+        { name: "eDP-1", focused: true, activeWorkspace: { id: 2 }, specialWorkspace: { id: 0 } },
+        { name: "HDMI-A-1", focused: false, activeWorkspace: { id: 5 }, specialWorkspace: { id: 0 } }
+    ]);
+    const clients = JSON.stringify([
+        { mapped: true, hidden: false, at: [10, 40], size: [800, 600], workspace: { id: 2 }, title: "kitty" },
+        { mapped: true, hidden: false, at: [1930, 0], size: [1920, 1080], workspace: { id: 5 }, title: "firefox" },
+        { mapped: true, hidden: false, at: [0, 0], size: [100, 100], workspace: { id: 3 }, title: "off screen" },
+        { mapped: false, hidden: false, at: [0, 0], size: [100, 100], workspace: { id: 2 }, title: "unmapped" },
+        { mapped: true, hidden: true, at: [0, 0], size: [100, 100], workspace: { id: 2 }, title: "hidden" }
+    ]);
+    assert.strictEqual(SS.windowBoxes(clients, monitors), "10,40 800x600 kitty\n1930,0 1920x1080 firefox");
+    assert.strictEqual(SS.windowBoxes("not json", monitors), "");
+});
+
+test("focusedOutput names the focused monitor", () => {
+    const monitors = JSON.stringify([{ name: "eDP-1", focused: false }, { name: "DP-2", focused: true }]);
+    assert.strictEqual(SS.focusedOutput(monitors), "DP-2");
+    assert.strictEqual(SS.focusedOutput("[]"), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

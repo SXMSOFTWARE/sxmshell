@@ -52,6 +52,7 @@ To install by hand:
 | Weather | `curl` (the forecast comes from open-meteo once you set a place) |
 | Wallpaper colors (optional) | `matugen` |
 | Lock screen | nothing extra: SxMlock uses PAM through Quickshell |
+| Screenshots | `grim`, `slurp`; `satty` or `swappy` to edit a capture (optional) |
 | Clipboard history | `cliphist`, `wl-clipboard` (the `wl-paste --watch` lines in `sxmshell.conf` feed it) |
 
 Everything except Quickshell and the fonts is optional: a missing service only
@@ -61,7 +62,7 @@ hides or disables the related feature.
 sudo pacman -S --needed qt6-svg qt6-imageformats pipewire wireplumber networkmanager \
     bluez bluez-utils upower power-profiles-daemon brightnessctl hyprsunset \
     inter-font ttf-jetbrains-mono papirus-icon-theme libnotify pacman-contrib curl \
-    cliphist wl-clipboard
+    cliphist wl-clipboard grim slurp
 paru -S quickshell ttf-material-symbols-variable-git matugen     # or yay
 sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon
 ```

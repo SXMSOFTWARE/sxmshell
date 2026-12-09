@@ -21,11 +21,13 @@ QtObject {
 
     // `missing: true` behaves like a binary that is not installed: the real
     // Process only stops running, it never emits exited. `delay` (ms)
-    // keeps it running for a while.
+    // keeps it running for a while. `code` and `err` set the exit code and
+    // stderr text.
     onRunningChanged: {
         if (!running)
             return;
         _cmd = command.slice();
+        StubDesktop.started = StubDesktop.started.concat([_cmd.join(" ")]);
         const o = StubProcesses.lookup(_cmd);
         if (o && o.delay) {
             _delay.interval = o.delay;
@@ -55,12 +57,12 @@ QtObject {
             }
         }
         if (stderr && ("text" in stderr)) {
-            stderr.text = "";
+            stderr.text = o && o.err ? o.err : "";
             stderr.streamFinished();
         }
         if (o && o.persistent)
             return;
         running = false;
-        exited(o ? 0 : 127, 0);
+        exited(o ? (o.code || 0) : 127, 0);
     }
 }

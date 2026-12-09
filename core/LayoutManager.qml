@@ -61,6 +61,19 @@ Singleton {
     readonly property bool barShown: Config.bar.enabled && has("topbar")
     readonly property string panelEdge: Layouts.panelEdge({ shells: { topbar: { enabled: barShown } } }, Config.bar.position, Config.dock.position)
     readonly property int panelInset: barShown ? Config.bar.margin + Config.bar.height + 8 : Config.dock.iconSize + 8 * 2 + 6 + (Config.dock.floating ? 10 : 0) + 10
+    // The island lives in the top bar's gap; without it, levels (volume,
+    // brightness) show in a pill of their own (modules/osd).
+    readonly property var shellState: ({
+            island: has("island"),
+            topbar: has("topbar"),
+            barEnabled: Config.bar.enabled,
+            barPosition: Config.bar.position,
+            dock: Config.dock.enabled && has("dock"),
+            dockPosition: Config.dock.position,
+            dockThickness: Config.dock.iconSize + 8 * 2 + 6 + (Config.dock.floating ? 10 : 0)
+        })
+    readonly property bool islandShown: Layouts.islandShown(shellState)
+    readonly property var osdPlacement: Layouts.osdPlacement(shellState)
     // The frame shell (layouts/frame.json): thickness and inner radius.
     readonly property var frame: current.shells?.frame ?? ({ enabled: false })
 

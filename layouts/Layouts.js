@@ -95,3 +95,19 @@ function panelEdge(def, barPosition, dockPosition) {
 function resolve(id, defs) {
     return defs[id] || defs.catisland;
 }
+
+// The Cat Island shows on top bars only: a layout with an island and a top
+// bar, the bar switched on and placed at the top.
+//   s = { island, topbar, barEnabled, barPosition, dock, dockPosition, dockThickness }
+function islandShown(s) {
+    return !!(s.island && s.topbar && s.barEnabled && s.barPosition === "top");
+}
+
+// Where volume / brightness levels show when the island cannot: null while
+// it can, otherwise bottom centre, lifted over a bottom dock.
+function osdPlacement(s) {
+    if (islandShown(s))
+        return null;
+    const lift = s.dock && s.dockPosition === "bottom" ? s.dockThickness : 0;
+    return { edge: "bottom", margin: 48 + lift };
+}

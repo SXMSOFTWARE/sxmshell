@@ -25,6 +25,9 @@ Scope {
     SafeModule {
         source: Qt.resolvedUrl("modules/notifications/NotificationPopups.qml")
     }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/mascot/MascotModule.qml")
+    }
 
     Ipc {}
     CompositorSync {}

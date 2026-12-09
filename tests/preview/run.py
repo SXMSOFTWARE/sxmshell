@@ -194,6 +194,7 @@ def finish():
     # States that declare `checked` must have run their checks by now.
     if state_obj is not None and state_obj.metaObject().indexOfProperty("checked") >= 0 and not state_obj.property("checked"):
         problems.append(f"state {args.state}: checks did not run before finishAt")
+        print(f"[error] {problems[-1]}", file=sys.stderr)
     if problems:
         print(f"\n{len(problems)} QML warning(s)/error(s)", file=sys.stderr)
         app.exit(1)

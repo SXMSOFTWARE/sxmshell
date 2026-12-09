@@ -32,6 +32,8 @@ WlrLayershell {
     // Extra room for the hover label next to the icons.
     readonly property int labelRoom: 44
     readonly property bool hovered: hover.hovered
+    // The SxM cat replaces the plain launcher icon (mascot.placement "dock").
+    readonly property bool catLauncher: Config.mascot.enabled && Config.mascot.placement === "dock" && (LayoutManager.current.shells?.dock?.mascot ?? true)
     readonly property bool revealed: !Config.dock.autoHide || hovered || ShellState.launcherOpen || items.length === 0
 
     readonly property var items: {
@@ -160,8 +162,14 @@ WlrLayershell {
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
 
+            DockMascot {
+                visible: Config.dock.launcherButton && root.catLauncher
+                size: root.iconSize
+                position: root.position
+            }
+
             DockButton {
-                visible: Config.dock.launcherButton
+                visible: Config.dock.launcherButton && !root.catLauncher
                 size: root.iconSize
                 vertical: root.vertical
                 position: root.position

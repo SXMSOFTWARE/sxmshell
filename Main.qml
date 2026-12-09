@@ -38,6 +38,9 @@ Scope {
         source: Qt.resolvedUrl("modules/calendar/Calendar.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/clipboard/ClipboardHistory.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/lock/Lock.qml")
     }
 

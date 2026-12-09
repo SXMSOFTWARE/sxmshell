@@ -621,4 +621,35 @@ test("initials for the photo-less fallback", () => {
     assert.strictEqual(PR.initials(""), "");
 });
 
+// --- clipboard ---------------------------------------------------------------
+const CB = tryLoad("core/Clipboard.js");
+
+test("parseList reads cliphist list output, text and images", () => {
+    assert.ok(!CB.__error, "Clipboard.js did not load: " + CB.__error);
+    const out = "42\tgit push -u origin main\n41\t[[ binary data 118 KiB png 1920x1080 ]]\n40\t  indented   text\twith tab\n\n39\t\n";
+    const l = CB.parseList(out);
+    assert.strictEqual(l.length, 4);
+    assert.deepStrictEqual([l[0].id, l[0].text, l[0].image], ["42", "git push -u origin main", false]);
+    assert.strictEqual(l[0].line, "42\tgit push -u origin main");
+    assert.strictEqual(l[1].image, true);
+    assert.deepStrictEqual([l[1].format, l[1].width, l[1].height, l[1].size], ["png", 1920, 1080, "118 KiB"]);
+    assert.strictEqual(l[2].text, "indented text with tab");
+    assert.strictEqual(l[3].text, "");
+});
+
+test("filter matches text case-insensitively and images by 'image'", () => {
+    const l = CB.parseList("3\tHello World\n2\t[[ binary data 2 KiB jpeg 10x10 ]]\n1\tsudo pacman -Syu\n");
+    assert.deepStrictEqual(plain(CB.filter(l, "").map(e => e.id)), ["3", "2", "1"]);
+    assert.deepStrictEqual(plain(CB.filter(l, "world").map(e => e.id)), ["3"]);
+    assert.deepStrictEqual(plain(CB.filter(l, "image").map(e => e.id)), ["2"]);
+    assert.deepStrictEqual(plain(CB.filter(l, "PAC syu").map(e => e.id)), ["1"]);
+});
+
+test("kind guesses what a text entry is, for its icon", () => {
+    assert.strictEqual(CB.kind("https://archlinux.org/news/"), "link");
+    assert.strictEqual(CB.kind("#dc143c"), "color");
+    assert.strictEqual(CB.kind("/home/sxm/Pictures/a.png"), "path");
+    assert.strictEqual(CB.kind("just words"), "text");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

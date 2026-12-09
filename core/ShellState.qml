@@ -14,6 +14,7 @@ Singleton {
     property string controlCenterPage: "main"
     property bool settingsOpen: false
     property bool calendarOpen: false
+    property bool clipboardOpen: false
     // SxMlock is up. Only PAM success (modules/lock) sets it back to false,
     // or the compositor refusing the lock (then session.lockCommand runs).
     property bool locked: false
@@ -61,8 +62,15 @@ Singleton {
         calendarOpen = next;
     }
 
+    function toggleClipboard() {
+        const next = !clipboardOpen;
+        closeAll();
+        clipboardOpen = next;
+    }
+
     function closeAll() {
         launcherOpen = false;
+        clipboardOpen = false;
         controlCenterOpen = false;
         calendarOpen = false;
     }

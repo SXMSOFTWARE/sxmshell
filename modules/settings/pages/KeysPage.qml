@@ -25,6 +25,7 @@ ColumnLayout {
                 { keys: ["Super", "A"], label: "Control center" },
                 { keys: ["Super", ","], label: "Settings" },
                 { keys: ["Super", "L"], label: "Lock" },
+                { keys: ["Super", "V"], label: "Clipboard history" },
                 { keys: ["Super", "Shift", "N"], label: "Silent mode" }
             ]
             SettingRow {

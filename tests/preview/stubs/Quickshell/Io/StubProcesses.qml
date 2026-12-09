@@ -4,6 +4,8 @@ import QtQuick
 // joined command line (substring match, first hit wins).
 QtObject {
     property var outputs: [
+        { match: "cliphist list", out: "44\thttps://archlinux.org/news/\n43\tsudo pacman -Syu --needed linux linux-headers\n42\t#dc143c\n41\t[[ binary data 118 KiB png 1920x1080 ]]\n40\t~/.config/hypr/hyprland.conf\n39\tToplantı 14:30'a alındı, odada görüşürüz.\n38\tbind = SUPER, V, global, sxmshell:clipboard\n37\t[[ binary data 31 KiB jpeg 640x640 ]]\n36\tsystemctl --user restart pipewire\n" },
+        { match: "cliphist decode > ", out: "$REPO/tests/preview/fixtures/clipboard/41.png\n$REPO/tests/preview/fixtures/clipboard/37.jpeg\n" },
         { match: "find-cpu-temp.sh", out: "" },
         { match: "gpu-detect.sh", out: "vendor=none\n" },
         { match: "nmcli monitor", persistent: true, out: "" },

@@ -17,6 +17,7 @@ import qs.services
 //   bind = SUPER, A,     global, sxmshell:controlcenter
 //   bind = SUPER, COMMA, global, sxmshell:settings
 //   bind = SUPER, L,     global, sxmshell:lock
+//   bind = SUPER, V,     global, sxmshell:clipboard
 Scope {
     IpcHandler {
         target: "launcher"
@@ -58,6 +59,17 @@ Scope {
         }
         function close(): void {
             ShellState.settingsOpen = false;
+        }
+    }
+
+    IpcHandler {
+        target: "clipboard"
+
+        function toggle(): void {
+            ShellState.toggleClipboard();
+        }
+        function close(): void {
+            ShellState.clipboardOpen = false;
         }
     }
 
@@ -121,6 +133,13 @@ Scope {
         name: "settings"
         description: "Open SxMshell settings"
         onPressed: ShellState.toggleSettings()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "clipboard"
+        description: "Clipboard history"
+        onPressed: ShellState.toggleClipboard()
     }
 
     GlobalShortcut {

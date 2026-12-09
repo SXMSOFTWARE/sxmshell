@@ -8,7 +8,7 @@ import qs.core
 // means no island.
 Scope {
     Variants {
-        model: Config.bar.enabled && Config.bar.position === "top" && LayoutManager.has("island") && LayoutManager.has("topbar") ? Quickshell.screens : []
+        model: LayoutManager.islandShown ? Quickshell.screens : []
 
         CatIsland {}
     }

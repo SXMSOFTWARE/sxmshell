@@ -990,4 +990,17 @@ test("arrangement scales monitor boxes into a frame, logical sizes", () => {
     assert.ok(Math.max(...a.map(b => b.x + b.w)) <= 300 + 1e-9 && Math.max(...a.map(b => b.y + b.h)) <= 100 + 1e-9);
 });
 
+// ---- Standalone OSD placement ----------------------------------------------
+{
+    const base = { island: true, topbar: true, barEnabled: true, barPosition: "top", dock: true, dockPosition: "bottom", dockThickness: 70 };
+    test("islandShown: island, top bar on top", () => assert.strictEqual(L.islandShown(base), true));
+    test("islandShown: no island in the layout", () => assert.strictEqual(L.islandShown(Object.assign({}, base, { island: false })), false));
+    test("islandShown: bar at the bottom", () => assert.strictEqual(L.islandShown(Object.assign({}, base, { barPosition: "bottom" })), false));
+    test("islandShown: bar off", () => assert.strictEqual(L.islandShown(Object.assign({}, base, { barEnabled: false })), false));
+    test("osdPlacement: none while the island shows it", () => assert.strictEqual(L.osdPlacement(base), null));
+    test("osdPlacement: over a bottom dock", () => assert.deepStrictEqual(plain(L.osdPlacement(Object.assign({}, base, { island: false }))), { edge: "bottom", margin: 118 }));
+    test("osdPlacement: no dock", () => assert.deepStrictEqual(plain(L.osdPlacement(Object.assign({}, base, { island: false, dock: false }))), { edge: "bottom", margin: 48 }));
+    test("osdPlacement: side dock does not lift it", () => assert.deepStrictEqual(plain(L.osdPlacement(Object.assign({}, base, { island: false, dockPosition: "left" }))), { edge: "bottom", margin: 48 }));
+}
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

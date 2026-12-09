@@ -17,6 +17,9 @@ Scope {
         source: Qt.resolvedUrl("modules/island/IslandModule.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/osd/StandaloneOsd.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/dock/DockModule.qml")
     }
     SafeModule {

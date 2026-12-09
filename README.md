@@ -30,20 +30,21 @@ system data, not captured on a live Hyprland session.</sub>
 
 | Module | What it does |
 |---|---|
-| **SxMbar** | Floating "island" or full-width panel. Workspaces, active window, clock, CPU / RAM / swap / temperature, GPU (NVIDIA / AMD / Intel), system tray, network, Bluetooth, volume, battery, notifications, quick settings. Every section can be reordered or removed in `config.json`. |
-| **SxMdock** | Pinned + running apps, focus / cycle windows, pin with right-click, hover labels, bottom / left / right, floating, auto-hide. |
-| **SxMcenter** | Wi-Fi (scan, connect, forget), Bluetooth (pair, connect), output / input devices and volume, brightness, night light, dark mode, Do Not Disturb, power profiles, battery, live performance, media controls, notification history, lock / sleep / log out / restart / shut down (with confirmation), one-click theme switching. |
-| **SxMlauncher** | Fuzzy search over installed apps, keyboard navigation, categories, favourites, recents, search history, list or grid layout, `>command` execution. |
-| **SxMnotifications** | Full freedesktop notification server: popups with actions, history, Do Not Disturb, per-app mute, configurable position. |
-| **Cat Island** | Default layout: a morphing island with cat ears at the top centre. Clock when idle, a player while music plays (click to expand), the newest notification, and volume / brightness levels (OSD). |
-| **Layouts** | `catisland` and `islands` (classic floating islands with a centre clock), switchable live from the control center. Layouts are JSON files; any part can be overridden in `config.json`. More are coming (frame, classic, dock-centric, minimal). |
-| **SxM cat** | Vector, theme-coloured mascot with moods: blinks, twitches an ear on notifications, peeks out of the corner with the unread count in its eye, sleeps on Do Not Disturb, looks tired on low battery, drips while loading. Every "moment" can be switched off; it never animates while a fullscreen app is focused. |
-| **Identity** | `off` / `subtle` / `full`: cat icon set, paint drips on panels, ink-spill launcher opening (full). `off` gives a plain Material UI. |
-| **Theme engine** | Material 3 colour roles generated from a few seed colours. 6 presets + custom, light / dark, radius, transparency, blur, shadow, animation speed. Contrast-checked by unit tests. |
+| **SxMbar** | Workspaces, active window, clock, cpu / mem / temperature, GPU, tray (grey icons by default), network, Bluetooth, volume, battery, notifications. Figures are set in a mono face; sections can be reordered per layout. |
+| **SxMcenter** | Opens on a fetch block: the cat beside `user@host`, distro, kernel, package count, pending updates (click to upgrade) and uptime. Then Wi-Fi and Bluetooth, four quick chips (Silent, Night, Dark / Light, power profile), volume and brightness, media, a resource readout and the notification history. |
+| **SxMlauncher** | Fuzzy search over installed apps, categories, favorites, recents, list or grid, `>command` to run a shell command. Keycaps in the footer show the keys. |
+| **SxMsettings** | `Super + ,`. Appearance, layout, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
+| **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
+| **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
+| **SxMnotifications** | freedesktop notification server: popups with actions, history, Silent mode, per-app mute, position. |
+| **Updates** | `checkupdates` plus `paru -Qua` / `yay -Qua`, checked hourly. Upgrading opens your terminal; the shell never sees your sudo password. |
+| **Layouts** | `catisland` (island with cat ears and the cat dock), `islands`, `minimal` (one strip, no dock) and `classic` (full strip and a dock). JSON files, switchable live. |
+| **Theme** | Graphite surfaces with one accent. Seeds from a preset, a hex value, the wallpaper (matugen), pywal / wallust or a base16 scheme. Light / dark, radius, transparency, surface tint, motion speed. Contrast is unit tested. |
+| **SxM cat** | The mascot in the dock: blinks, peeks in with the unread count, sleeps in Silent mode, looks tired on low battery. Every moment can be switched off; it never animates over a fullscreen app. |
 
-Planned next: **SxMlock** (PAM + `WlSessionLock`), the **SxMwidgets** desktop widget
-host and widget library (manifest format already defined), and a graphical settings app.
-See [the roadmap](#roadmap).
+Still to come: the **SxMwidgets** desktop widget host and widget library (the manifest
+format is defined in [WIDGET_DEVELOPMENT.md](WIDGET_DEVELOPMENT.md)). Third-party widget
+code will only run after you approve it.
 
 ## Quick start (Arch Linux + Hyprland)
 
@@ -61,7 +62,15 @@ gh repo clone SXMSOFTWARE/sxmshell ~/.local/share/sxmshell && ~/.local/share/sxm
 The installer installs the packages (and an AUR helper if you have none), links the
 shell to `~/.config/quickshell/sxmshell`, adds it to `hyprland.conf` (with a backup)
 and disables other bars or notification daemons. It is safe to run again. Then log in to
-Hyprland: `SUPER + SPACE` opens the launcher and `SUPER + A` the control center.
+Hyprland:
+
+| Keys | |
+|---|---|
+| `Super + Space` | launcher |
+| `Super + A` | control center |
+| `Super + ,` | settings |
+| `Super + L` | lock |
+| `Super + Shift + N` | Silent mode |
 
 ```sh
 ~/.local/share/sxmshell/scripts/install.sh --update      # update
@@ -79,7 +88,7 @@ code, so updates never overwrite it.
 
 ```jsonc
 {
-  "theme":    { "preset": "crimson", "mode": "dark", "radius": 18, "transparency": 0.12 },
+  "theme":    { "preset": "crimson", "mode": "dark", "radius": 12, "surfaceTint": 0.08 },
   "layout":   { "id": "catisland",
                 // optional: change any part of the layout definition (layouts/*.json)
                 "overrides": { "bar": { "right": ["tray", "network", "audio", "battery", "controlcenter"] } } },
@@ -87,14 +96,16 @@ code, so updates never overwrite it.
   "mascot":   { "enabled": true, "placement": "dock",   // dock | bar | island | none
                 "moments": { "blink": true, "notify": true, "sleep": true } },
   "bar":      { "position": "top", "floating": true },
-  "dock":     { "position": "bottom", "autoHide": false, "iconSize": 44, "pinned": ["kitty", "firefox"] }
+  "dock":     { "position": "bottom", "autoHide": false, "iconSize": 44, "pinned": ["kitty", "firefox"] },
+  "weather":  { "location": "Istanbul", "units": "metric" },   // or "41.01, 28.97"
+  "session":  { "locker": "sxmlock" }                          // or "command" + lockCommand
 }
 ```
 
 Bar section lists used to live in `bar.left/center/right`; they are now part of the
 layout. Put your own lists in `layout.overrides.bar` instead.
 
-The full reference is in [`config/Config.qml`](config/Config.qml). Theme options are covered in [THEME_GUIDE.md](THEME_GUIDE.md).
+Most of it is also in the settings window (`Super + ,`). The full reference is in [`config/Config.qml`](config/Config.qml). Theme options are covered in [THEME_GUIDE.md](THEME_GUIDE.md).
 
 ### Command line / keybinds
 
@@ -104,28 +115,33 @@ qs -c sxmshell ipc call controlcenter page network
 qs -c sxmshell ipc call theme preset ocean
 qs -c sxmshell ipc call theme toggleMode
 qs -c sxmshell ipc call notifications toggleDnd
+qs -c sxmshell ipc call settings open appearance
+qs -c sxmshell ipc call lock lock          # hypridle: lock_cmd = this
 ```
 
 ## Documentation
 
 - [INSTALL.md](INSTALL.md): dependencies, setup, troubleshooting
-- [ARCHITECTURE.md](ARCHITECTURE.md): how the code is organised and why
-- [THEME_GUIDE.md](THEME_GUIDE.md): colour roles, presets, creating themes
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the code is organized and why
+- [THEME_GUIDE.md](THEME_GUIDE.md): color roles, presets, importing colors
 - [WIDGET_DEVELOPMENT.md](WIDGET_DEVELOPMENT.md): bar sections, widgets, manifest format
 - [CONTRIBUTING.md](CONTRIBUTING.md): workflow, code style, testing
 
 ## Roadmap
 
 - [x] Theme engine, config system, bar, dock, control center, launcher, notifications
-- [ ] SxMlock: lock screen (PAM, `WlSessionLock`)
-- [x] Visual identity: SxM cat mascot, cat moments, Cat Island layout, cat icons
+- [x] Visual identity: SxM cat, cat moments, Cat Island layout, cat icons
 - [x] OSD for volume / brightness (in the Cat Island)
-- [ ] More layouts: frame, classic, dock-centric, minimal
-- [ ] SxMwidgets: desktop widget host, drag & drop placement, multiple instances
-- [ ] Widget library: install / remove / update, permission prompts, community repository
-- [ ] Graphical settings app
-- [ ] Calendar popup, weather widget, clipboard history
-- [ ] Additional compositor backends (niri, sway)
+- [x] SxMlock: lock screen (PAM, `WlSessionLock`)
+- [x] Settings app
+- [x] Layouts: minimal, classic
+- [x] Calendar popout and weather
+- [x] Pending updates (pacman + AUR) in the control center
+- [x] Colors from the wallpaper (matugen), pywal / wallust and base16
+- [ ] SxMwidgets: desktop widget host, placement, multiple instances
+- [ ] Widget library: install / remove / update with permission prompts
+- [ ] Clipboard history
+- [ ] Other compositors (niri, sway)
 
 ## Türkçe özet
 
@@ -133,12 +149,14 @@ SxMshell, Hyprland için Quickshell (QML) ile yazılmış modüler bir masaüst�
 Panel, dock, kontrol merkezi, uygulama başlatıcı ve bildirim sistemi aynı tema motorunu
 ve aynı ayar dosyasını (`~/.config/sxmshell/config.json`) kullanır. Kurulum için
 `./scripts/install.sh` çalıştırın, Hyprland ayarına yukarıdaki `source` satırını ekleyin
-ve oturumu yeniden açın. `SUPER + SPACE` başlatıcıyı, `SUPER + A` kontrol merkezini açar.
-Tema, kontrol merkezindeki renk dairelerinden anında değiştirilebilir.
+ve oturumu yeniden açın. `Super + Space` başlatıcıyı, `Super + A` kontrol merkezini,
+`Super + ,` ayarları açar, `Super + L` ekranı kilitler (şifre doğrudan PAM'e gider, hiçbir
+yerde saklanmaz). Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
+ön ayardan, duvar kağıdından (matugen), pywal'dan veya bir base16 şemasından alınabilir.
 
 Varsayılan yerleşim **Kedi Adası**dır: üst ortada kedi kulaklı, duruma göre şekil
 değiştiren bir ada (saat, müzik, bildirim, ses/parlaklık). SxM kedisi dock'ta durur,
 bildirim gelince köşeden bakar ve gözünde okunmamış sayısını gösterir. Yerleşim
-(Kedi Adası / Adalar) ve kimlik yoğunluğu (Kapalı / Hafif / Tam) kontrol merkezinden
-değiştirilebilir; her "kedi anı" `config.json` içindeki `mascot.moments` ile ayrı
+(Kedi Adası / Adalar / Minimal / Klasik) ve kimlik yoğunluğu (Kapalı / Hafif / Tam)
+ayarlar penceresinden değiştirilebilir; her "kedi anı" `config.json` içindeki `mascot.moments` ile ayrı
 ayrı kapatılabilir.

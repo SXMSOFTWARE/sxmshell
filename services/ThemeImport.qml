@@ -8,7 +8,7 @@ import qs.core
 import qs.themes
 import "../themes/Import.js" as Import
 
-// Colours from elsewhere: the wallpaper (matugen), pywal / wallust's
+// Colors from elsewhere: the wallpaper (matugen), pywal / wallust's
 // colors.json, or a base16 scheme file. Each one writes the four seeds to
 // theme.colors and switches the preset to "custom". Surfaces stay graphite
 // unless theme.surfaceTint says otherwise.
@@ -88,10 +88,15 @@ Singleton {
         }
     }
 
+    // Colors are applied from the output itself; the exit code only
+    // explains a failure (exit and end-of-stream can arrive in any order).
     Process {
         id: matugen
         stdout: StdioCollector {
-            id: matugenOut
+            onStreamFinished: {
+                if (text.trim() !== "")
+                    root.apply(Import.parseMatugen(text, Theme.dark), "the wallpaper");
+            }
         }
         onExited: code => {
             root.busy = false;
@@ -99,8 +104,6 @@ Singleton {
                 root.status = "matugen is not installed (pacman -S matugen)";
             else if (code !== 0)
                 root.status = "matugen could not read " + root.wallpaper;
-            else
-                root.apply(Import.parseMatugen(matugenOut.text, Theme.dark), "the wallpaper");
         }
     }
 

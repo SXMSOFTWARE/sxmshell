@@ -102,10 +102,8 @@ Singleton {
                 // Floating = detached "islands" with a gap to the screen edge.
                 property bool floating: true
                 property int margin: 8
-                // Section ids, see core/Registry.qml. Remove an id to hide it.
-                property list<string> left: ["launcher", "workspaces", "activewindow"]
-                property list<string> center: ["clock"]
-                property list<string> right: ["system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "notifications", "controlcenter"]
+                // Which sections appear where is part of the layout
+                // (layouts/*.json); change it with layout.overrides.bar.
                 property string timeFormat: "HH:mm"
                 property string dateFormat: "ddd d MMM"
                 property bool showSeconds: false

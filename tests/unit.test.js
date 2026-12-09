@@ -234,4 +234,68 @@ test("islandState priority: osd > notification > media > idle", () => {
     assert.strictEqual(M.islandState({ osd: true, notification: true, media: true }), "osd");
 });
 
+
+// ---- Layouts (layouts/Layouts.js + layouts/*.json) ------------------------
+const L = tryLoad("layouts/Layouts.js");
+function needL() {
+    assert.ok(!L.__error, "Layouts.js did not load: " + L.__error);
+}
+function readLayout(id) {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "layouts", id + ".json"), "utf8"));
+}
+const KNOWN = ["launcher", "workspaces", "activewindow", "clock", "system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "media", "notifications", "controlcenter"];
+
+test("layout merge: objects deep-merge, arrays replace", () => {
+    needL();
+    const def = { id: "x", shells: { topbar: { enabled: true, style: "split" } }, bar: { left: ["a", "b"], right: ["c"] } };
+    const m = L.merge(def, { shells: { topbar: { style: "islands" } }, bar: { left: ["z"] } });
+    assert.strictEqual(m.shells.topbar.enabled, true);
+    assert.strictEqual(m.shells.topbar.style, "islands");
+    assert.strictEqual(JSON.stringify(m.bar.left), '["z"]');
+    assert.strictEqual(JSON.stringify(m.bar.right), '["c"]');
+    assert.strictEqual(def.shells.topbar.style, "split", "input not mutated");
+    assert.strictEqual(L.merge(def, null).bar.left.length, 2);
+    assert.strictEqual(L.merge(def, "junk").bar.left.length, 2);
+});
+
+test("layout validate drops unknown sections and fixes non-arrays", () => {
+    needL();
+    const r = L.validate({ id: "x", bar: { left: ["audio", "nope"], center: "clock", right: null } }, KNOWN);
+    assert.strictEqual(JSON.stringify(r.def.bar.left), '["audio"]');
+    assert.strictEqual(JSON.stringify(r.def.bar.center), "[]");
+    assert.strictEqual(JSON.stringify(r.def.bar.right), "[]");
+    assert.ok(r.warnings.length >= 2, r.warnings.join("; "));
+    assert.ok(r.warnings.some(w => w.indexOf("nope") >= 0));
+});
+
+test("layout resolve falls back to catisland", () => {
+    needL();
+    const defs = { catisland: { id: "catisland" }, islands: { id: "islands" } };
+    assert.strictEqual(L.resolve("islands", defs).id, "islands");
+    assert.strictEqual(L.resolve("frame", defs).id, "catisland");
+    assert.strictEqual(L.resolve("", defs).id, "catisland");
+    assert.strictEqual(L.resolve(undefined, defs).id, "catisland");
+});
+
+test("built-in layouts are valid", () => {
+    needL();
+    for (const id of ["catisland", "islands"]) {
+        const def = readLayout(id);
+        assert.strictEqual(def.id, id);
+        const r = L.validate(def, KNOWN);
+        assert.strictEqual(r.warnings.length, 0, id + ": " + r.warnings.join("; "));
+        for (const k of ["topbar", "island", "dock"])
+            assert.strictEqual(typeof def.shells[k].enabled, "boolean", id + " " + k);
+    }
+    const ci = readLayout("catisland");
+    assert.strictEqual(ci.shells.island.enabled, true);
+    assert.strictEqual(ci.shells.topbar.style, "split");
+    assert.strictEqual(ci.notifications.popups, false);
+    assert.strictEqual(ci.bar.center.length, 0);
+    const is = readLayout("islands");
+    assert.strictEqual(is.shells.island.enabled, false);
+    assert.strictEqual(is.notifications.popups, true);
+    assert.strictEqual(JSON.stringify(is.bar.center), '["clock"]');
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

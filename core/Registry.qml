@@ -3,7 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Maps the section ids used in config.json (bar.left / bar.center / bar.right)
+// Maps the bar section ids used by layouts (layouts/*.json, layout.overrides.bar)
 // to the QML files that implement them. Sections are loaded through a Loader
 // by URL, so a broken or unsupported section only hides itself instead of
 // taking the whole shell down.

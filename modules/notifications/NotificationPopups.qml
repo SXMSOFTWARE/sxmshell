@@ -25,7 +25,7 @@ WlrLayershell {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     color: "transparent"
-    visible: Notifications.popups.length > 0 && !ShellState.controlCenterOpen
+    visible: LayoutManager.popupsEnabled && Notifications.popups.length > 0 && !ShellState.controlCenterOpen
     implicitWidth: width_ + Theme.spacing.lg * 2
     implicitHeight: Math.max(1, column.implicitHeight + Theme.spacing.lg * 2)
 

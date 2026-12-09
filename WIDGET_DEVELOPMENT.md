@@ -9,7 +9,7 @@ There are two extension points today, and a third is being designed:
 ## 1. Bar sections
 
 A section is one QML file in `modules/bar/sections/`, registered under an id in
-`core/Registry.qml`, and placed by users in `bar.left` / `bar.center` / `bar.right`.
+`core/Registry.qml`, and placed by layouts (`layouts/*.json`) or by users through `layout.overrides.bar`.
 
 ```qml
 // modules/bar/sections/Uptime.qml

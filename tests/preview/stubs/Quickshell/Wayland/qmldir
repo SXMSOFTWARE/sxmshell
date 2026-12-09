@@ -3,3 +3,5 @@ WlrLayershell 1.0 WlrLayershell.qml
 WlrLayer 1.0 WlrLayer.qml
 WlrKeyboardFocus 1.0 WlrKeyboardFocus.qml
 singleton ToplevelManager 1.0 ToplevelManager.qml
+WlSessionLock 1.0 WlSessionLock.qml
+WlSessionLockSurface 1.0 WlSessionLockSurface.qml

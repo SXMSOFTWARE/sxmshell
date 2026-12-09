@@ -98,6 +98,40 @@ ColumnLayout {
     }
 
     Section {
+        title: "Lock"
+        note: "SxMlock hands the password to PAM (assets/pam/sxmlock) and never stores it. For hypridle, set lock_cmd = qs -c sxmshell ipc call lock lock."
+
+        SettingRow {
+            label: "Lock with"
+            Choice {
+                options: [{ id: "sxmlock", label: "SxMlock" }, { id: "command", label: "Command" }]
+                value: Config.session.locker
+                onPicked: id => Config.session.locker = id
+            }
+        }
+        SettingRow {
+            visible: Config.session.locker === "command"
+            label: "Lock command"
+            Field {
+                mono: true
+                text: Config.session.lockCommand.join(" ")
+                onCommitted: t => {
+                    const parts = t.trim().split(/\s+/).filter(x => x !== "");
+                    if (parts.length > 0)
+                        Config.session.lockCommand = parts;
+                }
+            }
+        }
+        SettingRow {
+            label: "Lock before sleep"
+            Switch {
+                checked: Config.session.lockBeforeSleep
+                onClicked: Config.session.lockBeforeSleep = !Config.session.lockBeforeSleep
+            }
+        }
+    }
+
+    Section {
         title: "Session"
         note: "Commands are split on spaces and run without a shell."
 

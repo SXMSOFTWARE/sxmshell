@@ -1,0 +1,5 @@
+# PAM service for SxMlock. Password check against /etc/shadow via pam_unix.
+# To use your system login stack instead (fingerprint, faillock...), set
+# session.pamConfigDir to "/etc/pam.d" and session.pamConfig to a service
+# such as "system-local-login" in config.json.
+auth required pam_unix.so

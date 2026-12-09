@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.config
+import qs.services
 
 // External control.
 //
@@ -15,6 +16,7 @@ import qs.config
 //   bind = SUPER, SPACE, global, sxmshell:launcher
 //   bind = SUPER, A,     global, sxmshell:controlcenter
 //   bind = SUPER, COMMA, global, sxmshell:settings
+//   bind = SUPER, L,     global, sxmshell:lock
 Scope {
     IpcHandler {
         target: "launcher"
@@ -56,6 +58,18 @@ Scope {
         }
         function close(): void {
             ShellState.settingsOpen = false;
+        }
+    }
+
+    // Locking only; there is deliberately no unlock call.
+    IpcHandler {
+        target: "lock"
+
+        function lock(): void {
+            Session.lock();
+        }
+        function isLocked(): bool {
+            return ShellState.locked;
         }
     }
 
@@ -107,5 +121,12 @@ Scope {
         name: "settings"
         description: "Open SxMshell settings"
         onPressed: ShellState.toggleSettings()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "lock"
+        description: "Lock the session with SxMlock"
+        onPressed: Session.lock()
     }
 }

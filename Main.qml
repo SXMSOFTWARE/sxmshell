@@ -31,6 +31,9 @@ Scope {
     SafeModule {
         source: Qt.resolvedUrl("modules/settings/Settings.qml")
     }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/lock/Lock.qml")
+    }
 
     Ipc {}
     CompositorSync {}

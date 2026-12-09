@@ -13,6 +13,8 @@ Singleton {
     // main | network | bluetooth | audio | power
     property string controlCenterPage: "main"
     property bool settingsOpen: false
+    // SxMlock is up. Only PAM success (modules/lock) sets it back to false.
+    property bool locked: false
     // appearance | layout | bar | dock | mascot | notifications | system | about
     property string settingsPage: "appearance"
 

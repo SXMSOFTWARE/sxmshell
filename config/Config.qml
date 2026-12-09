@@ -195,6 +195,15 @@ Singleton {
             }
 
             property JsonObject session: JsonObject {
+                // "sxmlock": the built-in lock screen (WlSessionLock + PAM).
+                // "command": run lockCommand instead (e.g. hyprlock).
+                property string locker: "sxmlock"
+                // PAM service SxMlock authenticates against. Empty uses the
+                // bundled assets/pam/sxmlock (pam_unix only). Set both to
+                // "/etc/pam.d" and e.g. "system-local-login" for fprintd etc.
+                property string pamConfigDir: ""
+                property string pamConfig: ""
+                property bool lockBeforeSleep: true
                 property list<string> lockCommand: ["loginctl", "lock-session"]
                 property list<string> suspendCommand: ["systemctl", "suspend"]
                 property list<string> rebootCommand: ["systemctl", "reboot"]

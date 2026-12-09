@@ -19,8 +19,23 @@ GridView {
     property bool round: false
     property int limit: 120
     readonly property bool empty: count === 0 && !lister.running
+    // Ring around the keyboard's current cell (pickers driven by arrows).
+    property bool showCurrent: false
+    // Centre of the last picked cell, in window coordinates.
+    property point pickedPoint: Qt.point(0, 0)
+    readonly property string currentPath: currentIndex >= 0 && currentIndex < count ? model[currentIndex] : ""
 
     signal picked(string path)
+
+    function pick(index) {
+        const item = itemAtIndex(index);
+        if (!item)
+            return;
+        currentIndex = index;
+        pickedPoint = item.mapToItem(null, item.width / 2, item.height / 2);
+        selected = item.modelData;
+        picked(item.modelData);
+    }
 
     function reload() {
         lister.running = false;
@@ -48,7 +63,9 @@ GridView {
         id: cell
 
         required property string modelData
+        required property int index
         readonly property bool current: modelData === root.selected
+        readonly property bool focused: root.showCurrent && root.activeFocus && GridView.isCurrentItem
         width: root.cellWidth
         height: root.cellHeight
 
@@ -61,6 +78,17 @@ GridView {
             border.width: cell.current ? 2 : 1
             border.color: cell.current ? Theme.colors.onSurface : Theme.alpha(Theme.colors.onSurface, 0.08)
 
+            // Keyboard position, outside the frame.
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -3
+                radius: parent.radius + 3
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.alpha(Theme.colors.onSurface, 0.45)
+                visible: cell.focused && !cell.current
+            }
+
             RoundedImage {
                 anchors.fill: parent
                 anchors.margins: cell.current ? 3 : 1
@@ -72,10 +100,7 @@ GridView {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
-                onClicked: {
-                    root.selected = cell.modelData;
-                    root.picked(cell.modelData);
-                }
+                onClicked: root.pick(cell.index)
             }
         }
     }

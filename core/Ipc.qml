@@ -19,6 +19,7 @@ import qs.services
 //   bind = SUPER, L,     global, sxmshell:lock
 //   bind = SUPER, V,     global, sxmshell:clipboard
 //   bind = SUPER SHIFT, S, global, sxmshell:screenshot
+//   bind = SUPER, W,     global, sxmshell:wallpaper
 Scope {
     IpcHandler {
         target: "launcher"
@@ -83,6 +84,20 @@ Scope {
         // region | window | screen
         function capture(mode: string): void {
             Screenshot.capture(mode);
+        }
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+
+        function toggle(): void {
+            ShellState.toggleWallpaper();
+        }
+        function set(path: string): void {
+            Wallpaper.set(path, "");
+        }
+        function current(): string {
+            return Wallpaper.current;
         }
     }
 
@@ -174,6 +189,13 @@ Scope {
         name: "screenshot-screen"
         description: "Screenshot of the focused screen"
         onPressed: Screenshot.capture("screen")
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "wallpaper"
+        description: "Wallpaper picker"
+        onPressed: ShellState.toggleWallpaper()
     }
 
     GlobalShortcut {

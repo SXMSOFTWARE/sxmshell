@@ -27,6 +27,7 @@ ColumnLayout {
                 { keys: ["Super", "L"], label: "Lock" },
                 { keys: ["Super", "V"], label: "Clipboard history" },
                 { keys: ["Super", "Shift", "S"], label: "Screenshot" },
+                { keys: ["Super", "W"], label: "Wallpaper" },
                 { keys: ["Print"], label: "Screenshot of the screen" },
                 { keys: ["Shift", "Print"], label: "Screenshot of a region" },
                 { keys: ["Super", "Shift", "N"], label: "Silent mode" }

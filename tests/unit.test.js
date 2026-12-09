@@ -682,4 +682,32 @@ test("focusedOutput names the focused monitor", () => {
     assert.strictEqual(SS.focusedOutput("[]"), "");
 });
 
+// --- wallpaper ---------------------------------------------------------------
+const WP = tryLoad("core/Wallpaper.js");
+
+test("step moves through the folder and wraps", () => {
+    assert.ok(!WP.__error, "Wallpaper.js did not load: " + WP.__error);
+    const l = ["/w/a.jpg", "/w/b.jpg", "/w/c.jpg"];
+    assert.strictEqual(WP.step(l, "/w/b.jpg", 1), "/w/c.jpg");
+    assert.strictEqual(WP.step(l, "/w/c.jpg", 1), "/w/a.jpg");
+    assert.strictEqual(WP.step(l, "/w/a.jpg", -1), "/w/c.jpg");
+    assert.strictEqual(WP.step(l, "/elsewhere.png", 1), "/w/a.jpg");
+    assert.strictEqual(WP.step([], "/w/a.jpg", 1), "");
+});
+
+test("randomOther never returns the current wallpaper", () => {
+    const l = ["/w/a.jpg", "/w/b.jpg", "/w/c.jpg"];
+    for (const r of [0, 0.34, 0.5, 0.99])
+        assert.notStrictEqual(WP.randomOther(l, "/w/b.jpg", r), "/w/b.jpg");
+    assert.strictEqual(WP.randomOther(["/w/a.jpg"], "/w/a.jpg", 0.7), "/w/a.jpg");
+    assert.strictEqual(WP.randomOther([], "", 0.2), "");
+});
+
+test("transitionPos turns a point into swww's bottom-left fractions", () => {
+    assert.strictEqual(WP.transitionPos(960, 540, 1920, 1080), "0.500,0.500");
+    assert.strictEqual(WP.transitionPos(0, 0, 1920, 1080), "0.000,1.000");
+    assert.strictEqual(WP.transitionPos(5000, -20, 1920, 1080), "1.000,1.000");
+    assert.strictEqual(WP.transitionPos(10, 10, 0, 0), "0.500,0.500");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

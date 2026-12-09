@@ -33,6 +33,7 @@ Singleton {
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
     readonly property alias screenshot: adapter.screenshot
+    readonly property alias wallpaper: adapter.wallpaper
     readonly property alias widgets: adapter.widgets
     readonly property alias identity: adapter.identity
     readonly property alias mascot: adapter.mascot
@@ -234,6 +235,15 @@ Singleton {
                 // Name shown on the lock screen and in the control center.
                 // "" = the full name from /etc/passwd, else the login.
                 property string displayName: ""
+            }
+
+            // Super+W picker. Sets it with swww (or a running hyprpaper).
+            property JsonObject wallpaper: JsonObject {
+                property string folder: "~/Pictures/Wallpapers"
+                // swww transition: grow (from the picked thumbnail) | fade | wipe | none
+                property string transition: "grow"
+                // Take the accent colors from each new wallpaper (matugen).
+                property bool syncColors: false
             }
 
             // Super+Shift+S / Print. Needs grim and slurp.

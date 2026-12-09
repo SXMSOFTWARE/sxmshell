@@ -48,6 +48,7 @@ PACMAN_PKGS=(
     pacman-contrib curl            # checkupdates for the update count; weather
     cliphist wl-clipboard          # clipboard history (Super+V)
     grim slurp                     # screenshots (Super+Shift+S)
+    swww                           # wallpaper picker (Super+W)
 )
 AUR_PKGS=(ttf-material-symbols-variable-git matugen)
 # Installed from the official repos when available, otherwise from the AUR.

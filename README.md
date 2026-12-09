@@ -35,12 +35,13 @@ system data, not captured on a live Hyprland session.</sub>
 | **SxMbar** | Workspaces, active window, clock, cpu / mem / temperature, GPU, tray (grey icons by default), network, Bluetooth, volume, battery, notifications. Figures are set in a mono face; sections can be reordered per layout. |
 | **SxMcenter** | Opens on a fetch block: the cat beside `user@host`, distro, kernel, package count, pending updates (click to upgrade) and uptime. Then Wi-Fi and Bluetooth, four quick chips (Silent, Night, Dark / Light, power profile), volume and brightness, media, a resource readout and the notification history. |
 | **SxMlauncher** | Fuzzy search over installed apps, categories, favorites, recents, list or grid, `>command` to run a shell command, `=` calculator, `:` emoji, `/` files (fd or find), `?` web search. Keycaps in the footer show the keys. |
-| **SxMsettings** | `Super + ,`. Account (profile photo, name), appearance, layout, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
+| **SxMsettings** | `Super + ,`. Account (profile photo, name), appearance, layout, displays, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
 | **Profile** | Your photo in the control center and on the lock screen, the cat when there is none. A picture chosen in Settings is copied to `~/.face`, so SDDM shows it too. |
 | **Clipboard history** | `Super + V`. Text and pictures from `cliphist`, filtered as you type; links, paths and color codes are marked, pictures show a thumbnail. Enter copies, Delete forgets. |
 | **Screenshots** | `Super + Shift + S` opens a small bar: region, window (pick one of the windows on screen) or screen, each on a number key. Copy, save, edit in satty/swappy and a delay stick between captures. `Print` takes the focused screen, `Shift + Print` a region. grim + slurp. |
 | **Wallpaper picker** | `Super + W`. The wallpaper folder as a grid; picking one sets it with swww, growing out of the thumbnail (hyprpaper works too). Arrows and Enter, `R` for a random one. Optionally the accent colors follow it (matugen). |
 | **Workspace overview** | `Super + Tab`. Every workspace as a map of its windows (from `hyprctl`), app icons in place. Arrows and Enter, a number to jump, click a window to focus it. |
+| **Displays** | Settings → Displays: resolution and refresh rate, scale (only values that give whole logical pixels), rotation, position, adaptive sync and on/off per screen, with a map of the arrangement. Apply tries it through `hyprctl keyword monitor` and goes back by itself after 15 s unless you keep it; Save writes `~/.config/hypr/sxmshell-monitors.conf` for `hyprland.conf` to source. |
 | **Power menu** | `Super + Esc`. Lock, sleep, log out, restart, shut down, each on a letter. Log out, restart and shut down want the same key twice within 3 s. |
 | **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
@@ -174,10 +175,11 @@ ve oturumu yeniden açın. `Super + Space` başlatıcıyı (`=` hesap, `:` emoji
 `Super + ,` ayarları açar, `Super + L` ekranı kilitler (şifre doğrudan PAM'e gider, hiçbir
 yerde saklanmaz), `Super + V` pano geçmişini (cliphist; metin ve resim) gösterir, `Super + Shift + S` ekran görüntüsü
 alır (bölge, pencere veya ekran; kopyala, kaydet, düzenle), `Super + W` duvar kağıdı
-seçicisini, `Super + Esc` güç menüsünü, `Super + Tab` çalışma alanı görünümünü açar. Güncelleme sayısına tıklayınca paketler ve
+seçicisini (swww; istenirse renkler duvar kağıdından alınır), `Super + Esc` güç menüsünü, `Super + Tab` çalışma alanı görünümünü açar. Güncelleme sayısına tıklayınca paketler ve
 son güncellemeden beri yayımlanan Arch haberleri görünür; elle müdahale isteyen bir haber
 varsa yükseltme iki kez onay ister. Ayarlar → Sistem'de yetim paketler, paket önbelleği,
-başarısız servisler ve .pacnew dosyaları için bakım bölümü vardır (swww; istenirse renkler duvar kağıdından alınır). Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
+başarısız servisler ve .pacnew dosyaları için bakım bölümü vardır. Ayarlar → Ekranlar'da çözünürlük, ölçek, döndürme,
+konum ve VRR ayarlanır; değişiklik 15 saniye içinde onaylanmazsa kendiliğinden geri alınır. Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
 ön ayardan, duvar kağıdından (matugen), pywal'dan veya bir base16 şemasından alınabilir.
 
 Varsayılan yerleşim **Kedi Adası**dır: üst ortada kedi kulaklı, duruma göre şekil

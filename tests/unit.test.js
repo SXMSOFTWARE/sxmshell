@@ -938,4 +938,56 @@ test("step moves through the grid and stays inside it", () => {
     assert.strictEqual(OV.step(4, "down", 6, 5), 6);
 });
 
+// --- displays --------------------------------------------------------------------
+const DP = tryLoad("core/Displays.js");
+const monitorsJson = JSON.stringify([
+    { id: 0, name: "eDP-1", description: "BOE 0x0BCA", make: "BOE", model: "0x0BCA", width: 2880, height: 1800, refreshRate: 120.0, x: 0, y: 0, scale: 1.5, transform: 0, disabled: false, vrr: true,
+      availableModes: ["2880x1800@120.00Hz", "2880x1800@60.00Hz", "1920x1200@60.00Hz", "2880x1800@120.00Hz", "1280x800@59.91Hz"] },
+    { id: 1, name: "HDMI-A-1", description: "Dell Inc. DELL U2720Q", width: 3840, height: 2160, refreshRate: 59.997, x: 1920, y: 0, scale: 2, transform: 1, disabled: false, vrr: false,
+      availableModes: ["3840x2160@60.00Hz", "2560x1440@59.95Hz"] }
+]);
+
+test("parseMonitors reads monitors with their modes, biggest and fastest first", () => {
+    assert.ok(!DP.__error, "Displays.js did not load: " + DP.__error);
+    const m = DP.parseMonitors(monitorsJson);
+    assert.strictEqual(m.length, 2);
+    assert.strictEqual(m[0].name, "eDP-1");
+    assert.strictEqual(m[0].mode, "2880x1800@120.00");
+    assert.deepStrictEqual(plain(m[0].modes), ["2880x1800@120.00", "2880x1800@60.00", "1920x1200@60.00", "1280x800@59.91"]);
+    assert.strictEqual(m[1].mode, "3840x2160@60.00");
+    assert.strictEqual(m[1].transform, 1);
+    assert.deepStrictEqual(plain(DP.parseMonitors("oops")), []);
+});
+
+test("monitorLine writes a Hyprland monitor rule", () => {
+    const m = DP.parseMonitors(monitorsJson);
+    assert.strictEqual(DP.monitorLine(m[0]), "eDP-1,2880x1800@120.00,0x0,1.5,vrr,1");
+    assert.strictEqual(DP.monitorLine(m[1]), "HDMI-A-1,3840x2160@60.00,1920x0,2,transform,1");
+    assert.strictEqual(DP.monitorLine(Object.assign({}, m[1], { disabled: true })), "HDMI-A-1,disable");
+    assert.strictEqual(DP.monitorLine(Object.assign({}, m[1], { position: "auto" })), "HDMI-A-1,3840x2160@60.00,auto,2,transform,1");
+});
+
+test("scalesFor offers only scales that divide the mode evenly", () => {
+    assert.deepStrictEqual(plain(DP.scalesFor("2880x1800@120.00")), [1, 1.25, 1.5, 1.6, 2, 2.5, 3]);
+    assert.deepStrictEqual(plain(DP.scalesFor("1920x1080@60.00")), [1, 1.25, 1.5, 1.6, 2, 2.5, 3]);
+    assert.deepStrictEqual(plain(DP.scalesFor("2560x1440@59.95")), [1, 1.25, 1.6, 2, 2.5]);
+});
+
+test("configText is a sourceable file with one rule per monitor", () => {
+    const t = DP.configText(DP.parseMonitors(monitorsJson));
+    assert.ok(t.startsWith("# Written by SxMshell"));
+    assert.ok(t.indexOf("\nmonitor = eDP-1,2880x1800@120.00,0x0,1.5,vrr,1\n") > 0);
+    assert.ok(t.trimEnd().endsWith("monitor = HDMI-A-1,3840x2160@60.00,1920x0,2,transform,1"));
+});
+
+test("arrangement scales monitor boxes into a frame, logical sizes", () => {
+    const a = DP.arrangement(DP.parseMonitors(monitorsJson), 300, 100);
+    // eDP-1 is 1920x1200 logical at 0,0; HDMI is rotated: 1080x1920 at 1920,0
+    assert.strictEqual(a.length, 2);
+    assert.ok(Math.abs(a[0].w / a[0].h - 1920 / 1200) < 1e-9);
+    assert.ok(Math.abs(a[1].w / a[1].h - 1080 / 1920) < 1e-9);
+    assert.ok(a[1].x > a[0].x + a[0].w - 1e-9);
+    assert.ok(Math.max(...a.map(b => b.x + b.w)) <= 300 + 1e-9 && Math.max(...a.map(b => b.y + b.h)) <= 100 + 1e-9);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

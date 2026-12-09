@@ -215,6 +215,9 @@ QML stays thin and uses that logic. Layouts are JSON definitions that `LayoutMan
 - Modify:
   - `modules/dock/Dock.qml`: use DockMascot instead of the `apps` DockButton when `Config.mascot.enabled && placement === "dock" && Config.dock.launcherButton`.
   - `modules/bar/sections/LauncherButton.qml`: show a small Mascot when placement is `bar`.
+  - `modules/island/views/IdleView.qml`: show a 22 px Mascot left of the time when placement is `island`.
+  - `services/Apps.qml`: add `launching: bool`, true for `Theme.hold(1200)` after `launch()`.
+  - `services/CatMoments.qml`: add `loading` = `Network.scanning || Apps.launching`. On its rising edge every visible Mascot calls `drip()`.
   - `Main.qml`: add MascotModule.
 - Test: preview states `peek`, `burst`
 

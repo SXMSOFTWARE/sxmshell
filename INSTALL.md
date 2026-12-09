@@ -97,11 +97,14 @@ launcher, controlcenter, notifications). The included rules use the classic
 syntax; if they are rejected, translate them following the Hyprland wiki.
 
 **Locking**: SxMlock locks with `ext-session-lock-v1`, so if the shell crashes the
-session stays locked. The password is handed to PAM and never stored. By default it
-uses the bundled service `assets/pam/sxmlock` (`pam_unix` only). To use your system
-stack instead (fingerprint, faillock), set `session.pamConfigDir` to `/etc/pam.d` and
-`session.pamConfig` to a service such as `system-local-login`. For locking on idle,
-point hypridle at the shell:
+session stays locked. The password is handed to PAM and never stored. It uses the
+`login` service in `/etc/pam.d` by default, the same stack hyprlock uses, so faillock,
+systemd-homed and fprintd work as they do at login. Another service can be set with
+`session.pamConfig` (and `session.pamConfigDir`). If the compositor refuses the lock
+(another locker already holds it), SxMlock does not pretend: it runs
+`session.lockCommand` instead. Sleeping with "lock before sleep" waits until the
+compositor confirms the lock. A shell reload keeps the session locked. For locking on
+idle, point hypridle at the shell:
 
 ```ini
 # ~/.config/hypr/hypridle.conf

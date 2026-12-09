@@ -49,12 +49,12 @@ ColumnLayout {
                         width: parent.width - 2 * Theme.spacing.md
                         height: width * 0.6
                         radius: Theme.shape.small
-                        color: "#0e0f12"
+                        color: Theme.colors.surfaceContainerLowest
                         border.width: 1
-                        border.color: Theme.alpha("#ffffff", 0.06)
+                        border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
                         clip: true
 
-                        readonly property color ink: Theme.alpha("#ffffff", 0.22)
+                        readonly property color ink: Theme.alpha(Theme.colors.onSurface, 0.22)
                         readonly property real u: width / 100
 
                         // strip: one bar across the top
@@ -144,7 +144,7 @@ ColumnLayout {
                             radius: 1.5 * thumb.u
                             color: "transparent"
                             border.width: 1
-                            border.color: Theme.alpha("#ffffff", 0.12)
+                            border.color: Theme.alpha(Theme.colors.onSurface, 0.12)
                         }
                     }
 
@@ -228,7 +228,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Grey tray icons"
+            label: "Gray tray icons"
             description: "Draw app icons in the tray without their colors"
             Switch {
                 checked: Config.bar.trayMonochrome

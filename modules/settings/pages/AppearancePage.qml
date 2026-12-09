@@ -63,14 +63,21 @@ ColumnLayout {
         }
         SettingRow {
             label: "Accent color"
-            description: "Any hex value; overrides the preset"
+            description: "A #rrggbb value overrides the preset; empty goes back to it"
             Field {
+                id: accentField
                 implicitWidth: 120
                 mono: true
                 placeholder: "#dc143c"
                 text: Config.theme.colors.accent
+                // Empty clears the override; anything that is not #rrggbb is
+                // ignored and the field shows the current value again.
                 onCommitted: t => {
-                    Config.theme.colors.accent = /^#[0-9a-fA-F]{6}$/.test(t.trim()) ? t.trim() : "";
+                    const v = t.trim();
+                    if (v === "" || /^#[0-9a-fA-F]{6}$/.test(v))
+                        Config.theme.colors.accent = v;
+                    else
+                        accentField.reset();
                 }
             }
         }

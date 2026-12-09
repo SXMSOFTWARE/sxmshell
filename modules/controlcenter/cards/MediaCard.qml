@@ -47,9 +47,9 @@ Card {
                 anchors.fill: parent
                 visible: art.status !== Image.Ready
                 radius: width / 2
-                color: "#111113"
+                color: Theme.colors.surfaceContainerLowest
                 border.width: 1
-                border.color: Theme.alpha("#ffffff", 0.08)
+                border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
 
                 Repeater {
                     model: 4
@@ -61,7 +61,7 @@ Card {
                         radius: width / 2
                         color: "transparent"
                         border.width: 1
-                        border.color: Theme.alpha("#ffffff", 0.05 + index * 0.01)
+                        border.color: Theme.alpha(Theme.colors.onSurface, 0.05 + index * 0.01)
                     }
                 }
                 Rectangle {
@@ -75,7 +75,7 @@ Card {
                         width: 4
                         height: 4
                         radius: 2
-                        color: "#111113"
+                        color: Theme.colors.surfaceContainerLowest
                     }
                 }
                 // Soft highlight across the vinyl.
@@ -84,9 +84,9 @@ Card {
                     radius: width / 2
                     rotation: -35
                     gradient: Gradient {
-                        GradientStop { position: 0; color: Theme.alpha("#ffffff", 0.07) }
+                        GradientStop { position: 0; color: Theme.alpha(Theme.colors.onSurface, 0.07) }
                         GradientStop { position: 0.5; color: "transparent" }
-                        GradientStop { position: 1; color: Theme.alpha("#ffffff", 0.03) }
+                        GradientStop { position: 1; color: Theme.alpha(Theme.colors.onSurface, 0.03) }
                     }
                 }
             }

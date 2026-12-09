@@ -220,27 +220,43 @@ WlSessionLockSurface {
             font.pixelSize: 12
         }
 
-        // Bottom right: leave without unlocking.
+        // Bottom right: sleep, or shut down with a second click (whoever is
+        // at the keyboard should not lose the session's work by accident).
         Row {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: 24
             spacing: Theme.spacing.xs
 
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: confirmOff.running
+                text: "again to shut down"
+                color: Theme.colors.onSurfaceVariant
+                font.family: Theme.font.mono
+                font.pixelSize: 12
+            }
             IconButton {
                 icon: "bedtime"
                 tooltip: "Sleep"
                 onClicked: Quickshell.execDetached(Config.session.suspendCommand)
             }
             IconButton {
-                icon: "restart_alt"
-                tooltip: "Restart"
-                onClicked: Session.reboot()
-            }
-            IconButton {
                 icon: "power_settings_new"
                 tooltip: "Shut down"
-                onClicked: Session.poweroff()
+                toggled: confirmOff.running
+                onClicked: {
+                    if (confirmOff.running) {
+                        confirmOff.stop();
+                        Session.poweroff();
+                    } else {
+                        confirmOff.start();
+                    }
+                }
+            }
+            Timer {
+                id: confirmOff
+                interval: 3000
             }
         }
     }

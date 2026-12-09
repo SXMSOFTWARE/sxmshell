@@ -14,9 +14,14 @@ Singleton {
     property string controlCenterPage: "main"
     property bool settingsOpen: false
     property bool calendarOpen: false
-    // SxMlock is up. Only PAM success (modules/lock) sets it back to false.
+    // SxMlock is up. Only PAM success (modules/lock) sets it back to false,
+    // or the compositor refusing the lock (then session.lockCommand runs).
     property bool locked: false
-    // appearance | layout | bar | dock | mascot | notifications | system | about
+    // The compositor confirmed the lock (ext-session-lock "locked" event).
+    property bool lockSecure: false
+    // modules/lock loaded; Session.lock() falls back to lockCommand if not.
+    property bool lockerReady: false
+    // appearance | layout | dock | mascot | notifications | clock | system | keys | about
     property string settingsPage: "appearance"
 
     function openSettings(page) {

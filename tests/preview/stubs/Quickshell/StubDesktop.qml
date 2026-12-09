@@ -6,6 +6,12 @@ QtObject {
     property var env: ({})
     property string shellDir: ""
     property var fixedDate: null
+    // Every execDetached command line, newest last (states check these).
+    property var detached: []
+    // Make the session lock fail the way a compositor refuses it.
+    property bool refuseLock: false
+    // Make PAM start a conversation that never asks for anything.
+    property bool pamHang: false
     property int screenWidth: 1920
     property int screenHeight: 1080
     property list<QtObject> windows

@@ -24,9 +24,17 @@ Singleton {
     }
     property string detectedHelper: ""
 
+    property bool _waitForHelper: false
+
     function check() {
         if (!Config.system.updates.enabled || probe.running)
             return;
+        // The first check waits for paru / yay detection, or it would miss
+        // AUR updates until the next interval.
+        if (helperProbe.running) {
+            _waitForHelper = true;
+            return;
+        }
         checking = true;
         probe.running = true;
     }
@@ -56,11 +64,15 @@ Singleton {
                 root.detectedHelper = p === "paru" || p === "yay" ? p : "";
             }
         }
+        onRunningChanged: if (!running && root._waitForHelper) {
+            root._waitForHelper = false;
+            Qt.callLater(root.check);
+        }
     }
 
     Process {
         id: probe
-        command: ["sh", "-c", "checkupdates 2>/dev/null; s=$?; " + (root.aurHelper !== "" ? root.aurHelper + " -Qua 2>/dev/null; " : "") + "[ $s -eq 1 ] && exit 1; exit 0"]
+        command: ["sh", "-c", "checkupdates 2>/dev/null; s=$?; " + (root.aurHelper !== "" ? root.aurHelper + " -Qua 2>/dev/null; " : "") + "[ $s -eq 0 ] || [ $s -eq 2 ] || exit 1"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.list = Arch.parseUpdates(text);

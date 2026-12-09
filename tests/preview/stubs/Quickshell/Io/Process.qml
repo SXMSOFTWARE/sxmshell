@@ -11,16 +11,37 @@ QtObject {
     signal started
 
     property bool _persistent: false
+    // The command line as it was when the process started.
+    property var _cmd: []
 
+    property Timer _delay: Timer {
+        onTriggered: root._run()
+    }
+
+    // `missing: true` behaves like a binary that is not installed: the real
+    // Process only stops running, it never emits exited. `delay` (ms)
+    // keeps it running for a while.
     onRunningChanged: {
-        if (running)
+        if (!running)
+            return;
+        _cmd = command.slice();
+        const o = StubProcesses.lookup(_cmd);
+        if (o && o.delay) {
+            _delay.interval = o.delay;
+            _delay.restart();
+        } else {
             Qt.callLater(_run);
+        }
     }
 
     function _run() {
         if (!running)
             return;
-        const o = StubProcesses.lookup(command);
+        const o = StubProcesses.lookup(_cmd);
+        if (o && o.missing) {
+            running = false;
+            return;
+        }
         const out = o ? o.out : "";
         if (stdout) {
             if (("text" in stdout)) {

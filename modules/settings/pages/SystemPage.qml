@@ -99,7 +99,7 @@ ColumnLayout {
 
     Section {
         title: "Lock"
-        note: "SxMlock hands the password to PAM (assets/pam/sxmlock) and never stores it. For hypridle, set lock_cmd = qs -c sxmshell ipc call lock lock."
+        note: "SxMlock hands the password to PAM (/etc/pam.d/login, like hyprlock) and never stores it. For hypridle, set lock_cmd = qs -c sxmshell ipc call lock lock."
 
         SettingRow {
             label: "Lock with"

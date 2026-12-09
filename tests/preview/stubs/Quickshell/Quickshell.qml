@@ -11,6 +11,7 @@ QtObject {
     }
     function execDetached(cmd) {
         console.log("[stub] execDetached", JSON.stringify(cmd));
+        StubDesktop.detached = StubDesktop.detached.concat([cmd.join(" ")]);
     }
     function reload(hard) {
         console.log("[stub] reload", hard);

@@ -18,6 +18,7 @@ Singleton {
     property bool busy: false
     property string status: ""
     property string wallpaper: Config.theme.wallpaper
+    property bool matugenDone: false
 
     function apply(s, label) {
         if (!s) {
@@ -56,6 +57,7 @@ Singleton {
 
     function runMatugen(path) {
         wallpaper = path;
+        matugenDone = false;
         matugen.command = ["matugen", "image", path, "--json", "hex", "--dry-run"];
         matugen.running = true;
     }
@@ -94,16 +96,27 @@ Singleton {
         id: matugen
         stdout: StdioCollector {
             onStreamFinished: {
-                if (text.trim() !== "")
+                if (text.trim() !== "") {
+                    root.matugenDone = true;
                     root.apply(Import.parseMatugen(text, Theme.dark), "the wallpaper");
+                }
             }
         }
         onExited: code => {
+            if (code !== 0 && !root.matugenDone) {
+                root.matugenDone = true;
+                root.status = code === 127 ? "matugen is not installed (pacman -S matugen)" : "matugen could not read " + root.wallpaper;
+            }
+        }
+        // A binary that cannot start only stops running; no exited signal.
+        onRunningChanged: {
+            if (running)
+                return;
             root.busy = false;
-            if (code === 127 || code === -2)
-                root.status = "matugen is not installed (pacman -S matugen)";
-            else if (code !== 0)
-                root.status = "matugen could not read " + root.wallpaper;
+            Qt.callLater(() => {
+                if (!root.matugenDone)
+                    root.status = "matugen did not run: is it installed? (pacman -S matugen)";
+            });
         }
     }
 

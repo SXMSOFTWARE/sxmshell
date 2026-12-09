@@ -31,14 +31,50 @@ Scope {
             busy = false;
             failed = true;
             status = "PAM could not start; check session.pamConfig";
+            return;
+        }
+        pamTimeout.restart();
+    }
+
+    function settle() {
+        pamTimeout.stop();
+        busy = false;
+        pending = "";
+    }
+
+    Component.onCompleted: ShellState.lockerReady = true
+    Component.onDestruction: ShellState.lockerReady = false
+
+    // Survives a Quickshell reload (config edit, git pull, Reload button):
+    // a locked session comes back locked.
+    PersistentProperties {
+        id: persist
+
+        reloadableId: "sxmlock"
+        property bool locked: false
+
+        onLoaded: if (locked)
+            ShellState.locked = true
+    }
+
+    Connections {
+        target: ShellState
+        function onLockedChanged() {
+            persist.locked = ShellState.locked;
+            if (ShellState.locked) {
+                root.status = "";
+                root.failed = false;
+                root.attempts = 0;
+            }
+            sessionLock.locked = ShellState.locked;
         }
     }
 
     PamContext {
         id: pam
 
-        configDirectory: Config.session.pamConfigDir || (Paths.shellDir + "/assets/pam")
-        config: Config.session.pamConfig || "sxmlock"
+        configDirectory: Config.session.pamConfigDir || "/etc/pam.d"
+        config: Config.session.pamConfig || "login"
 
         onResponseRequiredChanged: {
             if (!responseRequired)
@@ -51,8 +87,7 @@ Scope {
                 root.status = message;
         }
         onCompleted: result => {
-            root.busy = false;
-            root.pending = "";
+            root.settle();
             if (result === PamResult.Success) {
                 root.attempts = 0;
                 root.status = "";
@@ -65,15 +100,40 @@ Scope {
             }
         }
         onError: {
-            root.busy = false;
-            root.pending = "";
+            root.settle();
             root.failed = true;
             root.status = "PAM error; check session.pamConfig";
         }
     }
 
+    // A PAM module that never answers must not leave the field disabled.
+    Timer {
+        id: pamTimeout
+        interval: Math.max(1, Config.session.pamTimeout) * 1000
+        onTriggered: {
+            pam.abort();
+            root.settle();
+            root.failed = true;
+            root.status = "No answer from PAM, try again";
+        }
+    }
+
     WlSessionLock {
-        locked: ShellState.locked
+        id: sessionLock
+
+        // Starts from the persisted state so a reload re-takes the lock.
+        locked: persist.locked
+        // The compositor can refuse the lock (another locker holds it) or
+        // end it; then `locked` drops on its own. Never pretend to be locked:
+        // hand over to the configured lock command instead.
+        onLockedChanged: {
+            if (!locked && ShellState.locked) {
+                console.info("[sxmlock] the compositor refused or ended the lock; running session.lockCommand");
+                ShellState.locked = false;
+                Quickshell.execDetached(Config.session.lockCommand);
+            }
+        }
+        onSecureChanged: ShellState.lockSecure = secure
 
         LockSurface {
             lock: root

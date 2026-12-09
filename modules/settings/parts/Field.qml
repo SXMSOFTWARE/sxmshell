@@ -12,6 +12,11 @@ Rectangle {
     readonly property alias value: input.text
     signal committed(string text)
 
+    // Throw away what was typed and show `text` again (for rejected input).
+    function reset() {
+        input.text = Qt.binding(() => root.text);
+    }
+
     implicitWidth: 240
     implicitHeight: 32
     radius: Theme.shape.medium

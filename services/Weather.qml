@@ -8,6 +8,10 @@ import "../core/Weather.js" as W
 
 // Current weather and a short forecast from open-meteo, through curl.
 // Only the configured place is sent, and only once one is set.
+//
+// Each request remembers the place and units it was made for; an answer
+// for a place that has since changed is dropped, and a refresh asked for
+// while one is running runs once it ends.
 Singleton {
     id: root
 
@@ -18,30 +22,62 @@ Singleton {
     readonly property bool configured: Config.weather.enabled && Config.weather.location.trim() !== ""
     readonly property bool ready: configured && now !== null
     property var _coords: null
+    property var _query: null // { loc, units }
+    property bool _again: false
+    property bool _answered: false
+
+    function _current() {
+        return { loc: Config.weather.location.trim(), units: Config.weather.units };
+    }
+    function _stale() {
+        const c = _current();
+        return !_query || _query.loc !== c.loc || _query.units !== c.units;
+    }
 
     function refresh() {
-        if (!configured || geo.running || fetch.running)
+        if (!configured)
             return;
-        const loc = Config.weather.location.trim();
-        const c = W.parseCoords(loc);
+        if (loading) {
+            _again = true;
+            return;
+        }
+        _query = _current();
         loading = true;
         error = "";
+        const c = W.parseCoords(_query.loc);
         if (c) {
             _coords = c;
-            place = loc;
-            fetch.running = true;
-        } else if (_coords && place === loc) {
-            fetch.running = true;
+            place = _query.loc;
+            _fetch();
+        } else if (_coords && place === _query.loc) {
+            _fetch();
         } else {
+            _answered = false;
+            geo.command = ["curl", "-sf", "--max-time", "10", W.geocodeUrl(_query.loc)];
             geo.running = true;
+        }
+    }
+
+    function _fetch() {
+        _answered = false;
+        fetch.command = ["curl", "-sf", "--max-time", "10", W.forecastUrl(_coords.lat, _coords.lon, _query.units)];
+        fetch.running = true;
+    }
+
+    function _done(err) {
+        if (err !== "")
+            error = err;
+        loading = false;
+        if (_again) {
+            _again = false;
+            Qt.callLater(refresh);
         }
     }
 
     // A new place forgets the old coordinates; either change refetches.
     readonly property string _key: Config.weather.location.trim() + "|" + Config.weather.units
     on_KeyChanged: {
-        const loc = Config.weather.location.trim();
-        if (loc !== place) {
+        if (Config.weather.location.trim() !== place) {
             _coords = null;
             now = null;
         }
@@ -65,44 +101,55 @@ Singleton {
 
     Process {
         id: geo
-        command: ["curl", "-sf", "--max-time", "10", W.geocodeUrl(Config.weather.location.trim())]
         stdout: StdioCollector {
             onStreamFinished: {
-                const g = W.parseGeocode(text);
-                if (!g) {
-                    root.loading = false;
-                    root.error = "place not found";
+                if (text === "")
+                    return;
+                root._answered = true;
+                if (root._stale()) {
+                    root._done("");
+                    root._again = false;
+                    Qt.callLater(root.refresh);
                     return;
                 }
+                const g = W.parseGeocode(text);
+                if (!g)
+                    return root._done("place not found");
                 root._coords = { lat: g.lat, lon: g.lon };
-                root.place = Config.weather.location.trim();
-                fetch.running = true;
+                root.place = root._query.loc;
+                root._fetch();
             }
         }
-        onExited: code => {
-            if (code !== 0) {
-                root.loading = false;
-                root.error = "offline";
-            }
-        }
+        // Missing curl or no network: no output; the process just stops.
+        onRunningChanged: if (!running)
+            Qt.callLater(() => {
+                if (!root._answered && !fetch.running)
+                    root._done("offline");
+            })
     }
 
     Process {
         id: fetch
-        command: ["curl", "-sf", "--max-time", "10", root._coords ? W.forecastUrl(root._coords.lat, root._coords.lon, Config.weather.units) : ""]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (text === "")
+                    return;
+                root._answered = true;
+                if (root._stale()) {
+                    root._done("");
+                    Qt.callLater(root.refresh);
+                    return;
+                }
                 const f = W.parseForecast(text);
                 if (f)
                     root.now = f;
-                else
-                    root.error = "bad response";
+                root._done(f ? "" : "bad response");
             }
         }
-        onExited: code => {
-            root.loading = false;
-            if (code !== 0)
-                root.error = "offline";
-        }
+        onRunningChanged: if (!running)
+            Qt.callLater(() => {
+                if (!root._answered)
+                    root._done("offline");
+            })
     }
 }

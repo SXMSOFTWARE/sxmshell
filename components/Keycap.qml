@@ -31,7 +31,7 @@ Row {
                 anchors.bottom: parent.bottom
                 anchors.margins: 1
                 height: 1
-                color: Theme.alpha("#000000", 0.35)
+                color: Theme.alpha(Theme.colors.shadow, 0.35)
             }
 
             Text {

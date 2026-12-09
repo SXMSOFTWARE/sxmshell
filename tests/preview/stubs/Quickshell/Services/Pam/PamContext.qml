@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 // Preview PAM: asks for a password once; "sxm" succeeds, anything else fails.
 QtObject {
@@ -24,6 +25,8 @@ QtObject {
     function start() {
         active = true;
         _error = false;
+        if (StubDesktop.pamHang)
+            return true;
         Qt.callLater(() => {
             _message = "Password: ";
             pamMessage();

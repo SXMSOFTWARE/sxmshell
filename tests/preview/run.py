@@ -42,7 +42,7 @@ os.environ["QT_SCALE_FACTOR"] = str(args.scale)
 from PySide6.QtCore import QTimer, QUrl, qInstallMessageHandler, QtMsgType, QSize, Qt  # noqa: E402
 from PySide6.QtGui import QGuiApplication, QIcon, QPixmap, QFontDatabase  # noqa: E402
 from PySide6.QtCore import QMetaObject  # noqa: E402
-from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent  # noqa: E402
+from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent, QQmlEngine  # noqa: E402
 from PySide6.QtQuick import QQuickImageProvider, QQuickItem  # noqa: E402
 
 # --- build a qs.* module tree like Quickshell does ---------------------------
@@ -147,12 +147,14 @@ engine.load(shell_url)
 # --state NAME loads tests/preview/states/NAME.qml: an object with `function
 # run()`, optionally `grabAt` / `finishAt` (ms after run()). An Item is placed
 # on top of the fake desktop. States report failed checks with console.warn,
-# which fails the run like any other QML warning.
+# which fails the run like any other QML warning; a state with a `checked`
+# property must set it to true, or the run fails (no vacuous passes).
 state_obj = None
+state_comp = None
 
 
 def apply_state():
-    global state_obj
+    global state_obj, state_comp
     grab_at, finish_at = args.wait, args.wait
     if args.state:
         f = os.path.join(HERE, "states", args.state + ".qml")
@@ -160,16 +162,19 @@ def apply_state():
             print(f"unknown state: {args.state}", file=sys.stderr)
             app.exit(2)
             return
-        comp = QQmlComponent(engine, QUrl.fromLocalFile(f))
+        comp = state_comp = QQmlComponent(engine, QUrl.fromLocalFile(f))
         state_obj = comp.create()
         if state_obj is None:
             problems.append(comp.errorString())
         else:
+            # Keep the JS garbage collector away from the state object.
+            QQmlEngine.setObjectOwnership(state_obj, QQmlEngine.CppOwnership)
             if isinstance(state_obj, QQuickItem):
                 state_obj.setParentItem(desktop.contentItem())
             QMetaObject.invokeMethod(state_obj, "run")
-            g = state_obj.property("grabAt")
-            fa = state_obj.property("finishAt")
+            mo = state_obj.metaObject()
+            g = state_obj.property("grabAt") if mo.indexOfProperty("grabAt") >= 0 else 0
+            fa = state_obj.property("finishAt") if mo.indexOfProperty("finishAt") >= 0 else 0
             if g:
                 grab_at = int(g)
             finish_at = max(grab_at, int(fa or 0))
@@ -186,6 +191,9 @@ def shoot():
 
 
 def finish():
+    # States that declare `checked` must have run their checks by now.
+    if state_obj is not None and state_obj.metaObject().indexOfProperty("checked") >= 0 and not state_obj.property("checked"):
+        problems.append(f"state {args.state}: checks did not run before finishAt")
     if problems:
         print(f"\n{len(problems)} QML warning(s)/error(s)", file=sys.stderr)
         app.exit(1)

@@ -5,8 +5,9 @@ import qs.services
 // The seeded notifications count as unread and make the cat peek once;
 // opening the control center clears the count.
 QtObject {
-    property int grabAt: 600
+    property bool checked: false
     property int finishAt: 900
+    property int grabAt: 600
     property int peeks: 0
 
     property Connections c: Connections {
@@ -20,6 +21,7 @@ QtObject {
         interval: 400
         running: true
         onTriggered: {
+            checked = true;
             if (Notifications.unread !== 3)
                 console.warn("expected unread 3, got", Notifications.unread);
             if (CatMoments.badge !== "+3")

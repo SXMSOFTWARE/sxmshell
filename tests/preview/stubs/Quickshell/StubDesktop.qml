@@ -9,6 +9,20 @@ QtObject {
     property int screenWidth: 1920
     property int screenHeight: 1080
     property list<QtObject> windows
+    // Set by the stub NotificationServer; states call notify({...}).
+    property var notificationServer: null
+    property int _nextId: 100
+    function notify(o) {
+        const n = notificationServer._c.createObject(notificationServer, Object.assign({ id: _nextId++, server: notificationServer }, o));
+        notificationServer.notification(n);
+        return n;
+    }
+    function windowByNamespace(ns) {
+        for (let i = 0; i < windows.length; i++)
+            if (windows[i].namespace === ns)
+                return windows[i];
+        return null;
+    }
     function register(w) {
         const l = [];
         for (let i = 0; i < windows.length; i++)

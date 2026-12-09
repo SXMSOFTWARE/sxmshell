@@ -8,6 +8,8 @@ import qs.services
 QtObject {
     id: root
 
+    property bool checked: false
+    property int finishAt: 1500
     property int grabAt: 1500
     property int historyBefore: -1
     property int step: 0
@@ -34,6 +36,7 @@ QtObject {
                     console.warn("history changed", root.historyBefore, "->", Notifications.history.length);
                 if (!ShellState.controlCenterOpen)
                     console.warn("control center closed by layout switch");
+                root.checked = true;
                 running = false;
             }
         }

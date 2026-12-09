@@ -63,6 +63,32 @@ ColumnLayout {
     }
 
     Section {
+        title: "Focus"
+        note: "A focus session turns on Silent for a set time, then puts it back as it was and tells you it is over. Super+Shift+F or the Focus chip in the control center."
+
+        SettingRow {
+            label: "Length"
+            description: Focus.active ? "Running: " + Focus.label + " left" : ""
+            Row {
+                spacing: Theme.spacing.sm
+                NumberSlider {
+                    from: 5
+                    to: 120
+                    stepSize: 5
+                    value: Config.focus.minutes
+                    format: v => Math.round(v) + " min"
+                    onMoved: Config.focus.minutes = Math.round(value)
+                }
+                TextButton {
+                    primary: !Focus.active
+                    text: Focus.active ? "End" : "Start"
+                    onClicked: Focus.toggle()
+                }
+            }
+        }
+    }
+
+    Section {
         title: "Muted apps"
         note: Config.notifications.mutedApps.length === 0 ? "No muted apps. Apps you mute from a notification appear here." : ""
 

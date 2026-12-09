@@ -46,10 +46,15 @@ Row {
         color: Theme.colors.accent
     }
 
+    // During a focus session the time left stands where the date was.
     StyledText {
         anchors.verticalCenter: parent.verticalCenter
-        text: Time.date
+        text: Focus.active ? "focus " + Focus.label : Time.date
+        font.family: Focus.active ? Theme.font.mono : Theme.font.family
         font.weight: Font.Medium
+        font.features: ({
+                "tnum": 1
+            })
         color: Theme.colors.onSurfaceVariant
     }
 }

@@ -51,6 +51,15 @@ ColumnLayout {
         ToggleChip {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
+            icon: "timer"
+            label: Focus.active ? Focus.label : "Focus"
+            tooltip: Focus.active ? "Focus: ends in " + Focus.label + " (click to end)" : "Focus: Silent for " + Config.focus.minutes + " min"
+            active: Focus.active
+            onToggled: Focus.toggle()
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
             icon: "nightlight"
             label: NightLight.enabled ? Config.nightLight.temperature + "K" : "Night"
             tooltip: NightLight.failed ? "Night light: hyprsunset is not installed" : "Night light"

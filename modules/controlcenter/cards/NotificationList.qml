@@ -64,7 +64,7 @@ ColumnLayout {
         Layout.bottomMargin: Theme.spacing.sm
         visible: Notifications.count === 0
         horizontalAlignment: Text.AlignHCenter
-        text: Notifications.dnd ? "Silent mode is on" : "No notifications"
+        text: Focus.active ? "Focus session, " + Focus.label + " left" : Notifications.dnd ? "Silent mode is on" : "No notifications"
         color: Theme.colors.onSurfaceVariant
     }
 

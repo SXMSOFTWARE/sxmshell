@@ -1003,4 +1003,26 @@ test("arrangement scales monitor boxes into a frame, logical sizes", () => {
     test("osdPlacement: side dock does not lift it", () => assert.deepStrictEqual(plain(L.osdPlacement(Object.assign({}, base, { island: false, dockPosition: "left" }))), { edge: "bottom", margin: 48 }));
 }
 
+// ---- Focus (core/Focus.js) ------------------------------------------------
+const F = tryLoad("core/Focus.js");
+test("Focus.js loads", () => assert.ok(!F.__error, F.__error));
+test("Focus.remaining: whole seconds left, rounded up", () => {
+    assert.strictEqual(F.remaining(10000, 8500), 2);
+    assert.strictEqual(F.remaining(10000, 10000), 0);
+    assert.strictEqual(F.remaining(10000, 12000), 0);
+});
+test("Focus.format: m:ss, then h:mm:ss", () => {
+    assert.strictEqual(F.format(0), "0:00");
+    assert.strictEqual(F.format(65), "1:05");
+    assert.strictEqual(F.format(25 * 60), "25:00");
+    assert.strictEqual(F.format(3600 + 2 * 60 + 3), "1:02:03");
+});
+test("Focus.clampMinutes: 5 to 240, whole minutes", () => {
+    assert.strictEqual(F.clampMinutes(25), 25);
+    assert.strictEqual(F.clampMinutes(1), 5);
+    assert.strictEqual(F.clampMinutes(500), 240);
+    assert.strictEqual(F.clampMinutes(12.6), 13);
+    assert.strictEqual(F.clampMinutes("x"), 25);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

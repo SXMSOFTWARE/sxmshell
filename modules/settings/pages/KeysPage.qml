@@ -32,7 +32,8 @@ ColumnLayout {
                 { keys: ["Super", "Tab"], label: "Workspace overview" },
                 { keys: ["Print"], label: "Screenshot of the screen" },
                 { keys: ["Shift", "Print"], label: "Screenshot of a region" },
-                { keys: ["Super", "Shift", "N"], label: "Silent mode" }
+                { keys: ["Super", "Shift", "N"], label: "Silent mode" },
+                { keys: ["Super", "Shift", "F"], label: "Focus session" }
             ]
             SettingRow {
                 id: bind

@@ -157,6 +157,20 @@ Scope {
     }
 
     IpcHandler {
+        target: "focus"
+
+        function toggle(): void {
+            Focus.toggle();
+        }
+        function start(minutes: int): void {
+            Focus.start(minutes);
+        }
+        function stop(): void {
+            Focus.stop();
+        }
+    }
+
+    IpcHandler {
         target: "notifications"
 
         function toggleDnd(): void {
@@ -183,6 +197,13 @@ Scope {
         name: "dnd"
         description: "Toggle Do Not Disturb"
         onPressed: Config.notifications.dnd = !Config.notifications.dnd
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "focus"
+        description: "Start or end a focus session"
+        onPressed: Focus.toggle()
     }
 
     GlobalShortcut {

@@ -25,6 +25,7 @@ ColumnLayout {
                 { keys: ["Super", "A"], label: "Control center" },
                 { keys: ["Super", ","], label: "Settings" },
                 { keys: ["Super", "L"], label: "Lock" },
+                { keys: ["Super", "Esc"], label: "Power menu" },
                 { keys: ["Super", "V"], label: "Clipboard history" },
                 { keys: ["Super", "Shift", "S"], label: "Screenshot" },
                 { keys: ["Super", "W"], label: "Wallpaper" },

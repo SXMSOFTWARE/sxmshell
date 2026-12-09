@@ -103,6 +103,17 @@ Scope {
     }
 
     IpcHandler {
+        target: "updates"
+
+        function toggle(): void {
+            ShellState.toggleUpdates();
+        }
+        function check(): void {
+            Updates.check();
+        }
+    }
+
+    IpcHandler {
         target: "power"
 
         function toggle(): void {

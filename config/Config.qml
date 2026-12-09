@@ -190,6 +190,9 @@ Singleton {
                     property int intervalMinutes: 60
                     // auto | yay | paru | none
                     property string aurHelper: "auto"
+                    // Arch news (archlinux.org/feeds/news) posted since the
+                    // last full upgrade, shown above the update list.
+                    property bool news: true
                 }
             }
 

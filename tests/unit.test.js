@@ -740,4 +740,67 @@ test("visible shows the newest one of a collapsed group, all when expanded", () 
     assert.deepStrictEqual(plain(NG.visible(g, true).map(n => n.id)), [3, 2, 1]);
 });
 
+// --- updates window / Arch news ----------------------------------------------
+const Arch = A;
+test("parseUpdates marks what comes after #aur as AUR", () => {
+    const l = Arch.parseUpdates("linux 6.12.3.arch1-1 -> 6.12.4.arch1-1\n#aur\nyay 12.4.1-1 -> 12.4.2-1\n");
+    assert.deepStrictEqual(plain(l.map(u => [u.name, u.aur])), [["linux", false], ["yay", true]]);
+});
+
+test("versionDiff splits off the unchanged part at a separator", () => {
+    assert.deepStrictEqual(plain(Arch.versionDiff("6.12.3.arch1-1", "6.12.4.arch1-1")), { same: "6.12.", from: "3.arch1-1", to: "4.arch1-1" });
+    assert.deepStrictEqual(plain(Arch.versionDiff("1:24.2.7-1", "1:24.3.1-1")), { same: "1:24.", from: "2.7-1", to: "3.1-1" });
+    assert.deepStrictEqual(plain(Arch.versionDiff("256.8-1", "257-1")), { same: "", from: "256.8-1", to: "257-1" });
+    assert.deepStrictEqual(plain(Arch.versionDiff("133.0-1", "133.0-2")), { same: "133.0-", from: "1", to: "2" });
+});
+
+test("needsReboot flags kernels, microcode, systemd, glibc and nvidia", () => {
+    for (const n of ["linux", "linux-lts", "linux-zen", "systemd", "glibc", "nvidia-dkms", "intel-ucode", "amd-ucode"])
+        assert.strictEqual(Arch.needsReboot(n), true, n);
+    for (const n of ["linux-headers", "linux-firmware-whence", "firefox", "systemd-ui", "mesa"])
+        assert.strictEqual(Arch.needsReboot(n), false, n);
+});
+
+test("parseNews reads the archlinux.org RSS feed", () => {
+    const rss = '<?xml version="1.0"?><rss><channel><title>Arch Linux: Recent news updates</title>' +
+        '<item><title>Manual intervention for pacman 7.0 &amp; local repos</title><link>https://archlinux.org/news/manual-intervention-for-pacman-700/</link><description>&lt;p&gt;x&lt;/p&gt;</description><pubDate>Sat, 14 Sep 2024 12:00:00 +0000</pubDate></item>' +
+        '<item><title>Valkey to replace Redis</title><link>https://archlinux.org/news/valkey-to-replace-redis/</link><pubDate>Tue, 15 Apr 2025 08:30:00 +0000</pubDate></item>' +
+        '</channel></rss>';
+    const n = Arch.parseNews(rss);
+    assert.strictEqual(n.length, 2);
+    assert.strictEqual(n[0].title, "Manual intervention for pacman 7.0 & local repos");
+    assert.strictEqual(n[0].link, "https://archlinux.org/news/manual-intervention-for-pacman-700/");
+    assert.strictEqual(n[0].date, Date.UTC(2024, 8, 14, 12, 0, 0));
+    assert.strictEqual(n[0].intervention, true);
+    assert.strictEqual(n[1].intervention, false);
+    assert.deepStrictEqual(plain(Arch.parseNews("not xml")), []);
+});
+
+test("lastUpgrade reads the last full upgrade from pacman.log", () => {
+    const log = "[2026-11-20T09:12:44+0300] [PACMAN] starting full system upgrade\n[2026-12-01T21:05:10+0300] [PACMAN] starting full system upgrade\n";
+    assert.strictEqual(Arch.lastUpgrade(log), Date.UTC(2026, 11, 1, 18, 5, 10));
+    assert.strictEqual(Arch.lastUpgrade(""), 0);
+});
+
+test("unreadNews keeps news since the last upgrade, newest first", () => {
+    const news = [{ title: "old", date: 100 }, { title: "new", date: 300 }, { title: "newer", date: 400 }];
+    assert.deepStrictEqual(plain(Arch.unreadNews(news, 200).map(x => x.title)), ["newer", "new"]);
+    assert.deepStrictEqual(plain(Arch.unreadNews(news, 0).map(x => x.title)), []);
+});
+
+test("rfc822 parses RSS dates without Date.parse (Qt's engine cannot)", () => {
+    const real = Date.parse;
+    Date.parse = () => NaN;
+    try {
+        assert.strictEqual(Arch.rfc822("Fri, 05 Dec 2026 10:00:00 +0000"), Date.UTC(2026, 11, 5, 10, 0, 0));
+        assert.strictEqual(Arch.rfc822("Sat, 4 Jan 2025 01:30:00 +0300"), Date.UTC(2025, 0, 3, 22, 30, 0));
+        assert.strictEqual(Arch.rfc822("Sat, 4 Jan 2025 01:30:00 GMT"), Date.UTC(2025, 0, 4, 1, 30, 0));
+        assert.ok(isNaN(Arch.rfc822("yesterday")));
+        assert.strictEqual(Arch.lastUpgrade("[2026-12-01T21:05:10+0300] [PACMAN] starting full system upgrade\n"), Date.UTC(2026, 11, 1, 18, 5, 10));
+        assert.strictEqual(Arch.parseNews("<item><title>t</title><pubDate>Fri, 05 Dec 2026 10:00:00 +0000</pubDate></item>").length, 1);
+    } finally {
+        Date.parse = real;
+    }
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

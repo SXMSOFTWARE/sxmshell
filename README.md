@@ -45,6 +45,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
 | **SxMnotifications** | freedesktop notification server: popups with actions and inline reply (chat apps that offer it), history grouped by app, Silent mode, per-app mute, position. |
 | **Updates** | Click the update count: every pending package with the part of the version that changes, AUR packages and reboot-only ones marked, and the Arch news posted since your last `pacman -Syu`. A manual-intervention post makes Upgrade ask twice. `checkupdates` plus `paru -Qua` / `yay -Qua`, checked hourly. Upgrading opens your terminal; the shell never sees your sudo password. |
+| **Maintenance** | Settings → System: orphaned packages, the size of the package cache and what `paccache` would free, failed system and user units, `.pacnew` files. Each fix (`pacman -Rns`, `paccache -r`, `pacdiff`) opens in your terminal, where sudo asks. Checked only when you look. |
 | **Layouts** | `catisland` (island with cat ears and the cat dock), `islands`, `minimal` (one strip, no dock), `classic` (full strip and a dock), `frame` (a thin rounded frame around the screen) and `dockcentric` (no top bar; status and clock live in the dock). JSON files, switchable live. |
 | **Theme** | Graphite surfaces with one accent. Seeds from a preset, a hex value, the wallpaper (matugen), pywal / wallust or a base16 scheme. Light / dark, radius, transparency, surface tint, motion speed. Contrast is unit tested. |
 | **SxM cat** | The mascot in the dock: blinks, peeks in with the unread count, sleeps in Silent mode, looks tired on low battery. Every moment can be switched off; it never animates over a fullscreen app. |
@@ -173,7 +174,8 @@ yerde saklanmaz), `Super + V` pano geçmişini (cliphist; metin ve resim) göste
 alır (bölge, pencere veya ekran; kopyala, kaydet, düzenle), `Super + W` duvar kağıdı
 seçicisini, `Super + Esc` güç menüsünü açar. Güncelleme sayısına tıklayınca paketler ve
 son güncellemeden beri yayımlanan Arch haberleri görünür; elle müdahale isteyen bir haber
-varsa yükseltme iki kez onay ister (swww; istenirse renkler duvar kağıdından alınır). Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
+varsa yükseltme iki kez onay ister. Ayarlar → Sistem'de yetim paketler, paket önbelleği,
+başarısız servisler ve .pacnew dosyaları için bakım bölümü vardır (swww; istenirse renkler duvar kağıdından alınır). Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
 ön ayardan, duvar kağıdından (matugen), pywal'dan veya bir base16 şemasından alınabilir.
 
 Varsayılan yerleşim **Kedi Adası**dır: üst ortada kedi kulaklı, duruma göre şekil

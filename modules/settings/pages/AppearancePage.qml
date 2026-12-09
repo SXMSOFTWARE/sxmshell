@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core
 import qs.components
 import qs.services
 import qs.themes
@@ -91,6 +92,50 @@ ColumnLayout {
                 value: Config.theme.surfaceTint
                 format: v => Math.round(v * 100) + "%"
                 onMoved: Config.theme.surfaceTint = value
+            }
+        }
+    }
+
+    Section {
+        title: "Wallpaper"
+        note: "Super+W opens the picker. It sets the wallpaper with swww, or with hyprpaper when that is what runs."
+
+        SettingRow {
+            label: "Folder"
+            Row {
+                spacing: Theme.spacing.sm
+                Field {
+                    implicitWidth: 220
+                    mono: true
+                    text: Config.wallpaper.folder
+                    onCommitted: t => {
+                        if (t.trim() !== "")
+                            Config.wallpaper.folder = t.trim();
+                    }
+                }
+                TextButton {
+                    text: "Open picker"
+                    onClicked: {
+                        ShellState.settingsOpen = false;
+                        ShellState.toggleWallpaper();
+                    }
+                }
+            }
+        }
+        SettingRow {
+            label: "Transition"
+            Choice {
+                options: [{ id: "grow", label: "Grow" }, { id: "fade", label: "Fade" }, { id: "wipe", label: "Wipe" }, { id: "none", label: "None" }]
+                value: Config.wallpaper.transition
+                onPicked: id => Config.wallpaper.transition = id
+            }
+        }
+        SettingRow {
+            label: "Colors follow the wallpaper"
+            description: "Each new wallpaper sets the accent colors with matugen"
+            Switch {
+                checked: Config.wallpaper.syncColors
+                onClicked: Config.wallpaper.syncColors = !Config.wallpaper.syncColors
             }
         }
     }

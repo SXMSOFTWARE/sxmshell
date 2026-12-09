@@ -21,6 +21,7 @@ OverlayWindow {
         { id: "dock", label: "Dock and launcher", icon: "space_dashboard" },
         { id: "mascot", label: "Mascot", icon: "pets" },
         { id: "notifications", label: "Notifications", icon: "notifications" },
+        { id: "clock", label: "Clock and weather", icon: "calendar_month" },
         { id: "system", label: "System", icon: "memory" },
         { id: "keys", label: "Shortcuts", icon: "keyboard" },
         { id: "about", label: "About", icon: "info" }

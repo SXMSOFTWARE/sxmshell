@@ -7,9 +7,9 @@ QtObject {
     id: root
 
     property bool checked: false
-    property int grabAt: 3200
-    property int finishAt: 3300
-    readonly property var order: ["dock", "mascot", "notifications", "system", "keys", "about", "appearance", "layout"]
+    property int grabAt: 3500
+    property int finishAt: 3600
+    readonly property var order: ["dock", "mascot", "notifications", "clock", "system", "keys", "about", "appearance", "layout"]
     property int step: 0
 
     property Timer t: Timer {

@@ -53,6 +53,17 @@ WlrLayershell {
 
     onIslandStateChanged: if (islandState !== "media") expanded = false
 
+    // The calendar opens under the island: fold it back to the clock first.
+    Connections {
+        target: ShellState
+        function onCalendarOpenChanged() {
+            if (ShellState.calendarOpen) {
+                root.recent = null;
+                root.expanded = false;
+            }
+        }
+    }
+
     screen: modelData
     namespace: "sxmshell-island"
     layer: WlrLayer.Top
@@ -149,7 +160,7 @@ WlrLayershell {
                         root.recent = null;
                         ShellState.toggleControlCenter("main");
                     } else if (root.islandState === "idle") {
-                        ShellState.toggleControlCenter("main");
+                        ShellState.toggleCalendar();
                     }
                 }
             }

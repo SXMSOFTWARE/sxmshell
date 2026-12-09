@@ -9,7 +9,8 @@ BarButton {
     tooltip: Time.format("dddd, d MMMM yyyy")
     spacing: Theme.spacing.sm
 
-    onClicked: ShellState.toggleControlCenter("main")
+    onClicked: ShellState.toggleCalendar()
+    highlighted: ShellState.calendarOpen
 
     Text {
         anchors.verticalCenter: parent.verticalCenter

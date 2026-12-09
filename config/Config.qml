@@ -28,6 +28,8 @@ Singleton {
     readonly property alias controlCenter: adapter.controlCenter
     readonly property alias notifications: adapter.notifications
     readonly property alias system: adapter.system
+    readonly property alias calendar: adapter.calendar
+    readonly property alias weather: adapter.weather
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
     readonly property alias widgets: adapter.widgets
@@ -187,6 +189,21 @@ Singleton {
                     // auto | yay | paru | none
                     property string aurHelper: "auto"
                 }
+            }
+
+            // Calendar popout (click the clock) and its weather line.
+            property JsonObject calendar: JsonObject {
+                property int firstDay: 1 // 0 Sunday, 1 Monday
+                property bool weekNumbers: true
+            }
+
+            // open-meteo, no key. Nothing is fetched until a location is set:
+            // a city name or "lat, lon".
+            property JsonObject weather: JsonObject {
+                property bool enabled: true
+                property string location: ""
+                property string units: "metric" // or "imperial"
+                property int intervalMinutes: 30
             }
 
             property JsonObject nightLight: JsonObject {

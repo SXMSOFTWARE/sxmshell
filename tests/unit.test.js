@@ -452,4 +452,109 @@ test("wallpaper path from swww and hyprpaper", () => {
     assert.strictEqual(I.parseHyprpaperActive("no wallpapers active"), "");
 });
 
+// --- calendar ----------------------------------------------------------------
+const CAL = tryLoad("core/Calendar.js");
+// Objects from the vm context have another realm's prototypes.
+const plain = x => JSON.parse(JSON.stringify(x));
+
+test("monthGrid: six full weeks, Monday first, December 2026", () => {
+    const g = CAL.monthGrid(2026, 11, 1, "2026-12-09");
+    assert.strictEqual(g.length, 42);
+    // 1 Dec 2026 is a Tuesday: the grid opens on Monday 30 Nov.
+    assert.deepStrictEqual([g[0].day, g[0].inMonth, g[0].iso], [30, false, "2026-11-30"]);
+    assert.deepStrictEqual([g[1].day, g[1].inMonth], [1, true]);
+    const today = g.filter(c => c.today);
+    assert.strictEqual(today.length, 1);
+    assert.strictEqual(today[0].iso, "2026-12-09");
+    assert.strictEqual(g.filter(c => c.inMonth).length, 31);
+    assert.strictEqual(g[41].iso, "2027-01-10");
+});
+
+test("monthGrid: Sunday first, and a month that starts on the first weekday", () => {
+    // 1 Feb 2026 is a Sunday.
+    const g = CAL.monthGrid(2026, 1, 0, "");
+    assert.deepStrictEqual([g[0].day, g[0].inMonth], [1, true]);
+    assert.strictEqual(g.filter(c => c.inMonth).length, 28);
+    assert.strictEqual(g.filter(c => c.today).length, 0);
+    // weekend flag follows the real weekday, not the column
+    assert.strictEqual(g[0].weekend, true);
+    assert.strictEqual(g[1].weekend, false);
+});
+
+test("monthGrid: leap February", () => {
+    assert.strictEqual(CAL.monthGrid(2028, 1, 1, "").filter(c => c.inMonth).length, 29);
+});
+
+test("isoWeek", () => {
+    assert.strictEqual(CAL.isoWeek(2026, 11, 9), 50);
+    assert.strictEqual(CAL.isoWeek(2027, 0, 1), 53); // Friday 1 Jan 2027 belongs to 2026-W53
+    assert.strictEqual(CAL.isoWeek(2026, 0, 1), 1);
+});
+
+test("weekdayNames rotate with the first day", () => {
+    assert.deepStrictEqual(plain(CAL.weekdayNames(1)), ["mo", "tu", "we", "th", "fr", "sa", "su"]);
+    assert.deepStrictEqual(plain(CAL.weekdayNames(0).slice(0, 2)), ["su", "mo"]);
+});
+
+// --- weather -----------------------------------------------------------------
+const W = tryLoad("core/Weather.js");
+
+test("WMO codes map to a word and an icon", () => {
+    assert.deepStrictEqual([W.describe(0).label, W.describe(0).icon], ["clear", "clear_day"]);
+    assert.strictEqual(W.describe(0, false).icon, "clear_night");
+    assert.strictEqual(W.describe(61).label, "rain");
+    assert.strictEqual(W.describe(75).label, "snow");
+    assert.strictEqual(W.describe(95).label, "thunder");
+    assert.strictEqual(W.describe(3).label, "overcast");
+    assert.strictEqual(W.describe(45).label, "fog");
+    assert.strictEqual(W.describe(999).label, "unknown");
+});
+
+test("parseForecast reads open-meteo current + daily", () => {
+    const j = JSON.stringify({
+        current: { time: "2026-12-09T17:45", temperature_2m: 3.46, apparent_temperature: -0.2, weather_code: 61, is_day: 0, wind_speed_10m: 14.2 },
+        current_units: { temperature_2m: "°C", wind_speed_10m: "km/h" },
+        daily: {
+            time: ["2026-12-09", "2026-12-10", "2026-12-11"],
+            weather_code: [61, 3, 0],
+            temperature_2m_max: [5.1, 6.9, 4.4],
+            temperature_2m_min: [-1.2, 1.5, -3.6],
+            precipitation_probability_max: [80, 20, 0]
+        }
+    });
+    const f = W.parseForecast(j);
+    assert.strictEqual(f.temp, 3);
+    assert.strictEqual(f.feels, 0);
+    assert.strictEqual(f.label, "rain");
+    assert.strictEqual(f.icon, "rainy");
+    assert.strictEqual(f.unit, "°C");
+    assert.strictEqual(f.wind, 14);
+    assert.strictEqual(f.days.length, 3);
+    assert.deepStrictEqual([f.days[0].high, f.days[0].low, f.days[0].rain], [5, -1, 80]);
+    assert.strictEqual(f.days[2].label, "clear");
+    assert.strictEqual(f.days[1].date, "2026-12-10");
+    assert.strictEqual(W.parseForecast("{}"), null);
+    assert.strictEqual(W.parseForecast("not json"), null);
+});
+
+test("parseLocation: coordinates or a geocoding result", () => {
+    assert.deepStrictEqual(plain(W.parseCoords("41.01, 28.97")), { lat: 41.01, lon: 28.97 });
+    assert.deepStrictEqual(plain(W.parseCoords("-33.9,18.4")), { lat: -33.9, lon: 18.4 });
+    assert.strictEqual(W.parseCoords("Istanbul"), null);
+    assert.strictEqual(W.parseCoords("95, 10"), null);
+    const g = JSON.stringify({ results: [{ name: "Istanbul", latitude: 41.01384, longitude: 28.94966, country: "Türkiye" }] });
+    assert.deepStrictEqual(plain(W.parseGeocode(g)), { lat: 41.01384, lon: 28.94966, name: "Istanbul" });
+    assert.strictEqual(W.parseGeocode('{"generationtime_ms":0.3}'), null);
+});
+
+test("forecastUrl asks for what the calendar shows, in the chosen units", () => {
+    const u = W.forecastUrl(41.01, 28.97, "imperial");
+    assert.ok(u.startsWith("https://api.open-meteo.com/v1/forecast?"));
+    assert.ok(u.includes("latitude=41.01") && u.includes("longitude=28.97"));
+    assert.ok(u.includes("temperature_unit=fahrenheit") && u.includes("wind_speed_unit=mph"));
+    assert.ok(u.includes("current=") && u.includes("daily=") && u.includes("timezone=auto"));
+    assert.ok(!W.forecastUrl(1, 2, "metric").includes("fahrenheit"));
+    assert.strictEqual(W.geocodeUrl("São Paulo"), "https://geocoding-api.open-meteo.com/v1/search?count=1&name=S%C3%A3o%20Paulo");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

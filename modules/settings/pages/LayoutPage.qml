@@ -235,16 +235,6 @@ ColumnLayout {
                 onClicked: Config.bar.trayMonochrome = !Config.bar.trayMonochrome
             }
         }
-        SettingRow {
-            label: "Clock format"
-            description: "Qt format, e.g. HH:mm or h:mm AP"
-            Field {
-                implicitWidth: 120
-                mono: true
-                text: Config.bar.timeFormat
-                onCommitted: t => Config.bar.timeFormat = t.trim() || "HH:mm"
-            }
-        }
     }
 
     Section {

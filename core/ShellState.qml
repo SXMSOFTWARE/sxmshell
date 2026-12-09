@@ -13,6 +13,7 @@ Singleton {
     // main | network | bluetooth | audio | power
     property string controlCenterPage: "main"
     property bool settingsOpen: false
+    property bool calendarOpen: false
     // SxMlock is up. Only PAM success (modules/lock) sets it back to false.
     property bool locked: false
     // appearance | layout | bar | dock | mascot | notifications | system | about
@@ -49,8 +50,15 @@ Singleton {
         controlCenterOpen = true;
     }
 
+    function toggleCalendar() {
+        const next = !calendarOpen;
+        closeAll();
+        calendarOpen = next;
+    }
+
     function closeAll() {
         launcherOpen = false;
         controlCenterOpen = false;
+        calendarOpen = false;
     }
 }

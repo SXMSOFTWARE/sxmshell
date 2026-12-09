@@ -4,6 +4,7 @@ import QtQuick
 // joined command line (substring match, first hit wins).
 QtObject {
     property var outputs: [
+        { match: "fd -i --max-results", out: "/home/sxm/Documents/notes.md\n/home/sxm/Documents/notes-arch-install.md\n/home/sxm/projects/sxmshell/docs/notes/\n" },
         { match: "echo '#orphans'", out: "#orphans\ngtk2\npython-setuptools-scm\nlib32-libva\n#cache\n4.2G\t/var/cache/pacman/pkg\n#cacheclean\n==> finished dry run: 37 candidates (disk space saved: 1.32 GiB)\n#failed\nbluetooth-autoconnect.service loaded failed failed Bluetooth autoconnect\n#userfailed\n#pacnew\n/etc/pacman.d/mirrorlist.pacnew\n" },
         { match: "hyprctl -j clients", out: '[{"mapped":true,"hidden":false,"at":[40,60],"size":[1000,720],"workspace":{"id":2},"title":"kitty"},{"mapped":true,"hidden":false,"at":[1080,60],"size":[800,960],"workspace":{"id":2},"title":"Firefox"},{"mapped":true,"hidden":false,"at":[0,0],"size":[10,10],"workspace":{"id":4},"title":"elsewhere"}]\u001e[{"name":"eDP-1","focused":true,"activeWorkspace":{"id":2},"specialWorkspace":{"id":0}}]' },
         { match: "wallpaper.sh", out: "" },

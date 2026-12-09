@@ -34,7 +34,7 @@ system data, not captured on a live Hyprland session.</sub>
 |---|---|
 | **SxMbar** | Workspaces, active window, clock, cpu / mem / temperature, GPU, tray (grey icons by default), network, Bluetooth, volume, battery, notifications. Figures are set in a mono face; sections can be reordered per layout. |
 | **SxMcenter** | Opens on a fetch block: the cat beside `user@host`, distro, kernel, package count, pending updates (click to upgrade) and uptime. Then Wi-Fi and Bluetooth, four quick chips (Silent, Night, Dark / Light, power profile), volume and brightness, media, a resource readout and the notification history. |
-| **SxMlauncher** | Fuzzy search over installed apps, categories, favorites, recents, list or grid, `>command` to run a shell command. Keycaps in the footer show the keys. |
+| **SxMlauncher** | Fuzzy search over installed apps, categories, favorites, recents, list or grid, `>command` to run a shell command, `=` calculator, `:` emoji, `/` files (fd or find), `?` web search. Keycaps in the footer show the keys. |
 | **SxMsettings** | `Super + ,`. Account (profile photo, name), appearance, layout, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
 | **Profile** | Your photo in the control center and on the lock screen, the cat when there is none. A picture chosen in Settings is copied to `~/.face`, so SDDM shows it too. |
 | **Clipboard history** | `Super + V`. Text and pictures from `cliphist`, filtered as you type; links, paths and color codes are marked, pictures show a thumbnail. Enter copies, Delete forgets. |
@@ -168,7 +168,7 @@ SxMshell, Hyprland için Quickshell (QML) ile yazılmış modüler bir masaüst�
 Panel, dock, kontrol merkezi, uygulama başlatıcı ve bildirim sistemi aynı tema motorunu
 ve aynı ayar dosyasını (`~/.config/sxmshell/config.json`) kullanır. Kurulum için
 `./scripts/install.sh` çalıştırın, Hyprland ayarına yukarıdaki `source` satırını ekleyin
-ve oturumu yeniden açın. `Super + Space` başlatıcıyı, `Super + A` kontrol merkezini,
+ve oturumu yeniden açın. `Super + Space` başlatıcıyı (`=` hesap, `:` emoji, `/` dosya, `?` web araması), `Super + A` kontrol merkezini,
 `Super + ,` ayarları açar, `Super + L` ekranı kilitler (şifre doğrudan PAM'e gider, hiçbir
 yerde saklanmaz), `Super + V` pano geçmişini (cliphist; metin ve resim) gösterir, `Super + Shift + S` ekran görüntüsü
 alır (bölge, pencere veya ekran; kopyala, kaydet, düzenle), `Super + W` duvar kağıdı

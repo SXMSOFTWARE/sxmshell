@@ -54,6 +54,10 @@ ColumnLayout {
                 { keys: ["Tab"], label: "Next category" },
                 { keys: ["Ctrl", "F"], label: "Favorite" },
                 { keys: [">"], label: "Run a shell command" },
+                { keys: ["="], label: "Calculator (Enter copies)" },
+                { keys: [":"], label: "Emoji (Enter copies)" },
+                { keys: ["/"], label: "Files in your home" },
+                { keys: ["?"], label: "Web search" },
                 { keys: ["Esc"], label: "Close" }
             ]
             SettingRow {

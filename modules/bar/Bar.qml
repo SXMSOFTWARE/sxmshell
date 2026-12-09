@@ -19,7 +19,8 @@ WlrLayershell {
 
     required property ShellScreen modelData
     readonly property bool bottom: Config.bar.position === "bottom"
-    readonly property bool floating: Config.bar.floating
+    // "strip" layouts draw one continuous bar; the others follow bar.floating.
+    readonly property bool floating: LayoutManager.barStyle !== "strip" && Config.bar.floating
     readonly property int gap: floating ? Config.bar.margin : 0
     readonly property int innerHeight: Config.bar.height
 

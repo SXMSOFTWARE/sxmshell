@@ -2,6 +2,7 @@
     "id": "islands",
     "name": "Islands",
     "description": "Floating islands along the top edge with the clock in the middle, plus the dock.",
+    "summary": "Floating groups and a dock",
     "shells": {
         "topbar": { "enabled": true, "style": "islands" },
         "island": { "enabled": false, "ears": false },

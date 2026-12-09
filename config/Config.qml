@@ -94,6 +94,11 @@ Singleton {
                 property string fontFamily: "Inter"
                 property string monoFamily: "JetBrains Mono"
                 property string iconFamily: "Material Symbols Rounded"
+                // Wallpaper used for "colours from wallpaper" ("" = ask
+                // swww / hyprpaper which one is showing).
+                property string wallpaper: ""
+                // Where the current custom colours came from (shown in Settings).
+                property string source: ""
                 property real fontScale: 1.0
             }
 

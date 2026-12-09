@@ -15,7 +15,7 @@ import "../layouts/Layouts.js" as Layouts
 Singleton {
     id: root
 
-    readonly property var builtIn: ["catisland", "islands"]
+    readonly property var builtIn: ["catisland", "islands", "minimal", "classic"]
     property var defs: ({})
     readonly property bool ready: builtIn.every(id => defs[id] !== undefined)
     readonly property string id: current.id ?? "catisland"

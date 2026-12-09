@@ -1,0 +1,17 @@
+{
+    "id": "minimal",
+    "name": "Minimal",
+    "description": "One thin strip along the top edge: workspaces, clock, status. No dock; the cat opens the launcher.",
+    "summary": "One strip, no dock",
+    "shells": {
+        "topbar": { "enabled": true, "style": "strip" },
+        "island": { "enabled": false, "ears": false },
+        "dock": { "enabled": false, "mascot": false }
+    },
+    "bar": {
+        "left": ["launcher", "workspaces"],
+        "center": ["clock"],
+        "right": ["system", "network", "audio", "battery", "controlcenter"]
+    },
+    "notifications": { "popups": true }
+}

@@ -1,0 +1,108 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.config
+import qs.components
+import qs.components.mascot
+import qs.core
+import qs.services
+import qs.themes
+import qs.modules.settings.parts
+
+ColumnLayout {
+    id: root
+
+    property string revision: ""
+
+    spacing: Theme.spacing.xl
+
+    Process {
+        running: true
+        command: ["git", "-C", Paths.shellDir, "describe", "--always", "--dirty"]
+        stdout: StdioCollector {
+            onStreamFinished: root.revision = text.trim()
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.lg
+
+        Mascot {
+            size: 72
+            mood: CatMoments.mood
+        }
+        ColumnLayout {
+            spacing: 2
+            StyledText {
+                text: "SxMshell"
+                font.pixelSize: Theme.font.headline
+                font.weight: Font.Medium
+            }
+            StyledText {
+                text: "A Quickshell desktop for Arch and Hyprland"
+                color: Theme.colors.onSurfaceVariant
+            }
+            Text {
+                text: (root.revision || "unknown revision") + "  ·  " + (SystemInfo.distro || "Linux") + "  ·  " + SystemInfo.kernel
+                color: Theme.colors.outline
+                font.family: Theme.font.mono
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    Section {
+        title: "Files"
+
+        SettingRow {
+            label: "Configuration"
+            description: Config.path
+            Row {
+                spacing: Theme.spacing.sm
+                TextButton {
+                    text: "Copy path"
+                    onClicked: Quickshell.clipboardText = Config.path
+                }
+                TextButton {
+                    text: "Open"
+                    onClicked: Quickshell.execDetached(["xdg-open", Config.path])
+                }
+            }
+        }
+        SettingRow {
+            label: "Shell"
+            description: Paths.shellDir
+            TextButton {
+                text: "Open folder"
+                onClicked: Quickshell.execDetached(["xdg-open", Paths.shellDir])
+            }
+        }
+        SettingRow {
+            label: "Reload the shell"
+            description: "Quickshell reloads QML on save; this forces it"
+            TextButton {
+                text: "Reload"
+                onClicked: Quickshell.reload(false)
+            }
+        }
+    }
+
+    Section {
+        title: "Reset"
+        note: "Settings apply the moment you change them and are saved to config.json."
+
+        SettingRow {
+            label: "Colors"
+            description: "Back to Crimson, graphite surfaces"
+            TextButton {
+                text: "Reset colors"
+                onClicked: {
+                    ThemeImport.reset("crimson");
+                    Config.theme.surfaceTint = 0.08;
+                }
+            }
+        }
+    }
+}

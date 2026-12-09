@@ -3,6 +3,7 @@ import QtQuick
 // like JsonAdapter does, and never writes.
 QtObject {
     id: root
+    property bool printErrors: true
     property string path: ""
     property bool watchChanges: false
     property bool blockLoading: false

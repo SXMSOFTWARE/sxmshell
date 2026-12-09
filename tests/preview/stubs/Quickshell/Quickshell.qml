@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 QtObject {
     property string shellDir: StubDesktop.shellDir
+    property string clipboardText: ""
     property list<QtObject> screens: [
         ShellScreen { name: "DP-1"; width: 1920; height: 1080 }
     ]
@@ -10,6 +11,9 @@ QtObject {
     }
     function execDetached(cmd) {
         console.log("[stub] execDetached", JSON.stringify(cmd));
+    }
+    function reload(hard) {
+        console.log("[stub] reload", hard);
     }
     function iconPath(icon, fallback) {
         if (!icon)

@@ -304,7 +304,7 @@ test("layout resolve falls back to catisland", () => {
 
 test("built-in layouts are valid", () => {
     needL();
-    for (const id of ["catisland", "islands"]) {
+    for (const id of ["catisland", "islands", "minimal", "classic"]) {
         const def = readLayout(id);
         assert.strictEqual(def.id, id);
         const r = L.validate(def, KNOWN);
@@ -321,6 +321,22 @@ test("built-in layouts are valid", () => {
     assert.strictEqual(is.shells.island.enabled, false);
     assert.strictEqual(is.notifications.popups, true);
     assert.strictEqual(JSON.stringify(is.bar.center), '["clock"]');
+    const mi = readLayout("minimal");
+    assert.strictEqual(mi.shells.topbar.style, "strip");
+    assert.strictEqual(mi.shells.dock.enabled, false);
+    assert.strictEqual(mi.shells.island.enabled, false);
+    assert.ok(mi.bar.left.indexOf("launcher") >= 0, "minimal keeps a way to the launcher");
+    const cl = readLayout("classic");
+    assert.strictEqual(cl.shells.topbar.style, "strip");
+    assert.strictEqual(cl.shells.dock.enabled, true);
+    assert.strictEqual(cl.notifications.popups, true);
+});
+
+test("LayoutManager loads every layout file", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "core", "LayoutManager.qml"), "utf8");
+    const files = fs.readdirSync(path.join(__dirname, "..", "layouts")).filter(f => f.endsWith(".json")).map(f => f.slice(0, -5));
+    for (const id of files)
+        assert.ok(src.indexOf('"' + id + '"') >= 0, "builtIn misses " + id);
 });
 
 
@@ -386,6 +402,54 @@ test("updatesLabel says how many, quietly", () => {
     assert.strictEqual(A.updatesLabel(1), "1 update");
     assert.strictEqual(A.updatesLabel(42), "42 updates");
     assert.strictEqual(A.updatesLabel(-1), "not checked");
+});
+
+// ---- Theme import (themes/Import.js) ----
+const I = tryLoad("themes/Import.js");
+
+test("parseMatugen picks the scheme for the mode", () => {
+    assert.ok(!I.__error, "Import.js did not load: " + I.__error);
+    const j = JSON.stringify({ colors: {
+        dark: { primary: "#ffb3b5", secondary: "#e6bdbd", tertiary: "#e6c08d", surface: "#1a1111" },
+        light: { primary: "#904a4c", secondary: "#775656", tertiary: "#755a2f", surface: "#fff8f7" } } });
+    const d = I.parseMatugen(j, true);
+    assert.strictEqual(d.primary, "#ffb3b5");
+    assert.strictEqual(d.accent, "#ffb3b5");
+    assert.strictEqual(I.parseMatugen(j, false).primary, "#904a4c");
+    assert.strictEqual(I.parseMatugen("not json", true), null);
+    assert.strictEqual(I.parseMatugen("{}", true), null);
+});
+
+test("parsePywal maps colors.json to seeds", () => {
+    const j = JSON.stringify({ special: { background: "#0f1014" }, colors: { color0: "#0f1014", color1: "#b0505a", color2: "#5f8a6a", color3: "#c49a5a", color4: "#4f6fa0", color5: "#8a6aa0", color6: "#5a9aa0", color7: "#d0d0d0" } });
+    const w = I.parsePywal(j);
+    assert.strictEqual(w.primary, "#b0505a");
+    assert.strictEqual(w.accent, "#b0505a");
+    assert.strictEqual(w.secondary, "#8a6aa0");
+    assert.strictEqual(w.tertiary, "#5a9aa0");
+    assert.strictEqual(I.parsePywal("[]"), null);
+});
+
+test("parseBase16 reads YAML schemes, quoted or not, with or without #", () => {
+    const y = 'scheme: "Gruvbox dark"\nauthor: "x"\nbase00: "282828"\nbase01: 3c3836\nbase08: "#fb4934" # red\nbase0C: "8ec07c"\nbase0D: 83a598\nbase0E: "d3869b"\n';
+    const b = I.parseBase16(y);
+    assert.strictEqual(b.name, "Gruvbox dark");
+    assert.strictEqual(b.accent, "#fb4934");
+    assert.strictEqual(b.primary, "#fb4934");
+    assert.strictEqual(b.secondary, "#d3869b");
+    assert.strictEqual(b.tertiary, "#8ec07c");
+    // base16 v0.11 "palette:" nesting
+    const y2 = 'name: "Nord"\npalette:\n  base08: "#bf616a"\n  base0C: "#88c0d0"\n  base0D: "#81a1c1"\n  base0E: "#b48ead"\n';
+    assert.strictEqual(I.parseBase16(y2).accent, "#bf616a");
+    assert.strictEqual(I.parseBase16("hello: world"), null);
+});
+
+test("wallpaper path from swww and hyprpaper", () => {
+    assert.strictEqual(I.parseSwwwQuery("eDP-1: 1920x1080, scale: 1, currently displaying: image: /home/sxm/Pictures/wall.png\n"), "/home/sxm/Pictures/wall.png");
+    assert.strictEqual(I.parseSwwwQuery(": eDP-1: 1920x1080, scale: 1, currently displaying: image: /a b/c.jpg"), "/a b/c.jpg");
+    assert.strictEqual(I.parseHyprpaperActive("eDP-1 = /home/sxm/wall.jpg\nHDMI-A-1 = /home/sxm/other.jpg\n"), "/home/sxm/wall.jpg");
+    assert.strictEqual(I.parseSwwwQuery("eDP-1: color: 000000"), "");
+    assert.strictEqual(I.parseHyprpaperActive("no wallpapers active"), "");
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

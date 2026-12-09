@@ -16,12 +16,12 @@ Rectangle {
     signal clicked
     signal trailingClicked
 
-    implicitHeight: 56
+    implicitHeight: 52
     radius: Theme.shape.medium
-    color: active ? Theme.colors.secondaryContainer : Theme.colors.surfaceContainer
+    color: active ? Theme.colors.surfaceContainerHighest : Theme.colors.surfaceContainer
 
     StateLayer {
-        tint: root.active ? Theme.colors.onSecondaryContainer : Theme.colors.onSurface
+        tint: Theme.colors.onSurface
         onClicked: root.clicked()
     }
 
@@ -33,9 +33,8 @@ Rectangle {
 
         Icon {
             icon: root.icon
-            size: 22
-            filled: root.active
-            color: root.active ? Theme.colors.onSecondaryContainer : Theme.colors.onSurfaceVariant
+            size: 20
+            color: root.active ? Theme.colors.accent : Theme.colors.onSurfaceVariant
         }
 
         ColumnLayout {
@@ -44,15 +43,14 @@ Rectangle {
             StyledText {
                 Layout.fillWidth: true
                 text: root.title
-                font.weight: Font.Medium
-                color: root.active ? Theme.colors.onSecondaryContainer : Theme.colors.onSurface
+                color: Theme.colors.onSurface
             }
             StyledText {
                 Layout.fillWidth: true
                 visible: text !== ""
                 text: root.subtitle
                 font.pixelSize: Theme.font.small
-                color: root.active ? Theme.colors.onSecondaryContainer : Theme.colors.onSurfaceVariant
+                color: Theme.colors.onSurfaceVariant
             }
         }
 
@@ -60,7 +58,7 @@ Rectangle {
             visible: root.busy
             icon: "progress_activity"
             size: 20
-            color: Theme.colors.primary
+            color: Theme.colors.onSurfaceVariant
             RotationAnimation on rotation {
                 running: root.busy
                 from: 0

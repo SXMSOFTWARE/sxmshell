@@ -1,7 +1,8 @@
 {
     "id": "catisland",
     "name": "Cat Island",
-    "description": "SxM's own layout: a morphing island with cat ears at the top centre, slim side strips and the cat dock.",
+    "description": "SxM's own layout: a morphing island with cat ears at the top center, slim side strips and the cat dock.",
+    "summary": "Island with ears, cat dock",
     "shells": {
         "topbar": { "enabled": true, "style": "split" },
         "island": { "enabled": true, "ears": true },

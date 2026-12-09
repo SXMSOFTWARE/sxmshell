@@ -8,7 +8,15 @@ import qs.themes
 import qs.modules.settings.parts
 
 ColumnLayout {
+    id: page
+
     spacing: Theme.spacing.xl
+
+    Component.onCompleted: Maintenance.check()
+
+    function names(list) {
+        return list.slice(0, 4).join(", ") + (list.length > 4 ? " and " + (list.length - 4) + " more" : "");
+    }
 
     Section {
         title: "Updates"
@@ -65,6 +73,56 @@ ColumnLayout {
                 options: [{ id: "auto", label: "Auto" }, { id: "paru", label: "paru" }, { id: "yay", label: "yay" }, { id: "none", label: "None" }]
                 value: Config.system.updates.aurHelper
                 onPicked: id => Config.system.updates.aurHelper = id
+            }
+        }
+    }
+
+    Section {
+        title: "Maintenance"
+        note: Maintenance.checking ? "Checking" : Maintenance.checked ? Maintenance.summary : ""
+
+        SettingRow {
+            label: "Orphaned packages"
+            description: Maintenance.state.orphans.length === 0 ? "None: every dependency is still needed" : "Needed by nothing (pacman -Qdt): " + page.names(Maintenance.state.orphans)
+            TextButton {
+                visible: Maintenance.state.orphans.length > 0
+                text: "Remove"
+                onClicked: Maintenance.removeOrphans()
+            }
+        }
+        SettingRow {
+            label: "Package cache"
+            description: (Maintenance.state.cacheSize || "?") + " in /var/cache/pacman/pkg" + (Maintenance.state.cleanable.count > 0 ? ", " + Maintenance.state.cleanable.size + " of it in " + Maintenance.state.cleanable.count + " old versions" : "")
+            TextButton {
+                visible: Maintenance.state.cleanable.count > 0
+                text: "Clean"
+                onClicked: Maintenance.cleanCache()
+            }
+        }
+        SettingRow {
+            label: "Failed units"
+            description: Maintenance.state.failed.length === 0 ? "None" : Maintenance.state.failed.map(f => f.unit + (f.user ? " (user)" : "")).join(", ")
+            TextButton {
+                visible: Maintenance.state.failed.length > 0
+                text: "Show"
+                onClicked: Maintenance.showFailed()
+            }
+        }
+        SettingRow {
+            label: ".pacnew files"
+            description: Maintenance.state.pacnew.length === 0 ? "None waiting to be merged" : page.names(Maintenance.state.pacnew)
+            TextButton {
+                visible: Maintenance.state.pacnew.length > 0
+                text: "Merge"
+                onClicked: Maintenance.mergePacnew()
+            }
+        }
+        SettingRow {
+            label: "Check again"
+            TextButton {
+                text: Maintenance.checking ? "Checking" : "Check"
+                busy: Maintenance.checking
+                onClicked: Maintenance.check()
             }
         }
     }

@@ -36,6 +36,7 @@ OverlayWindow {
             keys.forceActiveFocus();
             if (Updates.count < 0 && !Updates.checking)
                 Updates.check();
+            Maintenance.check();
         }
     }
 
@@ -311,6 +312,24 @@ OverlayWindow {
                 text: Updates.rebootNeededBy.join(", ") + (Updates.rebootNeededBy.length === 1 ? " is" : " are") + " only used after a reboot"
                 font.pixelSize: Theme.font.small
                 color: Theme.colors.onSurfaceVariant
+            }
+
+            // Housekeeping, when there is any; opens Settings -> System.
+            StyledText {
+                Layout.fillWidth: true
+                visible: Maintenance.checked && Maintenance.summary !== "nothing to do"
+                text: "Maintenance: " + Maintenance.summary
+                font.pixelSize: Theme.font.small
+                font.underline: maintLink.containsMouse
+                color: Theme.colors.onSurfaceVariant
+
+                MouseArea {
+                    id: maintLink
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellState.openSettings("system")
+                }
             }
 
             // Footer keys.

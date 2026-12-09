@@ -803,4 +803,37 @@ test("rfc822 parses RSS dates without Date.parse (Qt's engine cannot)", () => {
     }
 });
 
+// --- maintenance -------------------------------------------------------------
+const MT = tryLoad("core/Maintenance.js");
+
+test("parse reads orphans, cache, failed units and .pacnew files", () => {
+    assert.ok(!MT.__error, "Maintenance.js did not load: " + MT.__error);
+    const out = [
+        "#orphans", "gtk2", "python-setuptools-scm",
+        "#cache", "4.2G\t/var/cache/pacman/pkg",
+        "#cacheclean", "==> finished dry run: 37 candidates (disk space saved: 1.32 GiB)",
+        "#failed", "bluetooth-autoconnect.service loaded failed failed Bluetooth autoconnect",
+        "#userfailed", "  ● syncthing.service loaded failed failed Syncthing",
+        "#pacnew", "/etc/pacman.d/mirrorlist.pacnew", "/etc/locale.gen.pacnew", ""
+    ].join("\n");
+    const m = MT.parse(out);
+    assert.deepStrictEqual(plain(m.orphans), ["gtk2", "python-setuptools-scm"]);
+    assert.strictEqual(m.cacheSize, "4.2G");
+    assert.deepStrictEqual(plain(m.cleanable), { count: 37, size: "1.32 GiB" });
+    assert.deepStrictEqual(plain(m.failed), [{ unit: "bluetooth-autoconnect.service", user: false }, { unit: "syncthing.service", user: true }]);
+    assert.deepStrictEqual(plain(m.pacnew), ["/etc/pacman.d/mirrorlist.pacnew", "/etc/locale.gen.pacnew"]);
+});
+
+test("parse treats empty sections and no paccache candidates as nothing to do", () => {
+    const m = MT.parse("#orphans\n#cache\n812M\t/var/cache/pacman/pkg\n#cacheclean\n==> no candidate packages found for pruning\n#failed\n#userfailed\n#pacnew\n");
+    assert.deepStrictEqual(plain(m.orphans), []);
+    assert.deepStrictEqual(plain(m.cleanable), { count: 0, size: "" });
+    assert.strictEqual(MT.summary(m), "nothing to do");
+});
+
+test("summary lists what needs attention", () => {
+    const m = MT.parse("#orphans\na\nb\n#cacheclean\n==> finished dry run: 3 candidates (disk space saved: 120.5 MiB)\n#failed\nx.service loaded failed failed X\n#pacnew\n/etc/a.pacnew\n");
+    assert.strictEqual(MT.summary(m), "2 orphans · 120.5 MiB in old packages · 1 failed unit · 1 .pacnew");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

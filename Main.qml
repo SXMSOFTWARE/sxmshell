@@ -1,0 +1,28 @@
+import QtQuick
+import Quickshell
+import qs.config
+import qs.core
+
+// Composition root. Each top-level module is instantiated through SafeModule,
+// so one module failing to load (missing optional dependency, syntax error
+// in a user edit) never takes down the rest of the shell.
+Scope {
+    SafeModule {
+        source: Qt.resolvedUrl("modules/bar/BarModule.qml")
+    }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/dock/DockModule.qml")
+    }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/controlcenter/ControlCenter.qml")
+    }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/launcher/Launcher.qml")
+    }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/notifications/NotificationPopups.qml")
+    }
+
+    Ipc {}
+    CompositorSync {}
+}

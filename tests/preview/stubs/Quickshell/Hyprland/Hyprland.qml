@@ -1,0 +1,12 @@
+pragma Singleton
+import QtQuick
+QtObject {
+    id: root
+    property var mon: ({ name: "DP-1", activeWorkspace: { id: 2 } })
+    property QtObject workspaces: QtObject {
+        property var values: [1, 2, 3, 5].map(i => ({ id: i, name: String(i), monitor: root.mon }))
+    }
+    property var focusedMonitor: mon
+    function monitorFor(screen) { return mon; }
+    function dispatch(cmd) { console.log("[stub] hyprland dispatch", cmd); }
+}

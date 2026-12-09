@@ -1,0 +1,19 @@
+{
+  "id": "org.sxmshell.clock",
+  "name": "Clock",
+  "description": "Large clock and date for the desktop",
+  "version": "0.1.0",
+  "authors": ["SxMshell contributors"],
+  "icon": "schedule",
+  "kind": "native",
+  "entry": "ClockWidget.qml",
+  "sxmshell": ">=0.1.0",
+  "quickshell": ">=0.2.0",
+  "dependencies": { "services": ["Time"] },
+  "permissions": [],
+  "size": { "defaultWidth": 360, "defaultHeight": 160, "resizable": true },
+  "settings": [
+    { "key": "showSeconds", "label": "Show seconds", "type": "boolean", "default": false },
+    { "key": "format", "label": "Time format", "type": "string", "default": "HH:mm" }
+  ]
+}

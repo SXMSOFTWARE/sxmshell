@@ -1,0 +1,190 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Central configuration.
+//
+// Lives in ~/.config/sxmshell/config.json, outside the shell's code, so it
+// survives updates. Missing keys fall back to the defaults declared below,
+// and the file is created with every default on first launch. Edits to the
+// file are picked up live; changes made from the UI are written back.
+//
+// Usage from any component:   import qs.config   ...   Config.bar.height
+Singleton {
+    id: root
+
+    readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/sxmshell"
+    readonly property string path: dir + "/config.json"
+    property bool ready: false
+
+    readonly property alias theme: adapter.theme
+    readonly property alias bar: adapter.bar
+    readonly property alias workspaces: adapter.workspaces
+    readonly property alias dock: adapter.dock
+    readonly property alias launcher: adapter.launcher
+    readonly property alias controlCenter: adapter.controlCenter
+    readonly property alias notifications: adapter.notifications
+    readonly property alias system: adapter.system
+    readonly property alias nightLight: adapter.nightLight
+    readonly property alias session: adapter.session
+    readonly property alias widgets: adapter.widgets
+
+    function save() {
+        file.writeAdapter();
+    }
+
+    // Make sure ~/.config/sxmshell exists before the file is opened.
+    Process {
+        running: true
+        command: ["mkdir", "-p", root.dir]
+        onExited: file.path = root.path
+    }
+
+    FileView {
+        id: file
+
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.ready = true
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound)
+                writeAdapter();
+            root.ready = true;
+        }
+
+        JsonAdapter {
+            id: adapter
+
+            property JsonObject theme: JsonObject {
+                // crimson | ocean | emerald | violet | amber | graphite | custom
+                property string preset: "crimson"
+                // dark | light
+                property string mode: "dark"
+                // Optional hex overrides ("" = use the preset).
+                property JsonObject colors: JsonObject {
+                    property string primary: ""
+                    property string secondary: ""
+                    property string tertiary: ""
+                    property string accent: ""
+                    property string background: ""
+                    property string surface: ""
+                }
+                property real radius: 18
+                // 0 = fully opaque panels, 1 = fully transparent.
+                property real transparency: 0.12
+                // Blur is drawn by Hyprland; these values are applied with
+                // `hyprctl keyword` when applyCompositorBlur is true.
+                property bool blur: true
+                property int blurSize: 8
+                property int blurPasses: 3
+                property bool applyCompositorBlur: false
+                property real shadow: 0.45
+                // Multiplier: 2 = twice as fast, 0 = no animations.
+                property real animationSpeed: 1.0
+                property string fontFamily: "Inter"
+                property string monoFamily: "JetBrains Mono"
+                property string iconFamily: "Material Symbols Rounded"
+                property real fontScale: 1.0
+            }
+
+            property JsonObject bar: JsonObject {
+                property bool enabled: true
+                // top | bottom
+                property string position: "top"
+                property int height: 42
+                // Floating = detached "islands" with a gap to the screen edge.
+                property bool floating: true
+                property int margin: 8
+                // Section ids, see core/Registry.qml. Remove an id to hide it.
+                property list<string> left: ["launcher", "workspaces", "activewindow"]
+                property list<string> center: ["clock"]
+                property list<string> right: ["system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "notifications", "controlcenter"]
+                property string timeFormat: "HH:mm"
+                property string dateFormat: "ddd d MMM"
+                property bool showSeconds: false
+                property int activeWindowMaxWidth: 320
+            }
+
+            property JsonObject workspaces: JsonObject {
+                property int count: 6
+                property bool showEmpty: true
+                property bool perMonitor: false
+                property bool showNumbers: false
+            }
+
+            property JsonObject dock: JsonObject {
+                property bool enabled: true
+                // bottom | left | right
+                property string position: "bottom"
+                // all | primary
+                property string screens: "primary"
+                property bool autoHide: false
+                property bool floating: true
+                property int iconSize: 44
+                property int spacing: 6
+                property bool showRunning: true
+                property bool launcherButton: true
+                property list<string> pinned: ["kitty", "firefox", "org.gnome.Nautilus", "code", "spotify"]
+            }
+
+            property JsonObject launcher: JsonObject {
+                // list | grid
+                property string layout: "list"
+                property int width: 620
+                property int maxResults: 60
+                property bool showRecents: true
+                property bool allowCommands: true
+                property string commandPrefix: ">"
+                property string terminal: "kitty"
+                property list<string> favorites: []
+            }
+
+            property JsonObject controlCenter: JsonObject {
+                property int width: 420
+                property bool showPerformance: true
+                property bool showMedia: true
+                property bool showNotifications: true
+            }
+
+            property JsonObject notifications: JsonObject {
+                property bool dnd: false
+                // top-right | top-left | top-center | bottom-right | bottom-left
+                property string position: "top-right"
+                property int timeout: 6000
+                property int maxHistory: 50
+                property int maxPopups: 4
+                property list<string> mutedApps: []
+            }
+
+            property JsonObject system: JsonObject {
+                // Milliseconds between CPU/RAM/temperature samples.
+                property int pollInterval: 2000
+                property int gpuPollInterval: 3000
+                property int tempWarning: 80
+            }
+
+            property JsonObject nightLight: JsonObject {
+                property bool enabled: false
+                property int temperature: 4500
+            }
+
+            property JsonObject session: JsonObject {
+                property list<string> lockCommand: ["loginctl", "lock-session"]
+                property list<string> suspendCommand: ["systemctl", "suspend"]
+                property list<string> rebootCommand: ["systemctl", "reboot"]
+                property list<string> poweroffCommand: ["systemctl", "poweroff"]
+                property string avatar: ""
+            }
+
+            // Reserved for the desktop widget system (see WIDGET_DEVELOPMENT.md).
+            property JsonObject widgets: JsonObject {
+                property bool enabled: false
+                property var instances: []
+            }
+        }
+    }
+}

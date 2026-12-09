@@ -1,0 +1,40 @@
+pragma Singleton
+import QtQuick
+// Preview-only: collects layer-shell "windows" so Preview.qml can composite
+// them onto a single fake desktop.
+QtObject {
+    property var env: ({})
+    property string shellDir: ""
+    property var fixedDate: null
+    property int screenWidth: 1920
+    property int screenHeight: 1080
+    property list<QtObject> windows
+    function register(w) {
+        const l = [];
+        for (let i = 0; i < windows.length; i++)
+            l.push(windows[i]);
+        l.push(w);
+        windows = l;
+    }
+    function unregister(w) {
+        const l = [];
+        for (let i = 0; i < windows.length; i++)
+            if (windows[i] !== w)
+                l.push(windows[i]);
+        windows = l;
+    }
+    // Sum of exclusive zones on an edge, excluding `self`.
+    function zone(edge, self) {
+        let z = 0;
+        for (let i = 0; i < windows.length; i++) {
+            const w = windows[i];
+            if (w === self || !w.visible || w.exclusiveZone <= 0)
+                continue;
+            const a = w.anchors;
+            const onEdge = edge === "top" ? (a.top && !a.bottom) : edge === "bottom" ? (a.bottom && !a.top) : edge === "left" ? (a.left && !a.right) : (a.right && !a.left);
+            if (onEdge)
+                z += w.exclusiveZone;
+        }
+        return z;
+    }
+}

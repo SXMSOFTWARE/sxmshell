@@ -1,0 +1,6 @@
+import QtQuick
+QtObject {
+    enum Precision { Hours, Minutes, Seconds }
+    property int precision: SystemClock.Minutes
+    property date date: StubDesktop.fixedDate ? StubDesktop.fixedDate : new Date()
+}

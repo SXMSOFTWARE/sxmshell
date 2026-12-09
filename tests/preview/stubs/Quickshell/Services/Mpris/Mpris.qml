@@ -1,0 +1,20 @@
+pragma Singleton
+import QtQuick
+QtObject {
+    property QtObject player: QtObject {
+        property string identity: "Spotify"
+        property string trackTitle: "Midnight City"
+        property string trackArtist: "M83"
+        property string trackArtUrl: ""
+        property bool isPlaying: true
+        property bool canTogglePlaying: true
+        property bool canGoNext: true
+        property bool canGoPrevious: true
+        function togglePlaying() { isPlaying = !isPlaying; }
+        function next() {}
+        function previous() {}
+    }
+    property QtObject players: QtObject {
+        property var values: [player]
+    }
+}

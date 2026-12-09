@@ -1,0 +1,129 @@
+# Theme guide
+
+Every colour, radius, spacing value, font and animation in SxMshell comes from
+`themes/Theme.qml`. Change the theme and the whole desktop follows instantly.
+
+## Switching themes
+
+- **Control center** → Theme row: click a colour.
+- **Config** (`~/.config/sxmshell/config.json`):
+
+```jsonc
+"theme": {
+  "preset": "crimson",        // crimson | ocean | emerald | violet | amber | graphite | custom
+  "mode": "dark",             // dark | light
+  "colors": {                 // optional hex overrides; "" = use the preset
+    "primary": "", "secondary": "", "tertiary": "",
+    "accent": "", "background": "", "surface": ""
+  },
+  "radius": 18,               // base corner radius (px)
+  "transparency": 0.12,       // 0 = opaque panels … 0.9 = almost invisible
+  "blur": true, "blurSize": 8, "blurPasses": 3,
+  "applyCompositorBlur": false,  // push blur values to Hyprland with hyprctl
+  "shadow": 0.45,             // 0 disables shadows
+  "animationSpeed": 1.0,      // 2 = twice as fast, 0 = no animations
+  "fontFamily": "Inter", "monoFamily": "JetBrains Mono",
+  "iconFamily": "Material Symbols Rounded", "fontScale": 1.0
+}
+```
+
+- **CLI**: `qs -c sxmshell ipc call theme preset violet`, `... theme toggleMode`.
+
+## Presets
+
+| Id | Name | Primary seed |
+|---|---|---|
+| `crimson` | Crimson Red (default) | `#dc143c` with burgundy surfaces |
+| `ocean` | Ocean Blue | `#1e88e5` |
+| `emerald` | Emerald Green | `#10b981` |
+| `violet` | Violet | `#8b5cf6` |
+| `amber` | Amber | `#f59e0b` |
+| `graphite` | Graphite | `#9aa4b2` |
+| `custom` | Custom | Crimson seeds, overridden by `theme.colors` |
+
+## Colour roles
+
+Use these from QML as `Theme.colors.<role>`; never write a hex colour in a component.
+
+| Role | Use for |
+|---|---|
+| `primary` / `onPrimary` | Key actions, active toggles, filled buttons |
+| `primaryContainer` / `onPrimaryContainer` | Active tiles, highlighted bar buttons |
+| `secondary(Container)` / `on…` | Selected list rows, chips, action buttons |
+| `tertiary(Container)` / `on…` | Contrasting accents (GPU gauge, media art) |
+| `accent` / `onAccent` | The most vibrant colour, used sparingly: active workspace, badges, focus |
+| `background`, `surface` | Base layers |
+| `surfaceContainerLowest … Highest` | Cards and containers, from lowest to highest elevation |
+| `onSurface`, `onSurfaceVariant` | Primary and secondary text / icons |
+| `outline`, `outlineVariant` | Borders and dividers |
+| `error(Container)`, `success`, `warning` | States |
+| `inverseSurface` / `inverseOnSurface` | Tooltips, dock labels |
+| `panel`, `popup` | Translucent backgrounds for bar / dock / popups (respect `transparency`) |
+
+Other tokens:
+
+```qml
+Theme.shape.small / medium / large / extraLarge / full
+Theme.spacing.xxs xs sm md lg xl xxl            // 2 4 8 12 16 24 32
+Theme.font.family / mono / icon; small label body title headline display
+Theme.anim.fast / medium / slow                 // durations scaled by animationSpeed
+Theme.anim.standard / emphasizedDecel / emphasizedAccel   // M3 bezier curves
+Theme.alpha(color, 0.5), Theme.mix(a, b, t)
+```
+
+## How colours are generated
+
+`themes/ColorUtils.js` turns a preset's seeds into roles:
+
+1. Each accent seed (primary, secondary, tertiary) produces a base, a container and
+   readable "on" colours at fixed tones, which are then nudged until text reaches
+   WCAG AA contrast (4.5:1).
+2. Surfaces take the hue of the `neutral` seed at low saturation, so Crimson's
+   surfaces are deep burgundy rather than grey, and step up in lightness for each
+   container level (down in light mode).
+3. `theme.colors.*` overrides replace the seeds; `background` / `surface` overrides
+   are used verbatim.
+
+`tests/unit.test.js` checks every preset in both modes for valid colours, text
+contrast and surface ordering. Run `node tests/unit.test.js` after changing anything.
+
+## Adding a preset
+
+1. Add an entry to `themes/Presets.js`:
+
+```js
+sunset: {
+    name: "Sunset",
+    primary: "#ff6b35",   // main colour
+    secondary: "#c98a6b", // calmer companion
+    tertiary: "#7b61ff",  // contrast accent
+    accent: "#ff8c42",    // most vibrant highlight
+    neutral: "#3a1f14"    // hue of the surfaces
+}
+```
+
+2. Add its id to `order`.
+3. Run `node tests/unit.test.js`; it fails if any text would be hard to read.
+4. Preview: `python3 tests/preview/run.py --config my.json --state controlcenter`
+   with `{"theme": {"preset": "sunset"}}` in `my.json`.
+
+## Writing themed components
+
+```qml
+import QtQuick
+import qs.components
+import qs.themes
+
+Rectangle {
+    radius: Theme.shape.large
+    color: Theme.colors.surfaceContainer
+    Behavior on color { ColorAnimation { duration: Theme.anim.medium } }
+
+    StyledText { text: "Hello"; color: Theme.colors.onSurface }   // StyledText already
+    Icon { icon: "wifi"; filled: true; color: Theme.colors.primary } // uses theme fonts
+}
+```
+
+Rules: no literal colours, sizes from `Theme.spacing` / `Theme.shape`, durations from
+`Theme.anim` (so `animationSpeed: 0` disables them), and `StyledText` / `Icon`
+instead of plain `Text`.

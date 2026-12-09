@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SXMSOFTWARE/sxmshell/plugins/widget.schema.json",
+  "title": "SxMshell widget manifest",
+  "description": "manifest.json describing one SxMshell desktop widget. See WIDGET_DEVELOPMENT.md.",
+  "type": "object",
+  "required": ["id", "name", "version", "entry", "sxmshell"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "description": "Reverse-DNS style unique id, e.g. org.example.weather",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$"
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "version": {
+      "description": "Semantic version of the widget",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "authors": { "type": "array", "items": { "type": "string" } },
+    "license": { "type": "string" },
+    "homepage": { "type": "string", "format": "uri" },
+    "icon": { "description": "Material Symbols icon name", "type": "string" },
+    "kind": {
+      "description": "native = QML loaded by SxMshell. waybar / eww = future adapters.",
+      "enum": ["native", "waybar", "eww"],
+      "default": "native"
+    },
+    "entry": { "description": "Path of the root QML file, relative to the manifest", "type": "string" },
+    "sxmshell": {
+      "description": "Compatible SxMshell versions (semver range, e.g. \">=0.1.0 <0.3.0\")",
+      "type": "string"
+    },
+    "quickshell": { "description": "Required Quickshell version range", "type": "string" },
+    "dependencies": {
+      "description": "System requirements, checked before the widget is enabled",
+      "type": "object",
+      "properties": {
+        "commands": { "type": "array", "items": { "type": "string" } },
+        "qmlModules": { "type": "array", "items": { "type": "string" } },
+        "services": { "description": "Built-in SxMshell services used, e.g. SystemUsage, Media", "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "permissions": {
+      "description": "Capabilities the user must approve before a third-party widget runs",
+      "type": "array",
+      "items": { "enum": ["network", "exec", "filesystem-read", "filesystem-write", "notifications", "media-control"] },
+      "uniqueItems": true
+    },
+    "size": {
+      "type": "object",
+      "properties": {
+        "defaultWidth": { "type": "integer", "minimum": 40 },
+        "defaultHeight": { "type": "integer", "minimum": 40 },
+        "resizable": { "type": "boolean" }
+      }
+    },
+    "settings": {
+      "description": "User settings shown in the widget's configuration dialog",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "type", "default"],
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "type": { "enum": ["string", "number", "boolean", "color", "enum"] },
+          "default": {},
+          "options": { "type": "array" },
+          "min": { "type": "number" },
+          "max": { "type": "number" }
+        }
+      }
+    }
+  }
+}

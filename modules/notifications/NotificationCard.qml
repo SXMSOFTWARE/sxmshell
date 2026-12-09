@@ -1,0 +1,190 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Services.Notifications
+import qs.components
+import qs.config
+import qs.services
+import qs.themes
+
+// One notification. Used for popups and in the control-center history.
+Rectangle {
+    id: root
+
+    property var notification
+    property bool compact: false
+    property bool popup: false
+    readonly property bool critical: notification?.urgency === NotificationUrgency.Critical
+    readonly property string appIconSource: {
+        const n = notification;
+        if (!n)
+            return "";
+        if (n.image)
+            return n.image;
+        if (n.appIcon)
+            return n.appIcon.startsWith("/") ? "file://" + n.appIcon : n.appIcon.includes("://") ? n.appIcon : Quickshell.iconPath(n.appIcon, true);
+        return "";
+    }
+    property alias hovered: hover.hovered
+
+    signal expired
+
+    implicitHeight: layout.implicitHeight + Theme.spacing.md * 2
+    radius: Theme.shape.large
+    color: popup ? Theme.colors.popup : critical ? Theme.colors.errorContainer : Theme.colors.surfaceContainer
+    border.width: popup ? 1 : 0
+    border.color: critical ? Theme.colors.error : Theme.alpha(Theme.colors.outlineVariant, 0.6)
+
+    HoverHandler {
+        id: hover
+    }
+
+    // Auto-hide timer for popups; paused while hovered.
+    Timer {
+        running: root.popup && !root.critical && !root.hovered
+        interval: {
+            // Apps send milliseconds; tolerate values given in seconds.
+            const t = root.notification?.expireTimeout ?? -1;
+            return t <= 0 ? Config.notifications.timeout : t < 100 ? t * 1000 : t;
+        }
+        onTriggered: root.expired()
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.MiddleButton) {
+                Notifications.dismiss(root.notification);
+                return;
+            }
+            const def = root.notification?.actions?.find(a => a.identifier === "default");
+            if (def)
+                def.invoke();
+            else if (root.popup)
+                root.expired();
+        }
+    }
+
+    ColumnLayout {
+        id: layout
+
+        anchors.fill: parent
+        anchors.margins: Theme.spacing.md
+        spacing: Theme.spacing.sm
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.md
+
+            Rectangle {
+                Layout.preferredWidth: root.compact ? 34 : 42
+                Layout.preferredHeight: Layout.preferredWidth
+                Layout.alignment: Qt.AlignTop
+                radius: Theme.shape.medium
+                color: Theme.colors.primaryContainer
+                clip: true
+
+                Icon {
+                    anchors.centerIn: parent
+                    visible: img.status !== Image.Ready
+                    icon: root.critical ? "warning" : "notifications"
+                    size: 20
+                    filled: true
+                    color: Theme.colors.onPrimaryContainer
+                }
+                Image {
+                    id: img
+                    anchors.fill: parent
+                    source: root.appIconSource
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    visible: status === Image.Ready
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: root.notification?.summary ?? ""
+                        font.weight: Font.DemiBold
+                        color: root.critical && !root.popup ? Theme.colors.onErrorContainer : Theme.colors.onSurface
+                    }
+                    StyledText {
+                        text: {
+                            const n = root.notification;
+                            if (!n)
+                                return "";
+                            const mins = Math.floor((Time.now.getTime() - Notifications.timeOf(n)) / 60000);
+                            const age = mins < 1 ? "now" : mins < 60 ? mins + "m" : Math.floor(mins / 60) + "h";
+                            return (n.appName ? n.appName + " · " : "") + age;
+                        }
+                        font.pixelSize: Theme.font.small
+                        color: Theme.colors.onSurfaceVariant
+                    }
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: root.notification?.body ?? ""
+                    textFormat: Text.StyledText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: root.compact ? 2 : 5
+                    font.pixelSize: Theme.font.label
+                    color: Theme.colors.onSurfaceVariant
+                }
+            }
+
+            IconButton {
+                Layout.alignment: Qt.AlignTop
+                icon: "close"
+                size: 26
+                onClicked: Notifications.dismiss(root.notification)
+            }
+        }
+
+        // Action buttons (excluding the implicit "default" action).
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.xs
+            visible: actions.count > 0
+
+            Repeater {
+                id: actions
+                model: (root.notification?.actions ?? []).filter(a => a.identifier !== "default")
+
+                Rectangle {
+                    id: action
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+                    radius: height / 2
+                    color: Theme.colors.secondaryContainer
+
+                    StyledText {
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.width - 12)
+                        text: action.modelData.text
+                        font.pixelSize: Theme.font.label
+                        font.weight: Font.DemiBold
+                        color: Theme.colors.onSecondaryContainer
+                    }
+                    StateLayer {
+                        tint: Theme.colors.onSecondaryContainer
+                        onClicked: action.modelData.invoke()
+                    }
+                }
+            }
+        }
+    }
+}

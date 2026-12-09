@@ -1,0 +1,92 @@
+# Installing SxMshell
+
+SxMshell targets **Arch Linux + Hyprland** and requires **Quickshell 0.2 or newer**
+(it uses `import qs.*` module paths, `Quickshell.Bluetooth`, `JsonAdapter` and
+`ToplevelManager`). It needs Qt 6.9+, which Arch provides.
+
+## 1. Packages
+
+The installer does all of this for you (`./scripts/install.sh`). To do it by hand:
+
+| Purpose | Arch packages |
+|---|---|
+| Shell framework | `quickshell` (from the official repos if available, otherwise the AUR: `quickshell` or `quickshell-git`) |
+| Qt extras | `qt6-svg`, `qt6-imageformats` |
+| Audio | `pipewire`, `wireplumber` |
+| Network | `networkmanager` (the `NetworkManager` service must be enabled) |
+| Bluetooth | `bluez`, `bluez-utils` (enable `bluetooth.service`) |
+| Battery / power profiles | `upower`, `power-profiles-daemon` |
+| Brightness | `brightnessctl` |
+| Night light | `hyprsunset` |
+| Fonts | `inter-font`, `ttf-jetbrains-mono`, **`ttf-material-symbols-variable-git`** (AUR, provides all the icons) |
+| Icons | `papirus-icon-theme` (or any freedesktop icon theme) |
+| GPU (optional) | `nvidia-utils` provides `nvidia-smi`; AMD and Intel are read from sysfs |
+
+Everything except Quickshell and the fonts is optional: a missing service only
+hides or disables the related feature.
+
+```sh
+sudo pacman -S --needed qt6-svg qt6-imageformats pipewire wireplumber networkmanager \
+    bluez bluez-utils upower power-profiles-daemon brightnessctl hyprsunset \
+    inter-font ttf-jetbrains-mono papirus-icon-theme libnotify
+paru -S quickshell ttf-material-symbols-variable-git     # or yay
+sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon
+```
+
+## 2. Install the shell
+
+Quickshell looks for named configs in `~/.config/quickshell/<name>/shell.qml`.
+
+```sh
+git clone https://github.com/SXMSOFTWARE/sxmshell.git ~/sxmshell
+ln -sfn ~/sxmshell ~/.config/quickshell/sxmshell   # or: ./scripts/install.sh --link
+qs -c sxmshell                                     # try it
+```
+
+With a symlink, `git pull` updates the shell and Quickshell hot-reloads it.
+
+## 3. Hyprland
+
+Add one line to `~/.config/hypr/hyprland.conf`:
+
+```ini
+source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf
+```
+
+That file starts the shell, binds `SUPER+SPACE` (launcher), `SUPER+A` (control
+center), `SUPER+SHIFT+N` (Do Not Disturb), media and brightness keys, and enables blur
+on the shell's layers. Remove any other bar (waybar) or notification daemon (mako,
+dunst, swaync) from your `exec-once` lines, because only one notification server can run.
+
+**Blur**: shell surfaces use the layer namespace `sxmshell-<module>` (bar, dock,
+launcher, controlcenter, notifications). The included rules use the classic
+`layerrule = blur, <namespace>` syntax. Newer Hyprland releases changed the rule
+syntax; if they are rejected, translate them following the Hyprland wiki.
+
+**Locking**: until SxMlock lands, the lock button runs `loginctl lock-session`.
+Pair it with `hypridle` + `hyprlock`, or change `session.lockCommand` in the config.
+
+## 4. Configure
+
+`~/.config/sxmshell/config.json` is created on first launch. Edit it and save: changes
+apply immediately. See [THEME_GUIDE.md](THEME_GUIDE.md) and `config/Config.qml`.
+
+## Troubleshooting
+
+- **Run in a terminal to see errors**: `qs -c sxmshell`. A module that fails to load
+  logs `[sxmshell] module failed to load: ...` and the rest keeps running.
+- **Icons show as words** ("wifi", "volume_up"): the Material Symbols font is missing.
+  Install `ttf-material-symbols-variable-git`, then run `fc-cache -f`.
+- **No notifications**: another daemon owns `org.freedesktop.Notifications`.
+  Check with `busctl --user status org.freedesktop.Notifications`.
+- **Wi-Fi tile says "Unavailable"**: NetworkManager isn't running, or `nmcli` is missing.
+- **No brightness slider**: there is no backlight device (normal on desktops).
+- **Night light says "hyprsunset missing"**: install `hyprsunset`.
+- **Test a notification**: `notify-send -a Test "Hello" "From SxMshell"`.
+
+## Uninstall
+
+```sh
+rm ~/.config/quickshell/sxmshell            # the symlink
+rm -r ~/.config/sxmshell ~/.local/state/sxmshell   # settings and history (optional)
+```

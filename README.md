@@ -1,0 +1,105 @@
+# SxMshell
+
+**A modular, themeable desktop shell for Hyprland, built with Quickshell (QML / Qt Quick).**
+
+SxMshell is a complete desktop layer rather than a static rice: a panel, a dock, a
+control center, an application launcher and a notification daemon that share one
+theme engine and one configuration file, and are built to be extended.
+
+![Desktop](assets/screenshots/desktop.jpg)
+
+| Control center | Launcher | Ocean Blue · light · left dock |
+|---|---|---|
+| ![](assets/screenshots/control-center.jpg) | ![](assets/screenshots/launcher.jpg) | ![](assets/screenshots/ocean-light.jpg) |
+
+<sub>Screenshots are rendered by the preview harness (`tests/preview`) with mock
+system data, not captured on a live Hyprland session.</sub>
+
+## Features
+
+| Module | What it does |
+|---|---|
+| **SxMbar** | Floating "island" or full-width panel. Workspaces, active window, clock, CPU / RAM / swap / temperature, GPU (NVIDIA / AMD / Intel), system tray, network, Bluetooth, volume, battery, notifications, quick settings. Every section can be reordered or removed in `config.json`. |
+| **SxMdock** | Pinned + running apps, focus / cycle windows, pin with right-click, hover labels, bottom / left / right, floating, auto-hide. |
+| **SxMcenter** | Wi-Fi (scan, connect, forget), Bluetooth (pair, connect), output / input devices and volume, brightness, night light, dark mode, Do Not Disturb, power profiles, battery, live performance, media controls, notification history, lock / sleep / log out / restart / shut down (with confirmation), one-click theme switching. |
+| **SxMlauncher** | Fuzzy search over installed apps, keyboard navigation, categories, favourites, recents, search history, list or grid layout, `>command` execution. |
+| **SxMnotifications** | Full freedesktop notification server: popups with actions, history, Do Not Disturb, per-app mute, configurable position. |
+| **Theme engine** | Material 3 colour roles generated from a few seed colours. 6 presets + custom, light / dark, radius, transparency, blur, shadow, animation speed. Contrast-checked by unit tests. |
+
+Planned next: **SxMlock** (PAM + `WlSessionLock`), the **SxMwidgets** desktop widget
+host and widget library (manifest format already defined), and a graphical settings app.
+See [the roadmap](#roadmap).
+
+## Quick start (Arch Linux + Hyprland)
+
+```sh
+git clone https://github.com/SXMSOFTWARE/sxmshell.git ~/sxmshell
+cd ~/sxmshell
+./scripts/install.sh          # packages + link to ~/.config/quickshell/sxmshell
+```
+
+Add to `~/.config/hypr/hyprland.conf`:
+
+```ini
+source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf
+```
+
+Log out and back in (or run `qs -c sxmshell`). `SUPER + SPACE` opens the launcher and
+`SUPER + A` opens the control center. Full details: [INSTALL.md](INSTALL.md).
+
+## Configuration
+
+Everything lives in **`~/.config/sxmshell/config.json`**. It is created with all
+defaults on first launch, reloaded live when you save it, and kept separate from the
+code, so updates never overwrite it.
+
+```jsonc
+{
+  "theme": { "preset": "crimson", "mode": "dark", "radius": 18, "transparency": 0.12 },
+  "bar":   { "position": "top", "floating": true,
+             "left": ["launcher", "workspaces", "activewindow"],
+             "center": ["clock"],
+             "right": ["system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "notifications", "controlcenter"] },
+  "dock":  { "position": "bottom", "autoHide": false, "iconSize": 44, "pinned": ["kitty", "firefox"] }
+}
+```
+
+The full reference is in [`config/Config.qml`](config/Config.qml). Theme options are covered in [THEME_GUIDE.md](THEME_GUIDE.md).
+
+### Command line / keybinds
+
+```sh
+qs -c sxmshell ipc call launcher toggle
+qs -c sxmshell ipc call controlcenter page network
+qs -c sxmshell ipc call theme preset ocean
+qs -c sxmshell ipc call theme toggleMode
+qs -c sxmshell ipc call notifications toggleDnd
+```
+
+## Documentation
+
+- [INSTALL.md](INSTALL.md): dependencies, setup, troubleshooting
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the code is organised and why
+- [THEME_GUIDE.md](THEME_GUIDE.md): colour roles, presets, creating themes
+- [WIDGET_DEVELOPMENT.md](WIDGET_DEVELOPMENT.md): bar sections, widgets, manifest format
+- [CONTRIBUTING.md](CONTRIBUTING.md): workflow, code style, testing
+
+## Roadmap
+
+- [x] Theme engine, config system, bar, dock, control center, launcher, notifications
+- [ ] SxMlock: lock screen (PAM, `WlSessionLock`)
+- [ ] OSD for volume / brightness keys
+- [ ] SxMwidgets: desktop widget host, drag & drop placement, multiple instances
+- [ ] Widget library: install / remove / update, permission prompts, community repository
+- [ ] Graphical settings app
+- [ ] Calendar popup, weather widget, clipboard history
+- [ ] Additional compositor backends (niri, sway)
+
+## Türkçe özet
+
+SxMshell, Hyprland için Quickshell (QML) ile yazılmış modüler bir masaüstü kabuğudur.
+Panel, dock, kontrol merkezi, uygulama başlatıcı ve bildirim sistemi aynı tema motorunu
+ve aynı ayar dosyasını (`~/.config/sxmshell/config.json`) kullanır. Kurulum için
+`./scripts/install.sh` çalıştırın, Hyprland ayarına yukarıdaki `source` satırını ekleyin
+ve oturumu yeniden açın. `SUPER + SPACE` başlatıcıyı, `SUPER + A` kontrol merkezini açar.
+Tema, kontrol merkezindeki renk dairelerinden anında değiştirilebilir.

@@ -1,0 +1,6 @@
+*.png
+!assets/**/*.png
+__pycache__/
+*.pyc
+/build/
+.qmlls.ini

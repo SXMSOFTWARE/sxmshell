@@ -31,6 +31,9 @@ Singleton {
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
     readonly property alias widgets: adapter.widgets
+    readonly property alias identity: adapter.identity
+    readonly property alias mascot: adapter.mascot
+    readonly property alias layout: adapter.layout
 
     function save() {
         file.writeAdapter();
@@ -157,6 +160,9 @@ Singleton {
                 property int timeout: 6000
                 property int maxHistory: 50
                 property int maxPopups: 4
+                // Popup cards: auto (the layout decides; Cat Island shows
+                // notifications in the island instead) | on | off
+                property string popups: "auto"
                 property list<string> mutedApps: []
             }
 
@@ -178,6 +184,36 @@ Singleton {
                 property list<string> rebootCommand: ["systemctl", "reboot"]
                 property list<string> poweroffCommand: ["systemctl", "poweroff"]
                 property string avatar: ""
+            }
+
+            // How much SxM character is layered over the clean base:
+            // off (plain UI, static logo) | subtle (default) | full
+            property JsonObject identity: JsonObject {
+                property string intensity: "subtle"
+            }
+
+            // The SxM cat. placement: dock | bar | island | none
+            property JsonObject mascot: JsonObject {
+                property bool enabled: true
+                property string placement: "dock"
+                // Each "cat moment" can be switched off on its own.
+                property JsonObject moments: JsonObject {
+                    property bool blink: true
+                    property bool hover: true
+                    property bool notify: true
+                    property bool sleep: true
+                    property bool tired: true
+                    property bool loading: true
+                    property bool inkLauncher: true
+                }
+            }
+
+            // Overall layout. id: catisland | islands (see layouts/*.json).
+            // overrides: partial layout definition merged over the chosen one,
+            // e.g. { "bar": { "right": ["audio", "battery"] } }
+            property JsonObject layout: JsonObject {
+                property string id: "catisland"
+                property var overrides: ({})
             }
 
             // Reserved for the desktop widget system (see WIDGET_DEVELOPMENT.md).

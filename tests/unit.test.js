@@ -167,4 +167,71 @@ test("cat pupils sit inside their eyes", () => {
     }
 });
 
+
+// ---- Moment rules (core/Moments.js) ---------------------------------------
+const M = tryLoad("core/Moments.js");
+function needM() {
+    assert.ok(!M.__error, "Moments.js did not load: " + M.__error);
+}
+
+test("badgeText caps at 9+", () => {
+    needM();
+    assert.strictEqual(M.badgeText(0), "");
+    assert.strictEqual(M.badgeText(-2), "");
+    assert.strictEqual(M.badgeText(1), "+1");
+    assert.strictEqual(M.badgeText(9), "+9");
+    assert.strictEqual(M.badgeText(10), "9+");
+});
+
+test("momentsEnabled needs intensity, speed, no fullscreen and visibility", () => {
+    needM();
+    const base = { intensity: "subtle", speed: 1, fullscreen: false, visible: true };
+    assert.strictEqual(M.momentsEnabled(base), true);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { intensity: "full" })), true);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { intensity: "off" })), false);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { speed: 0 })), false);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { fullscreen: true })), false);
+    assert.strictEqual(M.momentsEnabled(Object.assign({}, base, { visible: false })), false);
+});
+
+test("moodFor priority: dnd > tired > loading > hovered > idle", () => {
+    needM();
+    const s = o => M.moodFor(Object.assign({ dnd: false, batteryPct: 80, charging: false, loading: false, hovered: false }, o));
+    assert.strictEqual(s({}), "idle");
+    assert.strictEqual(s({ hovered: true }), "curious");
+    assert.strictEqual(s({ loading: true, hovered: true }), "alert");
+    assert.strictEqual(s({ batteryPct: 14, loading: true }), "tired");
+    assert.strictEqual(s({ batteryPct: 15 }), "idle");
+    assert.strictEqual(s({ batteryPct: 5, charging: true }), "idle");
+    assert.strictEqual(s({ dnd: true, batteryPct: 5 }), "sleepy");
+    assert.strictEqual(s({ batteryPct: -1 }), "idle", "no battery");
+});
+
+test("peekDecision: dnd blocks unless critical, peeking updates", () => {
+    needM();
+    const d = o => M.peekDecision(Object.assign({ enabled: true, dnd: false, critical: false, peeking: false }, o));
+    assert.strictEqual(d({}), "start");
+    assert.strictEqual(d({ enabled: false }), "none");
+    assert.strictEqual(d({ dnd: true }), "none");
+    assert.strictEqual(d({ dnd: true, critical: true }), "start");
+    assert.strictEqual(d({ peeking: true }), "update");
+    assert.strictEqual(d({ peeking: true, dnd: true }), "none");
+});
+
+test("nextBlinkDelay stays in 8..20 s", () => {
+    needM();
+    assert.strictEqual(M.nextBlinkDelay(0), 8000);
+    assert.strictEqual(M.nextBlinkDelay(1), 20000);
+    assert.strictEqual(M.nextBlinkDelay(0.5), 14000);
+    assert.strictEqual(M.nextBlinkDelay(7), 20000);
+});
+
+test("islandState priority: osd > notification > media > idle", () => {
+    needM();
+    assert.strictEqual(M.islandState({ osd: false, notification: false, media: false }), "idle");
+    assert.strictEqual(M.islandState({ osd: false, notification: false, media: true }), "media");
+    assert.strictEqual(M.islandState({ osd: false, notification: true, media: true }), "notification");
+    assert.strictEqual(M.islandState({ osd: true, notification: true, media: true }), "osd");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

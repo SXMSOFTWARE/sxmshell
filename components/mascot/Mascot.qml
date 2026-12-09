@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.themes
 import "CatPaths.js" as Cat
+import "../../core/Moments.js" as Moments
 
 // The SxM cat: vector, theme-coloured, with moods and short one-shot
 // animations. It runs no timers of its own; whoever owns it decides when
@@ -29,7 +30,7 @@ Item {
     property color accentColor: Theme.colors.accent
 
     readonly property real k: size / Cat.viewBox.h
-    readonly property string badge: count <= 0 ? "" : count > 9 ? "9+" : "+" + count
+    readonly property string badge: Moments.badgeText(count)
 
     // --- animated internals (viewBox units / degrees) ----------------------
     readonly property real moodLid: mood === "sleepy" || mood === "happy" ? 1 : mood === "tired" ? 0.5 : 0

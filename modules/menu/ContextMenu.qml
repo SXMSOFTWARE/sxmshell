@@ -71,8 +71,10 @@ OverlayWindow {
         id: card
         readonly property real maxX: root.width - width - Theme.spacing.sm
         readonly property real maxY: root.height - height - Theme.spacing.sm
-        x: Math.max(Theme.spacing.sm, Math.min(Menus.x, maxX))
-        y: Math.max(Theme.spacing.sm, Math.min(Menus.y, maxY))
+        // Opens down and right from the point, or up / left when it would
+        // run off the screen (a menu from a bottom bar opens upward).
+        x: Math.max(Theme.spacing.sm, Menus.x > maxX ? Math.min(Menus.x - width, maxX) : Menus.x)
+        y: Math.max(Theme.spacing.sm, Menus.y > maxY ? Math.min(Menus.y - height, maxY) : Menus.y)
         width: Math.max(200, Math.min(320, column.implicitWidth))
         height: column.implicitHeight + Theme.spacing.xs * 2
         radius: Theme.shape.medium

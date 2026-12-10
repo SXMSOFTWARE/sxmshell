@@ -6,6 +6,7 @@ import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick.Effects
 import qs.config
+import qs.core
 import qs.components
 import qs.themes
 
@@ -30,6 +31,7 @@ Item {
 
             Rectangle {
                 id: trayItem
+                objectName: "trayItem"
 
                 required property var modelData
 
@@ -51,21 +53,28 @@ Item {
                     }
                 }
 
+                function click(button) {
+                    const item = trayItem.modelData;
+                    if (button === Qt.RightButton || (button === Qt.LeftButton && item.onlyMenu)) {
+                        if (item.hasMenu && root.barWindow) {
+                            // The app's menu in the shell's own look
+                            // (modules/menu), not the toolkit's.
+                            const w = root.barWindow;
+                            const bottom = Config.bar.position === "bottom";
+                            const p = trayItem.mapToItem(null, 0, bottom ? -6 : trayItem.height + 6);
+                            const y = bottom && w.screen ? w.screen.height - w.height + p.y : p.y;
+                            Menus.showHandle(w.screen, p.x, y, item.menu);
+                        }
+                    } else if (button === Qt.MiddleButton) {
+                        item.secondaryActivate();
+                    } else {
+                        item.activate();
+                    }
+                }
+
                 StateLayer {
                     id: layer
-                    onClicked: mouse => {
-                        const item = trayItem.modelData;
-                        if (mouse.button === Qt.RightButton || (mouse.button === Qt.LeftButton && item.onlyMenu)) {
-                            if (item.hasMenu && root.barWindow) {
-                                const p = trayItem.mapToItem(null, 0, trayItem.height + 6);
-                                item.display(root.barWindow, p.x, p.y);
-                            }
-                        } else if (mouse.button === Qt.MiddleButton) {
-                            item.secondaryActivate();
-                        } else {
-                            item.activate();
-                        }
-                    }
+                    onClicked: mouse => trayItem.click(mouse.button)
                     onWheel: event => trayItem.modelData.scroll(event.angleDelta.y, false)
                 }
 

@@ -79,9 +79,7 @@ ColumnLayout {
                 id: inst
                 required property var modelData
                 readonly property var entry: Widgets.entry(modelData.widget)
-                readonly property var fields: (entry?.manifest?.settings ?? []).filter(s => !s.hidden)
                 readonly property bool expanded: page.open === modelData.id
-                readonly property var style: Widgets.styleOf(modelData)
                 width: parent.width
 
                 SettingRow {
@@ -105,80 +103,9 @@ ColumnLayout {
                     }
                 }
 
-                // How the card is drawn, for every widget.
-                SettingRow {
+                WidgetForm {
                     visible: inst.expanded
-                    label: I18n.t("Style")
-                    description: inst.style.style === "glass" ? I18n.t("See-through; blurred where Hyprland blurs sxmshell-widget") : inst.style.style === "bare" ? I18n.t("No card, just the widget") : I18n.t("Solid card")
-                    Choice {
-                        options: [{ id: "card", label: I18n.t("Card") }, { id: "glass", label: I18n.t("Glass") }, { id: "bare", label: I18n.t("Bare") }]
-                        value: inst.style.style
-                        onPicked: id => Widgets.setStyle(inst.modelData.id, id, inst.style.opacity)
-                    }
-                }
-                SettingRow {
-                    visible: inst.expanded && inst.style.style !== "bare"
-                    label: I18n.t("Opacity")
-                    NumberSlider {
-                        from: 0.2
-                        to: 1
-                        stepSize: 0.05
-                        value: inst.style.opacity
-                        format: v => Math.round(v * 100) + "%"
-                        onMoved: Widgets.setStyle(inst.modelData.id, inst.style.style, Math.round(value * 100) / 100)
-                    }
-                }
-
-                // The instance's settings, built from the manifest.
-                Repeater {
-                    model: inst.expanded ? inst.fields : []
-
-                    SettingRow {
-                        id: field
-                        required property var modelData
-                        readonly property var value: Widgets.settingsOf(inst.modelData)[modelData.key]
-                        label: modelData.label ?? modelData.key
-
-                        Loader {
-                            sourceComponent: field.modelData.type === "boolean" ? toggle : field.modelData.type === "enum" ? choice : text
-                        }
-                        Component {
-                            id: toggle
-                            Switch {
-                                checked: !!field.value
-                                onClicked: Widgets.setSetting(inst.modelData.id, field.modelData.key, !field.value)
-                            }
-                        }
-                        Component {
-                            id: choice
-                            Choice {
-                                options: (field.modelData.options ?? []).map(o => ({ id: String(o), label: String(o) }))
-                                value: String(field.value)
-                                onPicked: id => Widgets.setSetting(inst.modelData.id, field.modelData.key, id)
-                            }
-                        }
-                        Component {
-                            id: text
-                            Field {
-                                implicitWidth: 200
-                                mono: field.modelData.type !== "string"
-                                text: String(field.value ?? "")
-                                onCommitted: t => {
-                                    let v = t;
-                                    if (field.modelData.type === "number") {
-                                        v = Number(t);
-                                        if (!isFinite(v))
-                                            return reset();
-                                        if (field.modelData.min !== undefined)
-                                            v = Math.max(field.modelData.min, v);
-                                        if (field.modelData.max !== undefined)
-                                            v = Math.min(field.modelData.max, v);
-                                    }
-                                    Widgets.setSetting(inst.modelData.id, field.modelData.key, v);
-                                }
-                            }
-                        }
-                    }
+                    instance: inst.modelData
                 }
             }
         }
@@ -192,39 +119,48 @@ ColumnLayout {
         Repeater {
             model: Widgets.lockInstances
 
-            SettingRow {
-                id: lockRow
+            Column {
+                id: lockItem
                 required property var modelData
                 readonly property var entry: Widgets.entry(modelData.widget)
-                readonly property var style: Widgets.styleOf(modelData)
-                objectName: "lockRow"
-                label: entry?.manifest?.name ?? modelData.widget
-                description: Widgets.lockAllowed(entry) ? "" : I18n.t("Not shown: only built-in widgets made for the lock screen")
+                readonly property bool expanded: page.open === modelData.id
+                width: parent.width
 
-                Row {
-                    spacing: Theme.spacing.sm
-                    Dropdown {
-                        width: 150
-                        mono: false
-                        options: ["top-left", "top-right", "left", "right", "bottom-left", "bottom-right"]
-                        value: lockRow.modelData.slot
-                        label: v => page.slotNames[v] ?? v
-                        onPicked: v => Widgets.setLockSlot(lockRow.modelData.id, v)
-                    }
-                    Choice {
-                        options: [{ id: "card", label: I18n.t("Card") }, { id: "glass", label: I18n.t("Glass") }, { id: "bare", label: I18n.t("Bare") }]
-                        value: lockRow.style.style
-                        onPicked: id => Widgets.setLockStyle(lockRow.modelData.id, id, lockRow.style.opacity)
-                    }
-                    TextButton {
-                        text: page.armed === lockRow.modelData.id ? I18n.t("Again to remove") : I18n.t("Remove")
-                        onClicked: {
-                            if (page.armed === lockRow.modelData.id)
-                                Widgets.removeLock(lockRow.modelData.id);
-                            else
-                                page.armed = lockRow.modelData.id;
+                SettingRow {
+                    objectName: "lockRow"
+                    label: lockItem.entry?.manifest?.name ?? lockItem.modelData.widget
+                    description: Widgets.lockAllowed(lockItem.entry) ? "" : I18n.t("Not shown: only built-in widgets made for the lock screen")
+
+                    Row {
+                        spacing: Theme.spacing.sm
+                        Dropdown {
+                            width: 150
+                            mono: false
+                            options: ["top-left", "top-right", "left", "right", "bottom-left", "bottom-right"]
+                            value: lockItem.modelData.slot
+                            label: v => page.slotNames[v] ?? v
+                            onPicked: v => Widgets.setLockSlot(lockItem.modelData.id, v)
+                        }
+                        TextButton {
+                            text: lockItem.expanded ? I18n.t("Close") : I18n.t("Settings")
+                            onClicked: page.open = lockItem.expanded ? "" : lockItem.modelData.id
+                        }
+                        TextButton {
+                            text: page.armed === lockItem.modelData.id ? I18n.t("Again to remove") : I18n.t("Remove")
+                            onClicked: {
+                                if (page.armed === lockItem.modelData.id)
+                                    Widgets.removeLock(lockItem.modelData.id);
+                                else
+                                    page.armed = lockItem.modelData.id;
+                            }
                         }
                     }
+                }
+
+                WidgetForm {
+                    visible: lockItem.expanded
+                    instance: lockItem.modelData
+                    lock: true
                 }
             }
         }

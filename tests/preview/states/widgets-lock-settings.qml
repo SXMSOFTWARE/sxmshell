@@ -12,6 +12,7 @@ QtObject {
     property bool checked: false
     property int grabAt: 1400
     property int finishAt: 1600
+    property string notes: ""
 
     function find(item, name, out) {
         if (!item)
@@ -36,6 +37,10 @@ QtObject {
             Widgets.addLock("org.sxmshell.media", "bottom-right");
             Widgets.setLockSlot(a, "top-left");
             Widgets.setLockStyle(a, "card", 0.6);
+            root.notes = Widgets.addLock("org.sxmshell.notes", "right");
+            // Open the notes entry: its form lists the text too (it cannot
+            // be typed on the lock screen itself).
+            StubDesktop.windowByNamespace("sxmshell-settings").pageLoader.item.open = root.notes;
         }
     }
     property Timer check: Timer {
@@ -45,13 +50,26 @@ QtObject {
             root.checked = true;
             const w = StubDesktop.windowByNamespace("sxmshell-settings");
             const rows = root.find(w.contentItem, "lockRow", []);
-            if (rows.length !== 2)
+            if (rows.length !== 3)
                 console.warn("lock rows:", rows.length);
+            const forms = root.find(w.contentItem, "widgetForm", []);
+            const form = forms.find(f => f.instance.id === root.notes);
+            if (!form || JSON.stringify(form.fieldKeys) !== '["title","mono","text"]' || !form.lock)
+                console.warn("notes lock form:", form ? JSON.stringify(form.fieldKeys) : "none");
+            else {
+                form.commit("text", "back at 3");
+                form.commit("mono", true);
+            }
+            const n = Config.widgets.lock.find(i => i.id === root.notes);
+            if (!n || n.settings.text !== "back at 3" || n.settings.mono !== true)
+                console.warn("lock setting not saved:", JSON.stringify(n));
+            if (Config.widgets.instances.some(i => i.settings && i.settings.text === "back at 3"))
+                console.warn("lock setting went to a desktop widget");
             const cal = Config.widgets.lock.find(i => i.widget === "org.sxmshell.calendar");
             if (!cal || cal.slot !== "top-left" || cal.style !== "card" || cal.opacity !== 0.6)
                 console.warn("calendar lock entry:", JSON.stringify(cal));
-            if (rows.length)
-                w.pageFlick.contentY = Math.max(0, rows[0].mapToItem(w.pageFlick.contentItem, 0, 0).y - 120);
+            if (form)
+                w.pageFlick.contentY = Math.max(0, form.mapToItem(w.pageFlick.contentItem, 0, 0).y - 260);
         }
     }
 

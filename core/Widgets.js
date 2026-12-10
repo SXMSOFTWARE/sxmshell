@@ -230,3 +230,35 @@ function lockSlots(list) {
         out[LOCK_SLOTS.indexOf(i.slot) >= 0 ? i.slot : "bottom-right"].push(i);
     return out;
 }
+
+// A typed-in value for a manifest setting, or undefined when it does not
+// fit (the form then keeps the old value).
+function coerceSetting(field, value) {
+    switch (field.type) {
+    case "number": {
+        let v = Number(value);
+        if (value === "" || !isFinite(v))
+            return undefined;
+        if (field.min !== undefined)
+            v = Math.max(field.min, v);
+        if (field.max !== undefined)
+            v = Math.min(field.max, v);
+        return v;
+    }
+    case "boolean":
+        return value === true || value === 1 || value === "true";
+    case "enum":
+        return (field.options || []).map(String).indexOf(String(value)) >= 0 ? String(value) : undefined;
+    case "color":
+        return /^#[0-9a-fA-F]{6}$/.test(String(value)) ? String(value).toLowerCase() : undefined;
+    default:
+        return String(value);
+    }
+}
+
+// The settings a form shows. Hidden ones (a note's text) are edited in the
+// widget itself on the desktop; on the lock screen it is read-only, so the
+// form shows them there.
+function formFields(m, lock) {
+    return ((m && m.settings) || []).filter(s => lock || !s.hidden);
+}

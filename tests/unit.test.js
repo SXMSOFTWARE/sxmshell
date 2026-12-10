@@ -1343,4 +1343,27 @@ test("Widgets.lockSlots: instances by slot, in order", () => {
     assert.deepStrictEqual(plain(s["top-left"]), []);
 });
 
+// One rule for every settings form (desktop and lock screen).
+test("Widgets.coerceSetting: numbers in range, enums from the list, booleans", () => {
+    const n = { key: "bars", type: "number", min: 8, max: 48, default: 32 };
+    assert.strictEqual(WG.coerceSetting(n, "100"), 48);
+    assert.strictEqual(WG.coerceSetting(n, "3"), 8);
+    assert.strictEqual(WG.coerceSetting(n, "20"), 20);
+    assert.strictEqual(WG.coerceSetting(n, "abc"), undefined);
+    const e = { key: "look", type: "enum", options: ["bars", "dots"], default: "bars" };
+    assert.strictEqual(WG.coerceSetting(e, "dots"), "dots");
+    assert.strictEqual(WG.coerceSetting(e, "neon"), undefined);
+    assert.strictEqual(WG.coerceSetting({ type: "boolean" }, "false"), false);
+    assert.strictEqual(WG.coerceSetting({ type: "boolean" }, 1), true);
+    assert.strictEqual(WG.coerceSetting({ type: "string" }, 12), "12");
+    assert.strictEqual(WG.coerceSetting({ type: "color" }, "#A1b2C3"), "#a1b2c3");
+    assert.strictEqual(WG.coerceSetting({ type: "color" }, "red"), undefined);
+});
+test("Widgets.formFields: hidden ones only where they cannot be typed in place", () => {
+    const m = { settings: [{ key: "title", type: "string" }, { key: "text", type: "string", hidden: true }] };
+    assert.deepStrictEqual(plain(WG.formFields(m, false).map(f => f.key)), ["title"]);
+    assert.deepStrictEqual(plain(WG.formFields(m, true).map(f => f.key)), ["title", "text"]);
+    assert.deepStrictEqual(plain(WG.formFields(null, true)), []);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

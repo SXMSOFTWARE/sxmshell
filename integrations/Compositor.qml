@@ -77,12 +77,12 @@ Singleton {
             Hyprland.dispatch(t);
     }
 
-    // Super+N: the first unused workspace (1..workspaces.limit). Returns its
-    // number, or -1 when all are in use.
+    // Super+N: the first unused workspace (no limit unless workspaces.limit
+    // is set). Returns its number, or -1 when all are in use.
     function newWorkspace() {
         if (!isHyprland)
             return -1;
-        const id = OV.firstEmpty(workspaces.map(w => w.id), Math.max(1, Config.workspaces.limit));
+        const id = OV.firstEmpty(workspaces.map(w => w.id), Math.max(0, Config.workspaces.limit));
         if (id > 0)
             switchWorkspace(id);
         else
@@ -97,7 +97,7 @@ Singleton {
 
     function cycleWorkspace(delta) {
         if (isHyprland)
-            root.dispatch("workspace " + (delta > 0 ? "e+1" : "e-1"));
+            root.dispatch("workspace " + (delta > 0 ? "r+1" : "r-1"));
     }
 
     // --- Windows -------------------------------------------------------

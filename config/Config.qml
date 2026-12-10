@@ -55,6 +55,12 @@ Singleton {
                 adapter.workspaces.count = 5;
             adapter.workspaces.rev = 1;
         }
+        // 2: no workspace limit by default (it was 10).
+        if (adapter.workspaces.rev < 2) {
+            if (adapter.workspaces.limit === 10)
+                adapter.workspaces.limit = 0;
+            adapter.workspaces.rev = 2;
+        }
     }
 
     // Make sure ~/.config/sxmshell exists before the file is opened.
@@ -175,8 +181,9 @@ Singleton {
                 property int count: 5
                 // 1: the default count went from 6 to 5 (an untouched 6 becomes 5).
                 property int rev: 0
-                // Super+N opens the first unused workspace, up to this many.
-                property int limit: 10
+                // Super+N opens the first unused workspace, up to this many
+                // (0: no limit).
+                property int limit: 0
                 property bool showEmpty: true
                 property bool perMonitor: false
                 property bool showNumbers: true

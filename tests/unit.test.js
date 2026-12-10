@@ -1573,6 +1573,9 @@ test("Hypr.luaDispatch maps workspace numbers and relative moves", () => {
     assert.strictEqual(HY.luaDispatch("workspace 4"), 'hl.dsp.focus({ workspace = 4 })');
     assert.strictEqual(HY.luaDispatch("workspace e+1"), 'hl.dsp.focus({ workspace = "e+1" })');
     assert.strictEqual(HY.luaDispatch("workspace e-1"), 'hl.dsp.focus({ workspace = "e-1" })');
+    // Next / previous including empty ones (a new workspace past the last).
+    assert.strictEqual(HY.luaDispatch("workspace r+1"), 'hl.dsp.focus({ workspace = "r+1" })');
+    assert.strictEqual(HY.luaDispatch("workspace r-1"), 'hl.dsp.focus({ workspace = "r-1" })');
 });
 
 test("Hypr.luaDispatch maps focuswindow and exit", () => {
@@ -1729,6 +1732,9 @@ test("Overview.firstEmpty: the lowest unused workspace up to the limit", () => {
     assert.strictEqual(OV.firstEmpty([], 10), 1);
     assert.strictEqual(OV.firstEmpty([1, 2, 3], 3), -1);
     assert.strictEqual(OV.firstEmpty([1, -98, 2], 10), 3);
+    // No limit (0): always the next free number, past any count.
+    assert.strictEqual(OV.firstEmpty([1, 2, 3], 0), 4);
+    assert.strictEqual(OV.firstEmpty(Array.from({ length: 25 }, (_, i) => i + 1), 0), 26);
 });
 
 test("Overview.moveLocal moves a window between workspaces in the model", () => {

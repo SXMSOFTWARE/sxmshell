@@ -98,7 +98,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "global", "arg": "sxmshell:lock"})
         self.assertEqual(b["Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-screen"})
-        self.assertEqual(len(b), 20)
+        self.assertEqual(len(b), 44)
         self.assertEqual(b["SUPER + N"]["action"], {"kind": "global", "arg": "sxmshell:workspace-new"})
 
     def test_falls_back_to_ipc_without_global(self):
@@ -107,7 +107,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + SHIFT + N"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call notifications toggleDnd"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call screenshot capture screen"})
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call lock lock"})
-        self.assertEqual(len(b), 20)
+        self.assertEqual(len(b), 44)
 
     def test_falls_back_to_ipc_when_global_rejects_arguments(self):
         b = keys(run(global_fails=True))
@@ -126,7 +126,7 @@ class Integration(unittest.TestCase):
 
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
-        self.assertEqual(len(keys(log)), 20)
+        self.assertEqual(len(keys(log)), 44)
         self.assertIn("~/.config/quickshell/sxmshell/scripts/start.sh", log["exec"])
         warn = [c for c in log["exec"] if "notify-send" in c]
         self.assertEqual(len(warn), 1)
@@ -165,7 +165,31 @@ class Integration(unittest.TestCase):
         with open(os.path.join(ROOT, "core", "Keybinds.js")) as f:
             js = f.read()
         want = set(re.findall(r'\{ id: "[^"]+", keys: "([^"]+)"', js))
-        self.assertEqual(set(keys(run())), want)
+        got = {k for k in keys(run()) if not re.match(r"SUPER \+ (SHIFT \+ |CTRL \+ )?([0-9]|mouse_(up|down)|LEFT|RIGHT)$", k)}
+        self.assertEqual(got, want)
+
+    def test_workspace_keys_go_anywhere_even_empty(self):
+        log = run()
+        b = keys(log)
+        # Super+1..9, 0 = 10: that workspace on this monitor, empty or not
+        # (not jumping to the monitor where it happens to be open).
+        self.assertEqual(b["SUPER + 1"]["action"], {"kind": "focus", "arg": {"workspace": 1, "on_current_monitor": True}})
+        self.assertEqual(b["SUPER + 0"]["action"], {"kind": "focus", "arg": {"workspace": 10, "on_current_monitor": True}})
+        self.assertEqual(b["SUPER + SHIFT + 3"]["action"], {"kind": "window.move", "arg": {"workspace": 3}})
+        # Next / previous count empty workspaces too: going on past the last
+        # one opens a new one (r+1, not e+1 which skips to the next in use).
+        for k in ("SUPER + CTRL + RIGHT", "SUPER + mouse_down"):
+            self.assertEqual(b[k]["action"], {"kind": "focus", "arg": {"workspace": "r+1"}}, k)
+        for k in ("SUPER + CTRL + LEFT", "SUPER + mouse_up"):
+            self.assertEqual(b[k]["action"], {"kind": "focus", "arg": {"workspace": "r-1"}}, k)
+        # They replace the example config's binds on the same keys.
+        self.assertIn("SUPER + mouse_down", log["unbinds"])
+        self.assertIn("SUPER + 1", log["unbinds"])
+
+    def test_workspace_keys_can_be_left_to_the_config(self):
+        log = run(files={"sxmshell-binds.lua": "return { keys = {}, extra = {}, workspace_keys = false }\n"})
+        self.assertNotIn("SUPER + 1", keys(log))
+        self.assertNotIn("SUPER + mouse_down", keys(log))
 
     def test_keys_changed_in_settings(self):
         data = ('return { keys = { ["launcher"] = "SUPER + D", ["power"] = "" },\n'
@@ -180,7 +204,7 @@ class Integration(unittest.TestCase):
         self.assertNotIn("SUPER + SPACE", b)
         self.assertNotIn("SUPER + ESCAPE", b)
         self.assertEqual(b["SUPER + B"]["action"], {"kind": "exec", "arg": "zen-browser"})
-        self.assertEqual(b["SUPER + 1"]["action"], {"kind": "focus", "arg": {"workspace": 1}})
+        self.assertEqual(b["SUPER + 1"]["action"], {"kind": "focus", "arg": {"workspace": 1, "on_current_monitor": True}})
         self.assertEqual(b["SUPER + SHIFT + 1"]["action"], {"kind": "window.move", "arg": {"workspace": 1, "follow": False}})
         self.assertNotIn("SUPER + X", b)
         # Right Ctrl types what AltGr types (@ with Right Ctrl + Q), on top

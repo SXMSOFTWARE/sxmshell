@@ -23,7 +23,7 @@ OverlayWindow {
     property var data_: OV.build("", "", Config.workspaces.count)
     property int selected: 1
     readonly property int columns: Math.min(5, Math.max(1, data_.workspaces.length + (canAdd ? 1 : 0)))
-    readonly property bool canAdd: data_.workspaces.length < Config.workspaces.limit
+    readonly property bool canAdd: Config.workspaces.limit <= 0 || data_.workspaces.length < Config.workspaces.limit
     readonly property real cellWidth: Math.min(300, (width * 0.8 - (columns - 1) * Theme.spacing.lg) / columns)
     readonly property real cellHeight: cellWidth / Math.max(0.5, data_.aspect)
 
@@ -64,7 +64,7 @@ OverlayWindow {
     // nothing new.
     function addWorkspace() {
         const id = data_.workspaces.length + 1;
-        if (id > Config.workspaces.limit)
+        if (Config.workspaces.limit > 0 && id > Config.workspaces.limit)
             return;
         Config.workspaces.count = Math.max(Config.workspaces.count, id);
         data_ = OV.withCount(data_, id);
@@ -302,7 +302,7 @@ OverlayWindow {
             }
         }
 
-        // One more workspace after the last tile (up to workspaces.limit).
+        // One more workspace after the last tile (no limit unless set).
         // A window dropped here moves to it.
         Rectangle {
             objectName: "addWorkspaceTile"

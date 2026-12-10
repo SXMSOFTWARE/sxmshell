@@ -12,7 +12,7 @@ function luaDispatch(cmd) {
     let m = /^workspace (\d+)$/.exec(s);
     if (m)
         return "hl.dsp.focus({ workspace = " + Number(m[1]) + " })";
-    m = /^workspace (e[+-]\d+)$/.exec(s);
+    m = /^workspace ([er][+-]\d+)$/.exec(s);
     if (m)
         return 'hl.dsp.focus({ workspace = "' + m[1] + '" })';
     m = /^focuswindow (address:0x[0-9a-fA-F]+)$/.exec(s);

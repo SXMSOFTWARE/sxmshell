@@ -8,7 +8,7 @@ import qs.core
 // means no island.
 Scope {
     Variants {
-        model: LayoutManager.islandShown ? Quickshell.screens : []
+        model: Quickshell.screens.filter(s => LayoutManager.forScreen(s.name).islandShown)
 
         CatIsland {}
     }

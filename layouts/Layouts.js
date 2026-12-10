@@ -111,3 +111,10 @@ function osdPlacement(s) {
     const lift = s.dock && s.dockPosition === "bottom" ? s.dockThickness : 0;
     return { edge: "bottom", margin: 48 + lift };
 }
+
+// config.json -> layout.screens: { "HDMI-A-1": "minimal" }. A screen not
+// listed, or listed with a layout that does not exist, uses the main one.
+function screenLayoutId(screens, name, mainId, known) {
+    const id = screens && typeof screens === "object" ? screens[name] : undefined;
+    return typeof id === "string" && known.indexOf(id) >= 0 ? id : mainId;
+}

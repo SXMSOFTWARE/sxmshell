@@ -13,7 +13,7 @@ import qs.themes
 WlrLayershell {
     id: root
 
-    readonly property var placement: LayoutManager.osdPlacement
+    readonly property var placement: Compositor.focusedScreen ? LayoutManager.forScreen(Compositor.focusedScreen.name).osdPlacement : LayoutManager.osdPlacement
     readonly property bool showing: placement !== null && Osd.active
 
     screen: Compositor.focusedScreen

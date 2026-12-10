@@ -296,6 +296,8 @@ Singleton {
             property JsonObject layout: JsonObject {
                 property string id: "catisland"
                 property var overrides: ({})
+                // Per screen: { "HDMI-A-1": "minimal" }; others use `id`.
+                property var screens: ({})
             }
 
             // Reserved for the desktop widget system (see WIDGET_DEVELOPMENT.md).

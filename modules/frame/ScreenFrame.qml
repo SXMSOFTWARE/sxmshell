@@ -16,11 +16,12 @@ Scope {
     id: root
 
     required property ShellScreen modelData
-    readonly property int thickness: LayoutManager.frame.thickness ?? 6
-    readonly property int radius: LayoutManager.frame.radius ?? 14
-    readonly property bool barTop: LayoutManager.barShown && Config.bar.position === "top"
-    readonly property bool barBottom: LayoutManager.barShown && Config.bar.position === "bottom"
-    readonly property int barSpace: LayoutManager.barShown ? Config.bar.height : 0
+    readonly property var lay: LayoutManager.forScreen(modelData.name)
+    readonly property int thickness: root.lay.frame.thickness ?? 6
+    readonly property int radius: root.lay.frame.radius ?? 14
+    readonly property bool barTop: root.lay.barShown && Config.bar.position === "top"
+    readonly property bool barBottom: root.lay.barShown && Config.bar.position === "bottom"
+    readonly property int barSpace: root.lay.barShown ? Config.bar.height : 0
 
     WlrLayershell {
         screen: root.modelData

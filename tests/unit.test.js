@@ -1056,4 +1056,14 @@ test("Privacy.summary: what is on and who is using it", () => {
     assert.strictEqual(PV.summary({ mic: [], camera: [], screen: false }), "");
 });
 
+// ---- Per-screen layouts ------------------------------------------------------
+test("screenLayoutId: the screen's own layout when it is known", () => {
+    const known = ["catisland", "minimal", "frame"];
+    assert.strictEqual(L.screenLayoutId({ "HDMI-A-1": "minimal" }, "HDMI-A-1", "catisland", known), "minimal");
+    assert.strictEqual(L.screenLayoutId({ "HDMI-A-1": "minimal" }, "eDP-1", "catisland", known), "catisland");
+    assert.strictEqual(L.screenLayoutId({ "HDMI-A-1": "nope" }, "HDMI-A-1", "catisland", known), "catisland");
+    assert.strictEqual(L.screenLayoutId(null, "HDMI-A-1", "frame", known), "frame");
+    assert.strictEqual(L.screenLayoutId({ "HDMI-A-1": "" }, "HDMI-A-1", "frame", known), "frame");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

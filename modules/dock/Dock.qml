@@ -23,6 +23,7 @@ WlrLayershell {
     id: root
 
     required property ShellScreen modelData
+    readonly property var lay: LayoutManager.forScreen(modelData.name)
 
     readonly property string position: Config.dock.position
     readonly property bool vertical: position === "left" || position === "right"
@@ -34,10 +35,10 @@ WlrLayershell {
     readonly property int labelRoom: 44
     readonly property bool hovered: hover.hovered
     // Bar sections beside the apps (layouts without a top bar).
-    readonly property var leading: LayoutManager.dockSections("leading")
-    readonly property var trailing: LayoutManager.dockSections("trailing")
+    readonly property var leading: root.lay.dockSections("leading")
+    readonly property var trailing: root.lay.dockSections("trailing")
     // The SxM cat replaces the plain launcher icon (mascot.placement "dock").
-    readonly property bool catLauncher: Config.mascot.enabled && Config.mascot.placement === "dock" && (LayoutManager.current.shells?.dock?.mascot ?? true)
+    readonly property bool catLauncher: Config.mascot.enabled && Config.mascot.placement === "dock" && (root.lay.current.shells?.dock?.mascot ?? true)
     readonly property bool revealed: !Config.dock.autoHide || hovered || ShellState.launcherOpen || items.length === 0
 
     readonly property var items: {

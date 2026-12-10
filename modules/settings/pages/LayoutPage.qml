@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.config
 import qs.core
 import qs.components
@@ -195,6 +196,37 @@ ColumnLayout {
 
                     StateLayer {
                         onClicked: Config.layout.id = card.modelData
+                    }
+                }
+            }
+        }
+    }
+
+    // Only with more than one screen: each can have its own layout.
+    Section {
+        visible: Quickshell.screens.length > 1
+        title: "Per screen"
+        note: "A screen set to Same uses the layout picked above. Popups (control center, calendar) follow the main layout."
+
+        Repeater {
+            model: Quickshell.screens
+
+            SettingRow {
+                id: screenRow
+                required property ShellScreen modelData
+                label: modelData.name
+                Dropdown {
+                    mono: false
+                    options: [""].concat(LayoutManager.builtIn)
+                    value: Config.layout.screens?.[screenRow.modelData.name] ?? ""
+                    label: v => v === "" ? "Same (" + (LayoutManager.defs[LayoutManager.id]?.name ?? LayoutManager.id) + ")" : (LayoutManager.defs[v]?.name ?? v)
+                    onPicked: v => {
+                        const m = Object.assign({}, Config.layout.screens);
+                        if (v === "")
+                            delete m[screenRow.modelData.name];
+                        else
+                            m[screenRow.modelData.name] = v;
+                        Config.layout.screens = m;
                     }
                 }
             }

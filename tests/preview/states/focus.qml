@@ -11,7 +11,7 @@ QtObject {
 
     property bool checked: false
     property int grabAt: 900
-    property int finishAt: 3200
+    property int finishAt: 6000
 
     property Timer early: Timer {
         interval: 1100
@@ -27,12 +27,21 @@ QtObject {
             // Runs out by itself.
             Focus.start(25);
             Focus.endsAt = Date.now() + 1000;
+            root.ended.start();
         }
     }
+    // Waits for the session to run out (the service ticks once a second,
+    // so the end can land up to a second late on a busy machine).
+    property int waited: 0
     property Timer ended: Timer {
-        interval: 2600
-        running: true
+        interval: 200
+        repeat: true
+        running: false
         onTriggered: {
+            root.waited += interval;
+            if (Focus.active && root.waited < 4000)
+                return;
+            stop();
             if (Focus.active)
                 console.warn("focus still on after its end");
             if (Config.notifications.dnd)

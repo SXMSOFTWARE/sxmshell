@@ -6,7 +6,7 @@ import qs.core
 // The frame layout's screen border, one per screen.
 Scope {
     Variants {
-        model: LayoutManager.frame.enabled ? Quickshell.screens : []
+        model: Quickshell.screens.filter(s => LayoutManager.forScreen(s.name).frame.enabled)
 
         ScreenFrame {}
     }

@@ -10,6 +10,7 @@
   "sxmshell": ">=0.1.0",
   "dependencies": { "services": ["Weather"] },
   "permissions": [],
+  "lockScreen": true,
   "size": { "defaultWidth": 304, "defaultHeight": 144, "resizable": true },
   "settings": [
     { "key": "days", "label": "Days shown", "type": "number", "default": 3, "min": 0, "max": 4 }

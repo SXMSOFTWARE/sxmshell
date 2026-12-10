@@ -8,6 +8,7 @@
   "entry": "Hello.qml",
   "sxmshell": ">=0.1.0",
   "permissions": ["network"],
+  "lockScreen": true,
   "size": { "defaultWidth": 240, "defaultHeight": 120, "resizable": true },
   "settings": [{ "key": "greeting", "label": "Greeting", "type": "string", "default": "Merhaba" }]
 }

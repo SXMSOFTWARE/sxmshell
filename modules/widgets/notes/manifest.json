@@ -11,6 +11,7 @@
   "entry": "NotesWidget.qml",
   "sxmshell": ">=0.1.0",
   "permissions": [],
+  "lockScreen": true,
   "size": {
     "defaultWidth": 280,
     "defaultHeight": 200,

@@ -334,6 +334,9 @@ Singleton {
                 property var instances: []
                 // Third-party widgets the user allowed: id -> "id@version:permissions".
                 property var approvals: ({})
+                // Lock screen: { id, widget, slot, style, opacity, settings };
+                // built-in widgets only (see Widgets.js lockAllowed).
+                property var lock: []
             }
         }
     }

@@ -11,6 +11,7 @@
   "quickshell": ">=0.2.0",
   "dependencies": { "services": ["Time"] },
   "permissions": [],
+  "lockScreen": true,
   "size": { "defaultWidth": 360, "defaultHeight": 160, "resizable": true },
   "settings": [
     { "key": "showSeconds", "label": "Show seconds", "type": "boolean", "default": false },

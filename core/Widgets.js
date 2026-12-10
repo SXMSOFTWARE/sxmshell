@@ -195,3 +195,38 @@ function chrome(s) {
         return { fill: round(0.42 * s.opacity), border: 0.1, highlight: 0.16, blur: true };
     return { fill: round(0.86 * s.opacity), border: 0.08, highlight: 0, blur: false };
 }
+
+// Lock screen widgets. Only built-in widgets whose manifest says
+// "lockScreen": true may show there: nothing third-party ever runs while
+// the session is locked, whatever was approved for the desktop.
+var LOCK_SLOTS = ["top-left", "top-right", "left", "right", "bottom-left", "bottom-right"];
+
+function lockAllowed(e) {
+    return !!e && !!e.builtIn && (!e.errors || e.errors.length === 0) && !!e.manifest && e.manifest.lockScreen === true;
+}
+
+function newLockInstance(m, existing, slot) {
+    let n = 0;
+    for (const i of existing) {
+        const k = /^l(\d+)$/.exec(i.id || "");
+        if (k)
+            n = Math.max(n, Number(k[1]));
+    }
+    return {
+        id: "l" + (n + 1),
+        widget: m.id,
+        slot: LOCK_SLOTS.indexOf(slot) >= 0 ? slot : "bottom-right",
+        style: "glass",
+        opacity: 1,
+        settings: {}
+    };
+}
+
+function lockSlots(list) {
+    const out = {};
+    for (const s of LOCK_SLOTS)
+        out[s] = [];
+    for (const i of list || [])
+        out[LOCK_SLOTS.indexOf(i.slot) >= 0 ? i.slot : "bottom-right"].push(i);
+    return out;
+}

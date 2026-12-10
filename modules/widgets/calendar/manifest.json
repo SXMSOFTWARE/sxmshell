@@ -10,6 +10,7 @@
   "sxmshell": ">=0.1.0",
   "dependencies": { "services": ["Time"] },
   "permissions": [],
+  "lockScreen": true,
   "size": { "defaultWidth": 280, "defaultHeight": 272, "resizable": true },
   "settings": [
     { "key": "showOtherMonths", "label": "Days of other months", "type": "boolean", "default": true }

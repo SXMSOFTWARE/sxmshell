@@ -10,6 +10,7 @@
   "sxmshell": ">=0.1.0",
   "dependencies": { "services": ["Cava"], "binaries": ["cava"] },
   "permissions": [],
+  "lockScreen": true,
   "size": { "defaultWidth": 400, "defaultHeight": 136, "resizable": true },
   "settings": [
     { "key": "look", "label": "Look", "type": "enum", "options": ["bars", "mirror", "dots"], "default": "bars" },

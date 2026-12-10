@@ -1318,4 +1318,29 @@ test("LiveWallpaper.command: one linux-wallpaperengine for several screens", () 
     assert.strictEqual(LW.command(v, ["DP-1", "HDMI-A-1"], {})[4], "*");
 });
 
+// Lock screen widgets: built-in ones that say they suit the lock screen,
+// in six slots around the clock.
+test("Widgets.lockAllowed: built-in, sound and marked for the lock screen", () => {
+    const m = { id: "org.sxmshell.clock", lockScreen: true };
+    assert.strictEqual(WG.lockAllowed({ manifest: m, builtIn: true, errors: [] }), true);
+    assert.strictEqual(WG.lockAllowed({ manifest: Object.assign({}, m, { lockScreen: false }), builtIn: true, errors: [] }), false);
+    assert.strictEqual(WG.lockAllowed({ manifest: m, builtIn: true, errors: ["x"] }), false);
+    // Third-party code never runs on the lock screen, approved or not.
+    assert.strictEqual(WG.lockAllowed({ manifest: m, builtIn: false, errors: [] }), false);
+    assert.strictEqual(WG.lockAllowed(null), false);
+});
+test("Widgets.newLockInstance: an id of its own and a known slot", () => {
+    const a = WG.newLockInstance({ id: "org.sxmshell.weather" }, [{ id: "l2" }, { id: "w9" }], "bottom-left");
+    assert.deepStrictEqual(plain(a), { id: "l3", widget: "org.sxmshell.weather", slot: "bottom-left", style: "glass", opacity: 1, settings: {} });
+    assert.strictEqual(WG.newLockInstance({ id: "x.y.z" }, [], "middle").slot, "bottom-right");
+});
+test("Widgets.lockSlots: instances by slot, in order", () => {
+    const list = [{ id: "l1", slot: "left" }, { id: "l2", slot: "bottom-right" }, { id: "l3", slot: "left" }, { id: "l4", slot: "nowhere" }];
+    const s = WG.lockSlots(list);
+    assert.deepStrictEqual(plain(WG.LOCK_SLOTS), ["top-left", "top-right", "left", "right", "bottom-left", "bottom-right"]);
+    assert.deepStrictEqual(plain(s.left.map(i => i.id)), ["l1", "l3"]);
+    assert.deepStrictEqual(plain(s["bottom-right"].map(i => i.id)), ["l2", "l4"]);
+    assert.deepStrictEqual(plain(s["top-left"]), []);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

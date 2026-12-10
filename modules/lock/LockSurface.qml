@@ -8,6 +8,7 @@ import qs.components.mascot
 import qs.services
 import qs.themes
 import qs.core
+import qs.modules.widgets
 
 // One lock screen per monitor. Quiet on purpose: the time, who is logged
 // in, a password line and the cat. Nothing here can unlock without PAM.
@@ -55,6 +56,46 @@ WlSessionLockSurface {
             color: Theme.colors.onSurfaceVariant
             font.family: Theme.font.mono
             font.pixelSize: 13
+        }
+
+        // Widgets the user put on the lock screen (Settings -> Widgets ->
+        // Lock screen), in six slots around the clock. Built-in widgets
+        // only: WidgetCard leaves out anything Widgets.lockAllowed refuses.
+        Repeater {
+            model: [
+                { slot: "top-left", h: -1, v: -1 },
+                { slot: "top-right", h: 1, v: -1 },
+                { slot: "left", h: -1, v: 0 },
+                { slot: "right", h: 1, v: 0 },
+                { slot: "bottom-left", h: -1, v: 1 },
+                { slot: "bottom-right", h: 1, v: 1 }
+            ]
+
+            Column {
+                id: slot
+
+                required property var modelData
+                readonly property var list: Widgets.lockSlots[modelData.slot] ?? []
+
+                x: modelData.h < 0 ? 48 : parent.width - width - 48
+                y: modelData.v < 0 ? 80 : modelData.v > 0 ? parent.height - height - 80 : (parent.height - height) / 2
+                spacing: Theme.spacing.lg
+                visible: list.length > 0
+
+                Repeater {
+                    model: slot.list
+
+                    WidgetCard {
+                        required property var modelData
+                        readonly property var size: entry?.manifest?.size ?? ({})
+                        instance: modelData
+                        locked: true
+                        allowed: Widgets.lockAllowed(entry)
+                        width: size.defaultWidth ?? 280
+                        height: size.defaultHeight ?? 160
+                    }
+                }
+            }
         }
 
         // Top right: battery, if any.

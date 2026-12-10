@@ -20,6 +20,10 @@ Singleton {
     property bool scanned: false
     property bool editing: false
     readonly property var instances: Config.widgets.instances ?? []
+    readonly property var lockInstances: Config.widgets.lock ?? []
+    readonly property var lockSlots: W.lockSlots(lockInstances)
+    // Catalog entries that may go on the lock screen.
+    readonly property var lockCatalog: catalog.filter(e => W.lockAllowed(e))
 
     function refresh() {
         scan.running = false;
@@ -91,6 +95,39 @@ Singleton {
     }
     function setStyle(id, style, opacity) {
         Config.widgets.instances = instances.map(i => i.id === id ? Object.assign({}, i, W.styleOf({ style: style, opacity: opacity })) : i);
+    }
+    // Lock screen widgets: built-in ones marked lockScreen only.
+    function lockAllowed(e) {
+        return W.lockAllowed(e);
+    }
+    function addLock(widgetId, slot) {
+        const e = entry(widgetId);
+        if (!W.lockAllowed(e))
+            return "";
+        const inst = W.newLockInstance(e.manifest, lockInstances, slot);
+        Config.widgets.lock = lockInstances.concat([inst]);
+        return inst.id;
+    }
+    function removeLock(id) {
+        Config.widgets.lock = lockInstances.filter(i => i.id !== id);
+    }
+    function updateLock(id, change) {
+        Config.widgets.lock = lockInstances.map(i => i.id === id ? Object.assign({}, i, change) : i);
+    }
+    function setLockSlot(id, slot) {
+        if (W.LOCK_SLOTS.indexOf(slot) >= 0)
+            updateLock(id, { slot: slot });
+    }
+    function setLockStyle(id, style, opacity) {
+        updateLock(id, W.styleOf({ style: style, opacity: opacity }));
+    }
+    function setLockSetting(id, key, value) {
+        const i = lockInstances.find(x => x.id === id);
+        if (!i)
+            return;
+        const s = Object.assign({}, i.settings);
+        s[key] = value;
+        updateLock(id, { settings: s });
     }
     function toggleEditing() {
         editing = !editing;

@@ -25,11 +25,15 @@ and runs `scripts/install.sh`, which:
    - **`hyprland.lua`** (Hyprland's Lua config): links `sxmshell.lua` into
      `~/.config/hypr/`, adds `require("sxmshell")` (plus media keys if you
      don't bind them yet), and comments out `hl.exec_cmd` lines for waybar,
-     mako, dunst, swaync and hyprpanel and the example binds for `SUPER+V`
-     and `SUPER+SHIFT+S`, which SxMshell uses;
+     mako, dunst, swaync and hyprpanel and the example binds on keys
+     SxMshell uses (`SUPER+Q`, `O`, `F`, `T`, `RETURN`, `V`, `SUPER+SHIFT+S`);
    - **`hyprland.conf`** (classic config): adds the SxMshell `source` line
-     (plus media keys) and comments out the same programs' `exec-once` lines,
-5. (re)starts the shell if you're already in Hyprland.
+     (plus media keys) and comments out the same programs' `exec-once` lines
+     and the example binds on the same keys,
+5. adds the terminal cat to fish (`~/.config/fish/conf.d/sxmshell.fish`) and
+   to an existing `~/.bashrc` / `~/.zshrc`, and makes `kitty.conf` include
+   `sxmshell-theme.conf` (the theme's colours, written by the shell),
+6. (re)starts the shell if you're already in Hyprland.
 
 Every step is skipped when it is already done. Flags: `--yes`, `--dry-run`,
 `--no-packages`, `--update`, `--uninstall` (restores the commented-out lines).
@@ -99,9 +103,10 @@ Each part of `sxmshell.lua` is tried on its own; if your Hyprland names a
 setting differently, the rest still loads and a notification lists what was
 skipped. Shortcuts use Hyprland's global shortcuts when the Lua API offers
 them, otherwise `qs -c sxmshell ipc call …`.
-Settings → Displays and the blur sliders still talk to Hyprland with the
-classic `hyprctl keyword`, which a Lua config doesn't accept: set monitors and
-blur in `hyprland.lua` for now.
+The shell also writes two files next to it, which `sxmshell.lua` loads:
+`sxmshell-theme.lua` (window borders and corners in the theme's colours, and
+blur when Settings → Appearance applies it) and `sxmshell-monitors.lua`
+(Settings → Displays). It reloads Hyprland after writing one.
 
 **Classic config:** add one line to `~/.config/hypr/hyprland.conf`:
 

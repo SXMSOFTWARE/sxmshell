@@ -13,8 +13,33 @@ needs a run on Hyprland.
   installer links `sxmshell.lua` and adds `require("sxmshell")` instead of
   creating a `hyprland.conf` next to it, and the shell sends workspace,
   window and logout requests as Lua (`hl.dsp.focus({ workspace = 3 })`).
-  Settings → Displays and the blur sliders still use `hyprctl keyword`,
-  which a Lua config rejects.
+  Settings → Displays writes `sxmshell-monitors.lua` and blur goes into
+  `sxmshell-theme.lua`, since a Lua config has no `hyprctl keyword`.
+- **Hyprland in the shell's colours.** Window borders (a primary→accent
+  gradient), inactive borders and corners follow the theme; Hyprland's own
+  logo and anime wallpapers are off. kitty takes the theme's colours too.
+  Both can be turned off in Settings → Appearance.
+- **Default wallpaper.** At the first login the shell sets its own picture
+  (`assets/wallpapers/sxm-default.jpg`); later logins bring back the last
+  picture you set.
+- **Window keys.** `Super+Q` closes the window, `Super+O` opens the
+  overview, `Super+Enter` a terminal, `Super+F` fullscreen, `Super+T`
+  floating. The installer comments out the example config's binds on
+  those keys.
+- **Terminal cat everywhere.** `sxm-cat --greet` prints a small cat; the
+  installer adds it and the command reactions to fish (`conf.d`), and to
+  an existing `~/.bashrc` / `~/.zshrc`.
+- **Displays.** Drag screens on the map to arrange them (they snap against
+  each other); pick the primary screen (0x0, workspace 1, X11 primary,
+  where shell windows go when no screen has focus).
+
+### Fixed
+
+- On a real desktop every part of the shell failed with "module
+  qs.components is not installed": Quickshell only builds modules for
+  folders reached through `import qs.…` lines, and the shell's parts are
+  loaded by URL. `ScanRoots.qml` imports them all; `tests/qs_scan_test.py`
+  mirrors Quickshell's scanner.
 
 ## 0.2.0 (2026-12-10)
 

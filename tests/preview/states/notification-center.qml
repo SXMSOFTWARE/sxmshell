@@ -50,7 +50,12 @@ QtObject {
             const w = root.win();
             if (!w || !w.visible)
                 console.warn("window not shown");
+            // The island reports a leave as the panel covers it: that alone
+            // does not close it; the pointer moving away does.
             ShellState.hoverNotifications(false);
+            w.hoverTracking = false;
+            w.hoverAt(960, 20);
+            w.hoverAt(200, 900);
         }
     }
     property Timer left: Timer {
@@ -66,7 +71,7 @@ QtObject {
             bell.clicked({ button: Qt.LeftButton });
             if (!ShellState.notificationsOpen || ShellState.notificationsByHover || ShellState.notificationsSide !== "right")
                 console.warn("bell:", ShellState.notificationsOpen, ShellState.notificationsByHover, ShellState.notificationsSide);
-            ShellState.hoverNotifications(false);
+            root.win().hoverAt(210, 900);
         }
     }
     property Timer pinned: Timer {

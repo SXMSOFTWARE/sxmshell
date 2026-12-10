@@ -39,6 +39,13 @@ OverlayWindow {
     namespace: "sxmshell-calendar"
     open: ShellState.calendarOpen
     onDismissed: ShellState.calendarOpen = false
+    // Opened by resting on the clock: the panel and the strip up to the bar
+    // keep it open.
+    hoverName: "calendar"
+    hoverZones: [
+        { x: panel.x, y: panel.y, width: panel.width, height: panel.height },
+        root.barBottom ? { x: panel.x, y: panel.y + panel.height, width: panel.width, height: root.height - panel.y - panel.height } : { x: panel.x, y: 0, width: panel.width, height: panel.y }
+    ]
     onOpenChanged: if (open) {
         goToday();
         panel.forceActiveFocus();
@@ -51,6 +58,7 @@ OverlayWindow {
 
     Rectangle {
         id: panel
+        objectName: "calendarPanel"
 
         x: root.side === "right" ? parent.width - width - Config.bar.margin : root.side === "left" ? Config.bar.margin : (parent.width - width) / 2
         y: root.barBottom ? root.height - root.edge - height : root.edge
@@ -102,6 +110,28 @@ OverlayWindow {
             anchors.fill: parent
             anchors.margins: Theme.spacing.lg
             spacing: Theme.spacing.md
+
+            // The time, large, with seconds and the full date.
+            ColumnLayout {
+                objectName: "clockHeader"
+                Layout.fillWidth: true
+                spacing: 0
+                Text {
+                    text: Qt.formatTime(root.today, Config.bar.timeFormat.indexOf("h") >= 0 && Config.bar.timeFormat.indexOf("H") < 0 ? "h:mm:ss AP" : "HH:mm:ss")
+                    color: Theme.colors.onSurface
+                    font.family: Theme.font.mono
+                    font.pixelSize: 34
+                    font.weight: Font.Medium
+                }
+                StyledText {
+                    text: root.today.toLocaleDateString(I18n.locale, "dddd, d MMMM yyyy")
+                    color: Theme.colors.onSurfaceVariant
+                    font.pixelSize: Theme.font.small
+                }
+            }
+            Hairline {
+                Layout.fillWidth: true
+            }
 
             // Month header
             RowLayout {

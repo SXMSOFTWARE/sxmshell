@@ -17,7 +17,7 @@ Singleton {
     // Notification center: the bar's bell, or resting the pointer on the
     // clock / idle island (it then closes again when the pointer leaves).
     property bool notificationsOpen: false
-    property bool notificationsByHover: false
+    readonly property bool notificationsByHover: hoverPopup === "notifications" && notificationsOpen
     // Under which part of the bar it opens: left | center | right.
     property string notificationsSide: "center"
     property bool clipboardOpen: false
@@ -72,23 +72,63 @@ Singleton {
         if (side)
             notificationsSide = side;
         closeAll();
-        notificationsByHover = false;
         notificationsOpen = next;
     }
 
-    // Pointer over a trigger (clock, idle island) or the open panel.
-    function hoverNotifications(over, side) {
+    // Popups that open by resting the pointer on something: the clock menu
+    // (calendar) from the bar's clock, the notification center from the
+    // idle island. Which one the pointer opened, "" for none.
+    property string hoverPopup: ""
+    property string _hoverWant: ""
+    onCalendarOpenChanged: if (!calendarOpen && hoverPopup === "calendar")
+        hoverPopup = ""
+    onNotificationsOpenChanged: if (!notificationsOpen && hoverPopup === "notifications")
+        hoverPopup = ""
+
+    function _isOpen(name) {
+        return name === "calendar" ? calendarOpen : name === "notifications" ? notificationsOpen : false;
+    }
+    function _setOpen(name, v) {
+        if (name === "calendar")
+            calendarOpen = v;
+        else if (name === "notifications")
+            notificationsOpen = v;
+    }
+
+    // The pointer entered (over) or left a trigger. Leaving does not close
+    // an open popup: it covers the trigger as soon as it opens, so the
+    // trigger always reports a leave. The popup's window decides
+    // (hoverInside).
+    function hoverTrigger(name, over, side) {
         if (over) {
-            if (side && !notificationsOpen)
+            if (name === "notifications" && side && !notificationsOpen)
                 notificationsSide = side;
-            _hoverClose.stop();
-            if (!notificationsOpen && !_hoverOpen.running && !anyOpen())
-                _hoverOpen.start();
-        } else {
+            if (hoverPopup === name && _isOpen(name)) {
+                _hoverClose.stop();
+                return;
+            }
+            if (!anyOpen()) {
+                _hoverWant = name;
+                _hoverOpen.restart();
+            }
+        } else if (_hoverWant === name) {
             _hoverOpen.stop();
-            if (notificationsOpen && notificationsByHover)
-                _hoverClose.restart();
+            _hoverWant = "";
         }
+    }
+    // From the popup's window: the pointer is over the popup (or the strip
+    // between it and the bar), or it moved somewhere else.
+    function hoverInside(name, inside) {
+        if (hoverPopup !== name || !_isOpen(name))
+            return;
+        if (inside)
+            _hoverClose.stop();
+        else if (!_hoverClose.running)
+            _hoverClose.restart();
+    }
+    // Kept for the island and the notification center.
+    function hoverNotifications(over, side) {
+        hoverTrigger("notifications", over, side);
     }
 
     function anyOpen() {
@@ -98,16 +138,20 @@ Singleton {
     property Timer _hoverOpen: Timer {
         interval: 300
         onTriggered: {
-            if (root.anyOpen())
+            const name = root._hoverWant;
+            root._hoverWant = "";
+            if (name === "" || root.anyOpen())
                 return;
-            root.notificationsByHover = true;
-            root.notificationsOpen = true;
+            root.hoverPopup = name;
+            root._setOpen(name, true);
         }
     }
     property Timer _hoverClose: Timer {
-        interval: 450
-        onTriggered: if (root.notificationsByHover)
-            root.notificationsOpen = false
+        interval: 400
+        onTriggered: if (root.hoverPopup !== "") {
+            root._setOpen(root.hoverPopup, false);
+            root.hoverPopup = "";
+        }
     }
 
     function toggleCalendar() {
@@ -153,6 +197,8 @@ Singleton {
     }
 
     function closeAll() {
+        hoverPopup = "";
+        _hoverClose.stop();
         launcherOpen = false;
         overviewOpen = false;
         updatesOpen = false;

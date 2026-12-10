@@ -56,9 +56,21 @@ Singleton {
 
     // Opens a terminal with the system upgrade; the user types their
     // password there (sudo), the shell never sees it.
+    // The shell waits for the terminal and checks again when it closes;
+    // until then the old list stayed until the next interval.
     function upgrade() {
+        if (upgrader.running)
+            return;
         const cmd = aurHelper !== "" ? aurHelper + " -Syu" : "sudo pacman -Syu";
-        Quickshell.execDetached([Config.launcher.terminal, "-e", "sh", "-c", cmd + "; echo; read -n1 -p 'Done. Press a key to close'"]);
+        // bash: dash's read has no -n, and the window closed at once.
+        upgrader.command = [Config.launcher.terminal, "-e", "bash", "-c", cmd + "; echo; read -n1 -p 'Done. Press a key to close'"];
+        upgrader.running = true;
+    }
+
+    Process {
+        id: upgrader
+        onRunningChanged: if (!running)
+            Qt.callLater(root.check)
     }
 
     Timer {

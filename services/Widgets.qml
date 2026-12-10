@@ -72,6 +72,44 @@ Singleton {
     }
     function remove(id) {
         Config.widgets.instances = instances.filter(i => i.id !== id);
+        if (customizing === id)
+            customizing = "";
+    }
+
+    // The right-click menu's actions (core/WidgetMenu.qml).
+    // The widget whose Customize panel is open (modules/widgets/WidgetCustomize).
+    property string customizing: ""
+    function customize(id) {
+        customizing = id;
+    }
+    function duplicate(id) {
+        const inst = instances.find(i => i.id === id);
+        if (!inst)
+            return "";
+        const scr = Quickshell.screens.find(s => s.name === inst.screen);
+        const copy = W.duplicate(inst, instances, scr?.width ?? 1920, scr?.height ?? 1080);
+        Config.widgets.instances = instances.concat([copy]);
+        return copy.id;
+    }
+    // Drawn in list order: windows map again in the new order.
+    signal restacked
+    function raise(id) {
+        Config.widgets.instances = W.restack(instances, id, true);
+        restacked();
+    }
+    function lower(id) {
+        Config.widgets.instances = W.restack(instances, id, false);
+        restacked();
+    }
+    // The same widget, with its look and settings, on the lock screen too.
+    function toLock(id) {
+        const inst = instances.find(i => i.id === id);
+        if (!inst || !W.lockAllowed(entry(inst.widget)))
+            return "";
+        const lid = addLock(inst.widget, "right");
+        if (lid)
+            updateLock(lid, Object.assign(W.styleOf(inst), { settings: Object.assign({}, inst.settings) }));
+        return lid;
     }
     // rect: { x, y, width, height } in the screen's logical pixels.
     function place(id, rect, screenW, screenH) {

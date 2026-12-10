@@ -27,4 +27,6 @@ Scope {
 
         WidgetEditor {}
     }
+
+    WidgetCustomize {}
 }

@@ -2005,4 +2005,29 @@ test("Cursor.size: one of the offered sizes", () => {
     assert.strictEqual(CU.size(500), 48);
 });
 
+test("Widgets.duplicate: a copy with the next id, nudged and kept on screen", () => {
+    const list = [{ id: "w1", widget: "clock", screen: "DP-1", x: 100, y: 100, width: 240, height: 160, style: "glass", opacity: 0.6, settings: { seconds: true } },
+        { id: "w4", widget: "notes", screen: "DP-1", x: 0, y: 0, width: 200, height: 200, settings: {} }];
+    const d = WG.duplicate(list[0], list, 1920, 1080);
+    assert.strictEqual(d.id, "w5");
+    assert.strictEqual(d.widget, "clock");
+    assert.strictEqual(d.x, 128);
+    assert.strictEqual(d.y, 128);
+    assert.strictEqual(d.style, "glass");
+    assert.deepStrictEqual(plain(d.settings), { seconds: true });
+    // Its own settings object, not the original's.
+    d.settings.seconds = false;
+    assert.strictEqual(list[0].settings.seconds, true);
+    // At the bottom-right corner it goes up-left instead.
+    const e = WG.duplicate({ id: "w1", widget: "clock", screen: "DP-1", x: 1680, y: 920, width: 240, height: 160, settings: {} }, list, 1920, 1080);
+    assert.strictEqual(e.x, 1648);
+    assert.strictEqual(e.y, 888);
+});
+test("Widgets.restack: front puts it last (drawn on top), back first", () => {
+    const list = [{ id: "w1" }, { id: "w2" }, { id: "w3" }];
+    assert.deepStrictEqual(plain(WG.restack(list, "w1", true).map(i => i.id)), ["w2", "w3", "w1"]);
+    assert.deepStrictEqual(plain(WG.restack(list, "w3", false).map(i => i.id)), ["w3", "w1", "w2"]);
+    assert.deepStrictEqual(plain(WG.restack(list, "nope", true).map(i => i.id)), ["w1", "w2", "w3"]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

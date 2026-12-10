@@ -129,6 +129,38 @@ function newInstance(m, existing, screen, screenW, screenH) {
     };
 }
 
+function nextId(existing) {
+    let n = 0;
+    for (const i of existing) {
+        const k = /^w(\d+)$/.exec(i.id || "");
+        if (k)
+            n = Math.max(n, Number(k[1]));
+    }
+    return "w" + (n + 1);
+}
+
+// A copy of a desktop widget, a grid step down-right of it (up-left when
+// that would leave the screen), with its own settings.
+function duplicate(inst, existing, screenW, screenH) {
+    const sw = screenW || 1920, sh = screenH || 1080;
+    const dx = inst.x + inst.width + 32 <= sw ? 32 : -32;
+    const dy = inst.y + inst.height + 32 <= sh ? 32 : -32;
+    const copy = JSON.parse(JSON.stringify(inst));
+    copy.id = nextId(existing);
+    copy.x = Math.max(0, inst.x + dx - (inst.x + dx) % 8);
+    copy.y = Math.max(0, inst.y + dy - (inst.y + dy) % 8);
+    return copy;
+}
+
+// Widgets are stacked in list order (the last one on top).
+function restack(list, id, front) {
+    const it = list.find(i => i.id === id);
+    if (!it)
+        return list.slice();
+    const rest = list.filter(i => i.id !== id);
+    return front ? rest.concat([it]) : [it].concat(rest);
+}
+
 function snap(v) {
     return Math.round(v / 8) * 8;
 }

@@ -9,6 +9,8 @@ import qs.components.icons
 import qs.integrations
 import qs.services
 import qs.themes
+import Quickshell.Io
+import "../../core/SettingsSearch.js" as SS
 
 // SxMsettings: one window for everything in config.json.
 // Changes apply immediately; Config writes them to disk.
@@ -38,6 +40,59 @@ OverlayWindow {
         return Qt.resolvedUrl("pages/" + id.charAt(0).toUpperCase() + id.slice(1) + "Page.qml");
     }
 
+    // Search: every row and section title of every page (SettingsSearch.js).
+    property string query: ""
+    property var searchIndex: []
+    readonly property var results: SS.search(searchIndex, query, t => I18n.t(t))
+    // The row to show once its page has loaded (picked from the results).
+    property string highlight: ""
+
+    function openResult(r) {
+        highlight = r.shown;
+        query = "";
+        search.text = "";
+        if (ShellState.settingsPage === r.page)
+            locate.restart();
+        else
+            ShellState.settingsPage = r.page;
+        panel.forceActiveFocus();
+    }
+    function findShown(item, text) {
+        if (!item)
+            return null;
+        if ((item.label === text || item.title === text) && item.visible !== false && item.height > 0)
+            return item;
+        for (const c of item.children || []) {
+            const f = findShown(c, text);
+            if (f)
+                return f;
+        }
+        return null;
+    }
+    Timer {
+        id: locate
+        interval: 60
+        onTriggered: {
+            const it = root.findShown(page.item, root.highlight);
+            if (!it)
+                return;
+            const p = it.mapToItem(page, 0, 0);
+            flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, p.y - 24));
+            flash.x = page.x + p.x;
+            flash.y = p.y;
+            flash.width = it.width;
+            flash.height = Math.max(36, it.height);
+            flashAnim.restart();
+        }
+    }
+    Process {
+        id: indexer
+        command: ["sh", "-c", "cd \"$1\" && grep -H -E '^[[:space:]]*(label|title): I18n\\.t\\(\"' *.qml", "sh", Paths.shellDir + "/modules/settings/pages"]
+        stdout: StdioCollector {
+            onStreamFinished: root.searchIndex = SS.parseIndex(text)
+        }
+    }
+
     screen: pinnedScreen
     namespace: "sxmshell-settings"
     open: ShellState.settingsOpen
@@ -45,8 +100,11 @@ OverlayWindow {
     scrimOpacity: 0.3
     onDismissed: ShellState.settingsOpen = false
 
-    onOpenChanged: if (open)
-        panel.forceActiveFocus()
+    onOpenChanged: if (open) {
+        panel.forceActiveFocus();
+        if (searchIndex.length === 0)
+            indexer.running = true;
+    }
 
     Elevation {
         target: panel
@@ -84,8 +142,20 @@ OverlayWindow {
 
         Keys.onEscapePressed: ShellState.settingsOpen = false
         Keys.onPressed: event => {
+            // Typing a letter starts a search.
+            if (!(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && event.text.length === 1 && /\S/.test(event.text)) {
+                search.forceActiveFocus();
+                search.text += event.text;
+                event.accepted = true;
+                return;
+            }
             if (!(event.modifiers & Qt.ControlModifier))
                 return;
+            if (event.key === Qt.Key_F) {
+                search.forceActiveFocus();
+                event.accepted = true;
+                return;
+            }
             const i = root.pages.indexOf(root.current);
             if (event.key === Qt.Key_Tab || event.key === Qt.Key_PageDown) {
                 ShellState.settingsPage = root.pages[(i + 1) % root.pages.length].id;
@@ -147,6 +217,57 @@ OverlayWindow {
                             text: I18n.t("Settings")
                             font.pixelSize: Theme.font.title
                             font.weight: Font.Medium
+                        }
+                    }
+
+                    // Search
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: Theme.spacing.sm
+                        implicitHeight: 32
+                        radius: Theme.shape.medium
+                        color: Theme.colors.surfaceContainer
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.colors.onSurface, search.activeFocus ? 0.18 : 0.06)
+
+                        Icon {
+                            id: searchIcon
+                            anchors.left: parent.left
+                            anchors.leftMargin: Theme.spacing.sm
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon: "search"
+                            size: 16
+                            color: Theme.colors.onSurfaceVariant
+                        }
+                        TextInput {
+                            id: search
+                            objectName: "settingsSearch"
+                            anchors.left: searchIcon.right
+                            anchors.right: parent.right
+                            anchors.leftMargin: Theme.spacing.sm
+                            anchors.rightMargin: Theme.spacing.sm
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Theme.colors.onSurface
+                            font.family: Theme.font.family
+                            font.pixelSize: Theme.font.body
+                            clip: true
+                            onTextChanged: root.query = text
+                            Keys.onEscapePressed: event => {
+                                if (text !== "") {
+                                    text = "";
+                                    event.accepted = true;
+                                } else {
+                                    ShellState.settingsOpen = false;
+                                }
+                            }
+                            Keys.onReturnPressed: if (root.results.length > 0)
+                                root.openResult(root.results[0])
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: search.text === ""
+                                text: I18n.t("Search settings")
+                                color: Theme.colors.outline
+                            }
                         }
                     }
 
@@ -249,11 +370,83 @@ OverlayWindow {
                     }
                 }
 
+                // Search results, in place of the page while searching.
+                Flickable {
+                    objectName: "settingsResults"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.query.trim() !== ""
+                    clip: true
+                    contentHeight: resultCol.implicitHeight + Theme.spacing.xl
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Column {
+                        id: resultCol
+                        x: Theme.spacing.xl
+                        width: parent.width - Theme.spacing.xl * 2
+                        spacing: 2
+
+                        StyledText {
+                            visible: root.results.length === 0
+                            text: I18n.t("Nothing found for “%1”", [root.query.trim()])
+                            color: Theme.colors.onSurfaceVariant
+                        }
+                        Repeater {
+                            model: root.results
+
+                            Rectangle {
+                                id: hit
+                                required property var modelData
+                                required property int index
+                                width: resultCol.width
+                                height: 44
+                                radius: Theme.shape.medium
+                                color: hitLayer.containsMouse || index === 0 ? Theme.colors.surfaceContainerHigh : "transparent"
+
+                                Icon {
+                                    id: hitIcon
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: Theme.spacing.md
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    icon: root.pages.find(p => p.id === hit.modelData.page)?.icon ?? "tune"
+                                    size: 18
+                                    color: Theme.colors.onSurfaceVariant
+                                }
+                                Column {
+                                    anchors.left: hitIcon.right
+                                    anchors.leftMargin: Theme.spacing.md
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    StyledText {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: hit.modelData.shown
+                                        color: Theme.colors.onSurface
+                                    }
+                                    StyledText {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: root.pages.find(p => p.id === hit.modelData.page)?.label ?? ""
+                                        font.pixelSize: Theme.font.small
+                                        color: Theme.colors.onSurfaceVariant
+                                    }
+                                }
+                                StateLayer {
+                                    id: hitLayer
+                                    radius: hit.radius
+                                    onClicked: root.openResult(hit.modelData)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Flickable {
                     id: flick
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    visible: root.query.trim() === ""
                     clip: true
                     contentHeight: page.implicitHeight + Theme.spacing.xl * 2
                     boundsBehavior: Flickable.StopAtBounds
@@ -266,6 +459,40 @@ OverlayWindow {
                         active: root.shown
                         source: root.pageFile
                         onSourceChanged: flick.contentY = 0
+                        onLoaded: if (root.highlight !== "")
+                            locate.restart()
+                    }
+
+                    // The row picked in the search, lit up for a moment.
+                    Rectangle {
+                        id: flash
+                        objectName: "settingsFlash"
+                        radius: Theme.shape.large
+                        color: Theme.alpha(Theme.colors.accent, 0.18)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.colors.accent, 0.5)
+                        opacity: 0
+                        SequentialAnimation {
+                            id: flashAnim
+                            NumberAnimation {
+                                target: flash
+                                property: "opacity"
+                                to: 1
+                                duration: 120
+                            }
+                            PauseAnimation {
+                                duration: 900
+                            }
+                            NumberAnimation {
+                                target: flash
+                                property: "opacity"
+                                to: 0
+                                duration: 500
+                            }
+                            ScriptAction {
+                                script: root.highlight = ""
+                            }
+                        }
                     }
                 }
             }

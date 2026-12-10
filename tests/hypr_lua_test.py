@@ -98,7 +98,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "global", "arg": "sxmshell:lock"})
         self.assertEqual(b["Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-screen"})
-        self.assertEqual(len(b), 45)
+        self.assertEqual(len(b), 51)
         self.assertEqual(b["SUPER + N"]["action"], {"kind": "global", "arg": "sxmshell:workspace-new"})
 
     def test_falls_back_to_ipc_without_global(self):
@@ -107,7 +107,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + SHIFT + N"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call notifications toggleDnd"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call screenshot capture screen"})
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call lock lock"})
-        self.assertEqual(len(b), 45)
+        self.assertEqual(len(b), 51)
 
     def test_falls_back_to_ipc_when_global_rejects_arguments(self):
         b = keys(run(global_fails=True))
@@ -122,11 +122,11 @@ class Integration(unittest.TestCase):
         noanim = {r["match"]["namespace"] for r in rules if r.get("no_anim")}
         self.assertIn("^sxmshell-launcher$", noanim)
         self.assertIn("^sxmshell-overview$", noanim)
-        self.assertEqual(len(noanim), 14)
+        self.assertEqual(len(noanim), 15)
 
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
-        self.assertEqual(len(keys(log)), 45)
+        self.assertEqual(len(keys(log)), 51)
         self.assertIn("~/.config/quickshell/sxmshell/scripts/start.sh", log["exec"])
         warn = [c for c in log["exec"] if "notify-send" in c]
         self.assertEqual(len(warn), 1)

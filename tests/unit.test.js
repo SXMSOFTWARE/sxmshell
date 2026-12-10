@@ -253,7 +253,7 @@ function needL() {
 function readLayout(id) {
     return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "layouts", id + ".json"), "utf8"));
 }
-const KNOWN = ["launcher", "workspaces", "activewindow", "clock", "system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "media", "notifications", "privacy", "controlcenter"];
+const KNOWN = ["launcher", "workspaces", "activewindow", "clock", "system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "media", "notifications", "privacy", "status", "keyboard", "controlcenter"];
 
 test("layout merge: objects deep-merge, arrays replace", () => {
     needL();
@@ -1621,6 +1621,32 @@ test("Hypr.themeLua skips colours it cannot read instead of writing bad Lua", ()
     assert.ok(lua.includes("rounding = 13"), lua);
 });
 
+test("Hypr.animationPreset: curves and window/workspace animations per preset", () => {
+    const smooth = HY.animationPreset("smooth");
+    assert.ok(smooth.curves.length > 0 && smooth.animations.length > 0);
+    assert.ok(smooth.animations.some(a => a.leaf === "windows"));
+    assert.ok(smooth.animations.some(a => a.leaf === "workspaces"));
+    assert.ok(HY.animationPreset("bouncy").curves.some(c => c.points[0][1] > 1 || c.points[1][1] > 1), "bouncy overshoots");
+    assert.strictEqual(HY.animationPreset("off"), null);
+    assert.deepStrictEqual(plain(HY.animationPreset("nope")), plain(smooth));
+});
+test("Hypr.themeLua/themeKeywords: animations on with a preset, off for game mode", () => {
+    const t = { active: ["#dc143c"], inactive: "#3a2a2e", rounding: 12 };
+    const on = HY.themeLua(Object.assign({ animations: { enabled: true, preset: "snappy" } }, t));
+    assert.ok(on.indexOf("animations = { enabled = true }") >= 0);
+    assert.ok(on.indexOf('hl.curve("sxm_snappy"') >= 0, on);
+    assert.ok(on.indexOf("pcall(") >= 0, "preset calls are guarded");
+    const off = HY.themeLua(Object.assign({ animations: { enabled: false, preset: "snappy" } }, t));
+    assert.ok(off.indexOf("animations = { enabled = false }") >= 0);
+    assert.ok(off.indexOf("hl.curve") < 0);
+    const k = HY.themeKeywords(Object.assign({ animations: { enabled: true, preset: "smooth" } }, t));
+    assert.ok(k.indexOf("keyword animations:enabled 1") >= 0);
+    assert.ok(/keyword bezier sxm_smooth,[0-9.]+,[0-9.]+,[0-9.]+,[0-9.]+/.test(k), k);
+    assert.ok(/keyword animation windows,1,[0-9.]+,sxm_smooth/.test(k), k);
+    assert.ok(HY.themeKeywords(Object.assign({ animations: { enabled: false } }, t)).indexOf("keyword animations:enabled 0") >= 0);
+    // Without the field nothing about animations is written.
+    assert.ok(HY.themeLua(t).indexOf("animations") < 0);
+});
 test("Hypr.themeKeywords gives the same theme as hyprctl keywords", () => {
     const k = HY.themeKeywords({ active: ["#dc143c", "#ff2d55"], inactive: "#3a2a2e", rounding: 12 });
     assert.strictEqual(k, "keyword general:col.active_border rgba(dc143cee) rgba(ff2d55ee) 45deg ; keyword general:col.inactive_border rgba(3a2a2eaa) ; keyword decoration:rounding 12");
@@ -2028,6 +2054,247 @@ test("Widgets.restack: front puts it last (drawn on top), back first", () => {
     assert.deepStrictEqual(plain(WG.restack(list, "w1", true).map(i => i.id)), ["w2", "w3", "w1"]);
     assert.deepStrictEqual(plain(WG.restack(list, "w3", false).map(i => i.id)), ["w3", "w1", "w2"]);
     assert.deepStrictEqual(plain(WG.restack(list, "nope", true).map(i => i.id)), ["w1", "w2", "w3"]);
+});
+
+// ---- Tools (core/Tools.js) ---------------------------------------------------
+const TL = tryLoad("core/Tools.js");
+test("Tools.js loads", () => assert.ok(!TL.__error, TL.__error));
+test("Tools.recordFile: dated mp4 name", () => {
+    assert.strictEqual(TL.recordFile(new Date(2026, 11, 10, 9, 5, 7)), "Recording_2026-12-10_09-05-07.mp4");
+});
+test("Tools.parseColor: hyprpicker's hex, uppercase, else empty", () => {
+    assert.strictEqual(TL.parseColor("#a1b2c3\n"), "#A1B2C3");
+    assert.strictEqual(TL.parseColor("a1b2c3"), "#A1B2C3");
+    assert.strictEqual(TL.parseColor(""), "");
+    assert.strictEqual(TL.parseColor("Error: cancelled"), "");
+});
+test("Tools.pushColor: newest first, no repeats, at most 8", () => {
+    assert.deepStrictEqual(plain(TL.pushColor(["#111111", "#222222"], "#222222")), ["#222222", "#111111"]);
+    const many = ["#000001", "#000002", "#000003", "#000004", "#000005", "#000006", "#000007", "#000008"];
+    const r = TL.pushColor(many, "#FFFFFF");
+    assert.strictEqual(r.length, 8);
+    assert.strictEqual(r[0], "#FFFFFF");
+    assert.strictEqual(r[7], "#000007");
+    assert.deepStrictEqual(plain(TL.pushColor(["#111111"], "")), ["#111111"]);
+});
+test("Tools.ocrPreview: one line, shortened, with the length", () => {
+    assert.deepStrictEqual(plain(TL.ocrPreview("Merhaba\n  dünya ")), { chars: 13, preview: "Merhaba dünya" });
+    const long = TL.ocrPreview("a".repeat(100));
+    assert.strictEqual(long.preview.length, 61);
+    assert.ok(long.preview.endsWith("…"));
+});
+test("Tools.elapsed: m:ss and h:mm:ss", () => {
+    assert.strictEqual(TL.elapsed(0), "0:00");
+    assert.strictEqual(TL.elapsed(75), "1:15");
+    assert.strictEqual(TL.elapsed(3725), "1:02:05");
+});
+
+// ---- Keyboard layout, low battery (core/Keyboard.js, core/Battery.js) -------
+const KBL = tryLoad("core/Keyboard.js");
+test("Keyboard.parse: the main keyboard's layouts and the active one", () => {
+    const json = JSON.stringify({ mice: [], keyboards: [
+        { name: "power-button", layout: "us", active_keymap: "English (US)", main: false },
+        { name: "at-translated-set-2-keyboard", layout: "tr,us", variant: ",", active_keymap: "English (US)", main: true }
+    ] });
+    const k = KBL.parse(json);
+    assert.deepStrictEqual(plain(k.layouts), ["tr", "us"]);
+    assert.strictEqual(k.active, "English (US)");
+    assert.strictEqual(k.keyboard, "at-translated-set-2-keyboard");
+    assert.strictEqual(KBL.parse("not json").layouts.length, 0);
+    // No main flag: the first keyboard with a layout.
+    assert.strictEqual(KBL.parse(JSON.stringify({ keyboards: [{ name: "k", layout: "de", active_keymap: "German" }] })).active, "German");
+});
+test("Keyboard.short: a short code for the bar", () => {
+    assert.strictEqual(KBL.short("Turkish", ["tr", "us"]), "TR");
+    assert.strictEqual(KBL.short("Turkish (F)", ["tr", "us"]), "TR");
+    assert.strictEqual(KBL.short("English (US)", ["tr", "us"]), "US");
+    assert.strictEqual(KBL.short("German", ["de"]), "DE");
+    assert.strictEqual(KBL.short("Klingon", ["tlh"]), "KL");
+    assert.strictEqual(KBL.short("", []), "");
+});
+test("Keyboard.fromEvent: activelayout>>keyboard,Layout name", () => {
+    assert.deepStrictEqual(plain(KBL.fromEvent("at-translated-set-2-keyboard,Turkish")), { keyboard: "at-translated-set-2-keyboard", active: "Turkish" });
+    assert.deepStrictEqual(plain(KBL.fromEvent("kb,English (US, intl., with dead keys)")), { keyboard: "kb", active: "English (US, intl., with dead keys)" });
+});
+const BT = tryLoad("core/Battery.js");
+test("Battery.level: ok, warn, critical (charging is always ok)", () => {
+    assert.strictEqual(BT.level(50, false, 15, 5), "ok");
+    assert.strictEqual(BT.level(15, false, 15, 5), "warn");
+    assert.strictEqual(BT.level(5, false, 15, 5), "critical");
+    assert.strictEqual(BT.level(3, true, 15, 5), "ok");
+});
+test("Battery.step: tells once per level, acts once at critical", () => {
+    let st = "ok";
+    let r = BT.step(st, 14, false, 15, 5);
+    assert.strictEqual(r.notify, "warn");
+    assert.strictEqual(r.act, false);
+    st = r.state;
+    r = BT.step(st, 13, false, 15, 5);
+    assert.strictEqual(r.notify, "");
+    r = BT.step(r.state, 5, false, 15, 5);
+    assert.strictEqual(r.notify, "critical");
+    assert.strictEqual(r.act, true);
+    r = BT.step(r.state, 4, false, 15, 5);
+    assert.strictEqual(r.act, false);
+    // Plugged in: back to ok, so the next drain warns again.
+    r = BT.step(r.state, 4, true, 15, 5);
+    assert.strictEqual(r.state, "ok");
+    assert.strictEqual(BT.step(r.state, 14, false, 15, 5).notify, "warn");
+});
+
+// ---- VPN (core/Vpn.js) -------------------------------------------------------
+const VP = tryLoad("core/Vpn.js");
+test("Vpn.js loads", () => assert.ok(!VP.__error, VP.__error));
+test("Vpn.probe: checks each known VPN program only when installed, and NetworkManager", () => {
+    const p = VP.probe();
+    for (const b of ["mullvad", "nordvpn", "tailscale", "warp-cli", "expressvpn", "windscribe-cli", "piactl", "ivpn", "protonvpn-cli"])
+        assert.ok(p.indexOf("command -v " + b + " ") >= 0, b);
+    assert.ok(p.indexOf("nmcli -t -f NAME,TYPE,ACTIVE connection show") >= 0);
+    // A hung CLI cannot hold the probe.
+    assert.ok(p.indexOf("timeout 4 ") >= 0);
+});
+test("Vpn.parse: installed programs with their state, NetworkManager VPNs", () => {
+    const out = [
+        "#p mullvad", "Connected to se-got-wg-001 in Gothenburg, Sweden", "Your connection appears to be from: Sweden", "#c 0",
+        "#p nordvpn", "Status: Disconnected", "#c 0",
+        "#p tailscale", "Tailscale is stopped.", "#c 1",
+        "#p warp", "Status update: Connected", "Success", "#c 0",
+        "#nm",
+        "Work VPN:vpn:no",
+        "wg0:wireguard:yes",
+        "Office\\: Berlin:vpn:no",
+        "Home Wi-Fi:802-11-wireless:yes",
+        ""
+    ].join("\n");
+    const r = VP.parse(out);
+    assert.deepStrictEqual(plain(r.providers.map(p => [p.id, p.connected])), [["mullvad", true], ["nordvpn", false], ["tailscale", false], ["warp", true]]);
+    assert.strictEqual(r.providers[0].name, "Mullvad VPN");
+    assert.strictEqual(r.providers[0].detail, "Connected to se-got-wg-001 in Gothenburg, Sweden");
+    assert.deepStrictEqual(plain(r.connections), [{ name: "Work VPN", type: "vpn", active: false }, { name: "wg0", type: "wireguard", active: true }, { name: "Office: Berlin", type: "vpn", active: false }]);
+});
+test("Vpn status parsers for the other programs", () => {
+    const st = (id, text, code) => VP.parse("#p " + id + "\n" + text + "\n#c " + (code ?? 0) + "\n").providers[0].connected;
+    assert.strictEqual(st("expressvpn", "Connected to Germany - Frankfurt - 1"), true);
+    assert.strictEqual(st("expressvpn", "Not connected"), false);
+    assert.strictEqual(st("windscribe", "Connect state: Connected"), true);
+    assert.strictEqual(st("windscribe", "Connect state: Disconnected"), false);
+    assert.strictEqual(st("pia", "Connected"), true);
+    assert.strictEqual(st("pia", "Disconnected"), false);
+    assert.strictEqual(st("ivpn", "VPN : CONNECTED"), true);
+    assert.strictEqual(st("ivpn", "VPN : DISCONNECTED"), false);
+    assert.strictEqual(st("protonvpn", "Status: Connected\nServer: CH#12"), true);
+    assert.strictEqual(st("protonvpn", "No active Proton VPN connection."), false);
+    assert.strictEqual(st("tailscale", "100.101.102.103  laptop  sxm@  linux  -"), true);
+    assert.strictEqual(st("tailscale", "Logged out."), false);
+    assert.strictEqual(st("nordvpn", "Status: Connected\nServer: Germany #812"), true);
+    assert.strictEqual(st("mullvad", "Disconnected"), false);
+    // Exit code 127 or a daemon error: shown, not connected.
+    assert.strictEqual(st("mullvad", "Error: Management daemon is not running", 1), false);
+});
+test("Vpn.command: connect and disconnect for each program and NetworkManager", () => {
+    assert.deepStrictEqual(plain(VP.command("mullvad", true)), ["mullvad", "connect"]);
+    assert.deepStrictEqual(plain(VP.command("mullvad", false)), ["mullvad", "disconnect"]);
+    assert.deepStrictEqual(plain(VP.command("tailscale", true)), ["pkexec", "tailscale", "up"]);
+    assert.deepStrictEqual(plain(VP.command("warp", false)), ["warp-cli", "disconnect"]);
+    assert.deepStrictEqual(plain(VP.command("protonvpn", true)), ["protonvpn-cli", "connect", "--fastest"]);
+    assert.deepStrictEqual(plain(VP.command("nm", true, "Work VPN")), ["nmcli", "connection", "up", "id", "Work VPN"]);
+    assert.deepStrictEqual(plain(VP.command("nm", false, "wg0")), ["nmcli", "connection", "down", "id", "wg0"]);
+    assert.strictEqual(VP.command("nope", true), null);
+});
+test("Vpn.matchApps: desktop apps of VPN programs, also GUI-only ones", () => {
+    const apps = [
+        { id: "mullvad-vpn", name: "Mullvad VPN" },
+        { id: "proton.vpn.app.gtk", name: "Proton VPN" },
+        { id: "surfshark", name: "Surfshark" },
+        { id: "firefox", name: "Firefox" },
+        { id: "org.kde.vpnapplet", name: "Something VPN Thing" }
+    ];
+    const m = VP.matchApps(apps);
+    assert.strictEqual(m.mullvad.id, "mullvad-vpn");
+    assert.strictEqual(m.protonvpn.id, "proton.vpn.app.gtk");
+    assert.strictEqual(m.surfshark.id, "surfshark");
+    assert.strictEqual(m.firefox, undefined);
+    // Anything else with VPN in its name is listed as "other".
+    assert.deepStrictEqual(plain(VP.otherApps(apps, m).map(a => a.id)), ["org.kde.vpnapplet"]);
+});
+
+test("Arch.upgradeCommand: a snapshot first when asked and a tool is there", () => {
+    assert.strictEqual(A.upgradeCommand("", false), "sudo pacman -Syu");
+    assert.strictEqual(A.upgradeCommand("yay", false), "yay -Syu");
+    const c = A.upgradeCommand("paru", true);
+    assert.ok(c.endsWith("paru -Syu"), c);
+    assert.ok(c.indexOf("snapper -c root create") >= 0);
+    assert.ok(c.indexOf("timeshift --create") >= 0);
+    // snap-pac already snapshots every pacman run: no second one.
+    assert.ok(c.indexOf("pacman -Q snap-pac") >= 0);
+    // A failed snapshot asks before going on.
+    assert.ok(c.indexOf("Continue without a snapshot?") >= 0);
+});
+
+// ---- Settings search (core/SettingsSearch.js) --------------------------------
+const SSR = tryLoad("core/SettingsSearch.js");
+test("SettingsSearch.parseIndex: grep lines to page ids, labels and section titles", () => {
+    const out = [
+        'SystemPage.qml:        title: I18n.t("Sounds")',
+        'SystemPage.qml:            label: I18n.t("Volume change sound")',
+        'AppearancePage.qml:            label: I18n.t("Mouse cursor")',
+        'KeysPage.qml:  label: I18n.t("Right Ctrl as AltGr")',
+        'NotAPage.qml: label: I18n.t("x")',
+        ''
+    ].join("\n");
+    const idx = SSR.parseIndex(out);
+    assert.deepStrictEqual(plain(idx), [
+        { page: "system", text: "Sounds", section: true },
+        { page: "system", text: "Volume change sound", section: false },
+        { page: "appearance", text: "Mouse cursor", section: false },
+        { page: "keys", text: "Right Ctrl as AltGr", section: false }
+    ]);
+});
+test("SettingsSearch.search: words in any order, Turkish letters, translated or English", () => {
+    const idx = [
+        { page: "system", text: "Volume change sound", section: false },
+        { page: "system", text: "Sounds", section: true },
+        { page: "appearance", text: "Mouse cursor", section: false },
+        { page: "appearance", text: "Cursor size", section: false }
+    ];
+    const tr = { "Mouse cursor": "Fare imleci", "Cursor size": "İmleç boyutu", "Volume change sound": "Ses değişince tık sesi", "Sounds": "Sesler" };
+    const t = s => tr[s] || s;
+    assert.deepStrictEqual(plain(SSR.search(idx, "imleç", t).map(r => r.text).sort()), ["Cursor size", "Mouse cursor"]);
+    // Dotless/dotted i and case do not matter.
+    assert.deepStrictEqual(plain(SSR.search(idx, "IMLEC", t).map(r => r.text).sort()), ["Cursor size", "Mouse cursor"]);
+    // A label starting with the query comes first.
+    assert.strictEqual(SSR.search(idx, "ses", t)[0].text, "Sounds");
+    assert.strictEqual(SSR.search(idx, "cursor", t).length, 2);
+    assert.strictEqual(SSR.search(idx, "boyutu imleç", t)[0].text, "Cursor size");
+    assert.strictEqual(SSR.search(idx, " ", t).length, 0);
+    assert.strictEqual(SSR.search(idx, "zzz", t).length, 0);
+});
+
+// ---- Automatic dark/light (core/AutoMode.js) ---------------------------------
+const AM = tryLoad("core/AutoMode.js");
+test("AutoMode.bySun: dark before sunrise and after sunset, with a fallback", () => {
+    const at = (h, m) => new Date(2026, 11, 10, h, m);
+    assert.strictEqual(AM.bySun(at(6, 0), "2026-12-10T07:12", "2026-12-10T16:40"), "dark");
+    assert.strictEqual(AM.bySun(at(12, 0), "2026-12-10T07:12", "2026-12-10T16:40"), "light");
+    assert.strictEqual(AM.bySun(at(16, 41), "2026-12-10T07:12", "2026-12-10T16:40"), "dark");
+    // No weather: 07:00 to 19:00 is light.
+    assert.strictEqual(AM.bySun(at(18, 59), "", ""), "light");
+    assert.strictEqual(AM.bySun(at(19, 0), "", ""), "dark");
+    assert.strictEqual(AM.bySun(at(6, 59), null, undefined), "dark");
+});
+test("AutoMode.byBrightness: a dark wallpaper gets the dark mode", () => {
+    assert.strictEqual(AM.byBrightness(0.2), "dark");
+    assert.strictEqual(AM.byBrightness(0.7), "light");
+    assert.strictEqual(AM.byBrightness(NaN), "");
+    assert.strictEqual(AM.parseMean("0.31234\n"), 0.31234);
+    assert.ok(isNaN(AM.parseMean("magick: no decode delegate")));
+});
+test("parseForecast keeps today's sunrise and sunset", () => {
+    const f = W.parseForecast(JSON.stringify({ current: { temperature_2m: 3, apparent_temperature: 1, weather_code: 0, is_day: 1, wind_speed_10m: 5 },
+        daily: { time: ["2026-12-10"], sunrise: ["2026-12-10T07:12"], sunset: ["2026-12-10T16:40"], weather_code: [0], temperature_2m_max: [5], temperature_2m_min: [0], precipitation_probability_max: [0] } }));
+    assert.strictEqual(f.sunrise, "2026-12-10T07:12");
+    assert.strictEqual(f.sunset, "2026-12-10T16:40");
+    assert.ok(W.forecastUrl(1, 2, "metric").indexOf("sunrise,sunset") >= 0);
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

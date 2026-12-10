@@ -53,6 +53,12 @@ local defaults = {
     { "screenshot",        "SUPER + SHIFT + S", function() return action("screenshot", "screenshot edit") end },
     { "screenshot-print",  "Print",             function() return action("screenshot", "screenshot edit") end },
     { "screenshot-screen", "SHIFT + Print",     function() return action("screenshot-screen", "screenshot capture screen") end },
+    { "record",           "SUPER + SHIFT + R",  function() return action("record", "record toggle") end },
+    { "colorpicker",      "SUPER + SHIFT + C",  function() return action("colorpicker", "tools colorpicker") end },
+    { "ocr",              "SUPER + SHIFT + T",  function() return action("ocr", "tools ocr") end },
+    { "caffeine",         "SUPER + SHIFT + A",  function() return action("caffeine", "tools caffeine") end },
+    { "gamemode",         "SUPER + SHIFT + G",  function() return action("gamemode", "tools gamemode") end },
+    { "keyboard-next",    "SUPER + ALT + SPACE", function() return action("keyboard-next", "tools keyboard") end },
     { "wallpaper",         "SUPER + W",         function() return action("wallpaper", "wallpaper toggle") end },
     { "overview",          "SUPER + TAB",       function() return action("overview", "overview toggle") end },
     { "overview-2",        "SUPER + O",         function() return action("overview", "overview toggle") end },
@@ -168,7 +174,7 @@ end)
 local instant = {
     "launcher", "controlcenter", "settings", "clipboard", "screenshot",
     "screenshot-countdown", "screenshot-editor", "wallpaper", "power", "updates",
-    "overview", "polkit", "notifications", "menu",
+    "overview", "polkit", "notifications", "menu", "widget-customize",
 }
 for _, ns in ipairs(instant) do
     try("layer rule " .. ns, function()

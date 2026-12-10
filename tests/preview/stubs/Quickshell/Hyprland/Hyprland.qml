@@ -8,6 +8,8 @@ QtObject {
         property var values: [1, 2, 3, 5].map(i => ({ id: i, name: String(i), monitor: root.mon }))
     }
     property var focusedMonitor: mon
+    // Hyprland's event stream (name, data); states emit it.
+    signal rawEvent(var event)
     function monitorFor(screen) { return mon; }
     function dispatch(cmd) {
         console.log("[stub] hyprland dispatch", cmd);

@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 import qs.themes
 
-// Two settings with detail pages, then four plain switches.
+// Settings with detail pages, then plain switches and tools.
 ColumnLayout {
     spacing: Theme.spacing.sm
 
@@ -32,6 +32,91 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             source: "BluetoothTile.qml"
+        }
+    }
+
+    // VPN (the programs found on this computer) and the profile.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.sm
+
+        ToggleTile {
+            objectName: "vpnTile"
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: Vpn.connected ? "vpn_lock" : "vpn_key"
+            title: I18n.t("VPN")
+            subtitle: Vpn.connected ? Vpn.connectedName : Vpn.any ? I18n.t("Not connected") : I18n.t("None found")
+            active: Vpn.connected
+            hasDetails: true
+            onToggled: ShellState.controlCenterPage = "vpn"
+            onDetailsRequested: ShellState.controlCenterPage = "vpn"
+        }
+        ToggleTile {
+            objectName: "profileTile"
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: Profiles.icon(Profiles.active)
+            title: I18n.t("Profile")
+            subtitle: Profiles.label(Profiles.active)
+            active: Profiles.active !== ""
+            // Click: the next profile (none, game, work, presentation).
+            onToggled: {
+                const order = [""].concat(Profiles.list);
+                const next = order[(order.indexOf(Profiles.active) + 1) % order.length];
+                Profiles.set(next === "" ? Profiles.active : next);
+            }
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.sm
+
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: "coffee"
+            label: I18n.t("Awake")
+            tooltip: Caffeine.reason === "fullscreen" ? I18n.t("Staying awake: a window is fullscreen") : I18n.t("Stay awake: no dimming, locking or sleep")
+            active: Caffeine.active
+            onToggled: Caffeine.toggle()
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: "sports_esports"
+            label: I18n.t("Game")
+            tooltip: GameMode.gameRunning && !GameMode.manual ? I18n.t("Game mode: on while a game runs") : I18n.t("Game mode: performance, silent, no animations")
+            active: GameMode.active
+            onToggled: GameMode.toggle()
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: Recorder.recording ? "stop_circle" : "screen_record"
+            label: Recorder.recording ? Recorder.time : I18n.t("Record")
+            tooltip: Recorder.recording ? I18n.t("Stop recording") : I18n.t("Record a region of the screen")
+            active: Recorder.recording
+            onToggled: Recorder.toggle("region")
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: "colorize"
+            label: I18n.t("Colour")
+            tooltip: I18n.t("Pick a colour from the screen")
+            active: false
+            onToggled: ColorPicker.pick()
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: "text_select_start"
+            label: I18n.t("Text")
+            tooltip: I18n.t("Copy text from the screen")
+            active: false
+            onToggled: Ocr.read()
         }
     }
 

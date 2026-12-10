@@ -307,4 +307,93 @@ Scope {
         description: "Lock the session with SxMlock"
         onPressed: Session.lock()
     }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "record"
+        description: "Record the screen (again to stop)"
+        onPressed: Recorder.toggle("region")
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "colorpicker"
+        description: "Pick a colour"
+        onPressed: ColorPicker.pick()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "ocr"
+        description: "Copy text from the screen"
+        onPressed: Ocr.read()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "caffeine"
+        description: "Stay awake"
+        onPressed: Caffeine.toggle()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "gamemode"
+        description: "Game mode"
+        onPressed: GameMode.toggle()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "keyboard-next"
+        description: "Next keyboard layout"
+        onPressed: Keyboard.next()
+    }
+
+    IpcHandler {
+        target: "record"
+
+        // A region (picked), the focused screen, or stop.
+        function toggle(): void {
+            Recorder.toggle("region");
+        }
+        function region(): void {
+            Recorder.start("region");
+        }
+        function screen(): void {
+            Recorder.start("screen");
+        }
+        function stop(): void {
+            Recorder.stop();
+        }
+    }
+
+    IpcHandler {
+        target: "tools"
+
+        function colorpicker(): void {
+            ColorPicker.pick();
+        }
+        function ocr(): void {
+            Ocr.read();
+        }
+        function caffeine(): void {
+            Caffeine.toggle();
+        }
+        function gamemode(): void {
+            GameMode.toggle();
+        }
+        function keyboard(): void {
+            Keyboard.next();
+        }
+        // game | work | present | none
+        function profile(name: string): void {
+            Profiles.set(name === "none" ? Profiles.active : name);
+        }
+        function vpn(): void {
+            ShellState.closeAll();
+            ShellState.controlCenterPage = "vpn";
+            ShellState.controlCenterOpen = true;
+        }
+    }
 }

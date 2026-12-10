@@ -106,7 +106,8 @@ OverlayWindow {
                             "main": "pages/MainPage.qml",
                             "network": "pages/NetworkPage.qml",
                             "bluetooth": "pages/BluetoothPage.qml",
-                            "audio": "pages/AudioPage.qml"
+                            "audio": "pages/AudioPage.qml",
+                            "vpn": "pages/VpnPage.qml"
                         })
 
                     width: flick.width

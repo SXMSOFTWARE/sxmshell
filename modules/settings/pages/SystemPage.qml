@@ -68,6 +68,14 @@ ColumnLayout {
             }
         }
         SettingRow {
+            label: I18n.t("Snapshot before updating")
+            description: I18n.t("With snapper or Timeshift installed: a restore point before each upgrade (skipped when snap-pac already takes one)")
+            Switch {
+                checked: Config.tools.snapshotBeforeUpdate
+                onClicked: Config.tools.snapshotBeforeUpdate = !Config.tools.snapshotBeforeUpdate
+            }
+        }
+        SettingRow {
             label: I18n.t("AUR helper")
             Choice {
                 options: [{ id: "auto", label: I18n.t("Auto") }, { id: "paru", label: I18n.t("paru") }, { id: "yay", label: I18n.t("yay") }, { id: "none", label: I18n.t("None") }]
@@ -220,6 +228,115 @@ ColumnLayout {
                 options: [{ id: "0", label: I18n.t("None") }, { id: "3", label: I18n.t("3s") }, { id: "5", label: I18n.t("5s") }, { id: "10", label: I18n.t("10s") }]
                 value: String(Config.screenshot.delay)
                 onPicked: id => Config.screenshot.delay = Number(id)
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Screen recording and tools")
+        note: I18n.t("In the screenshot bar (Super+Shift+S): R records a region, F the screen, P picks a colour, T copies text from the screen. Needs wf-recorder, hyprpicker and tesseract.")
+
+        SettingRow {
+            label: I18n.t("Recordings folder")
+            Field {
+                mono: true
+                text: Config.tools.recordDirectory
+                onCommitted: t => {
+                    if (t.trim() !== "")
+                        Config.tools.recordDirectory = t.trim();
+                }
+            }
+        }
+        SettingRow {
+            label: I18n.t("Record sound")
+            description: I18n.t("What plays on the computer, recorded with the picture")
+            Switch {
+                checked: Config.tools.recordAudio
+                onClicked: Config.tools.recordAudio = !Config.tools.recordAudio
+            }
+        }
+        SettingRow {
+            label: I18n.t("Recent colours")
+            description: ColorPicker.recent.length ? ColorPicker.recent.join("  ") : I18n.t("None picked yet")
+            TextButton {
+                visible: ColorPicker.recent.length > 0
+                text: I18n.t("Clear")
+                onClicked: Config.tools.colors = []
+            }
+        }
+        SettingRow {
+            label: I18n.t("Keyboard layout in the bar")
+            description: Keyboard.switchable ? I18n.t("%1 (click it to switch)", [Keyboard.layouts.map(l => l.toUpperCase()).join(" / ")]) : I18n.t("Shown when Hyprland has more than one layout (input kb_layout, e.g. tr,us)")
+            Switch {
+                checked: Config.tools.keyboardIndicator
+                onClicked: Config.tools.keyboardIndicator = !Config.tools.keyboardIndicator
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Modes")
+
+        SettingRow {
+            label: I18n.t("Profile")
+            description: Profiles.active !== "" ? Profiles.describe(Profiles.active) : I18n.t("A few settings switched together; off puts them back")
+            Choice {
+                options: [{ id: "", label: I18n.t("None") }].concat(Profiles.list.map(id => ({ id: id, label: Profiles.label(id) })))
+                value: Profiles.active
+                onPicked: id => Profiles.set(id === "" ? Profiles.active : id)
+            }
+        }
+        SettingRow {
+            label: I18n.t("Stay awake for fullscreen")
+            description: I18n.t("No dimming, locking or sleep while a window is fullscreen (a film, a game)")
+            Switch {
+                checked: Config.tools.autoCaffeine
+                onClicked: Config.tools.autoCaffeine = !Config.tools.autoCaffeine
+            }
+        }
+        SettingRow {
+            label: I18n.t("Game mode for games")
+            description: GameMode.gameRunning ? I18n.t("A game is running now") : I18n.t("On by itself while a game runs (Steam, Lutris, Heroic, gamescope, Wine): performance, silent, no animations")
+            Switch {
+                checked: Config.tools.autoGameMode
+                onClicked: Config.tools.autoGameMode = !Config.tools.autoGameMode
+            }
+        }
+    }
+
+    Section {
+        visible: Power.hasBattery
+        title: I18n.t("Battery")
+
+        SettingRow {
+            label: I18n.t("Warn at")
+            NumberSlider {
+                from: 5
+                to: 40
+                stepSize: 1
+                value: Config.tools.batteryWarn
+                format: v => Math.round(v) + "%"
+                onMoved: Config.tools.batteryWarn = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: I18n.t("Critical at")
+            NumberSlider {
+                from: 2
+                to: 15
+                stepSize: 1
+                value: Config.tools.batteryCritical
+                format: v => Math.round(v) + "%"
+                onMoved: Config.tools.batteryCritical = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: I18n.t("At critical")
+            description: I18n.t("A minute after the warning, unless the charger goes in")
+            Choice {
+                options: [{ id: "suspend", label: I18n.t("Sleep") }, { id: "hibernate", label: I18n.t("Hibernate") }, { id: "nothing", label: I18n.t("Nothing") }]
+                value: Config.tools.batteryAction
+                onPicked: id => Config.tools.batteryAction = id
             }
         }
     }

@@ -22,6 +22,7 @@ Singleton {
 
     readonly property alias theme: adapter.theme
     readonly property alias sound: adapter.sound
+    readonly property alias tools: adapter.tools
     readonly property alias bar: adapter.bar
     readonly property alias workspaces: adapter.workspaces
     readonly property alias dock: adapter.dock
@@ -90,6 +91,32 @@ Singleton {
         JsonAdapter {
             id: adapter
 
+            // Screen recording, colour picker, keyboard layout, staying awake,
+            // low battery, profiles and game mode.
+            property JsonObject tools: JsonObject {
+                property string recordDirectory: "~/Videos/Recordings"
+                // Record what plays (the default output's monitor).
+                property bool recordAudio: true
+                // Picked colours, newest first (at most 8).
+                property var colors: []
+                // Keyboard layout in the bar (only with more than one layout).
+                property bool keyboardIndicator: true
+                // Stay awake by itself while a window is fullscreen.
+                property bool autoCaffeine: true
+                // Low battery: a warning, then the action at the critical level.
+                property int batteryWarn: 15
+                property int batteryCritical: 5
+                // suspend | hibernate | nothing
+                property string batteryAction: "suspend"
+                // Game mode by itself while a game (Steam, Lutris, Heroic,
+                // gamescope, Wine) is running.
+                property bool autoGameMode: true
+                // The active profile ("" = none): game | work | present.
+                property string profile: ""
+                // A snapshot (snapper or timeshift) before system updates.
+                property bool snapshotBeforeUpdate: true
+            }
+
             // Shell sounds: a tick when the volume changes, a bell at login.
             property JsonObject sound: JsonObject {
                 property bool feedback: true
@@ -100,6 +127,12 @@ Singleton {
                 property string preset: "crimson"
                 // dark | light
                 property string mode: "dark"
+                // Switch dark/light by itself: off | sun (dark from sunset to
+                // sunrise, at the weather location) | wallpaper (dark for a
+                // dark wallpaper)
+                property string autoMode: "off"
+                // Hyprland window animations: smooth | snappy | bouncy | off
+                property string windowAnimations: "smooth"
                 // Optional hex overrides ("" = use the preset).
                 property JsonObject colors: JsonObject {
                     property string primary: ""
@@ -364,6 +397,9 @@ Singleton {
 
             property JsonObject focus: JsonObject {
                 property int minutes: 25
+                // While a session runs the bar shows only the workspaces,
+                // the clock and what records or warns.
+                property bool slimBar: true
             }
             property JsonObject disks: JsonObject {
                 // UUIDs of disks mounted at login (Settings -> Disks).

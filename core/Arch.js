@@ -155,3 +155,16 @@ function updatesLabel(count) {
         return "up to date";
     return count + (count === 1 ? " update" : " updates");
 }
+
+// The system upgrade for the terminal; with `snapshot`, a snapper or
+// Timeshift snapshot first (skipped when snap-pac already takes one).
+function upgradeCommand(helper, snapshot) {
+    const up = helper ? helper + " -Syu" : "sudo pacman -Syu";
+    if (!snapshot)
+        return up;
+    const snap = "if pacman -Q snap-pac >/dev/null 2>&1; then :; " +
+        "elif command -v snapper >/dev/null 2>&1; then echo 'Snapshot before the update (snapper)'; sudo snapper -c root create -d 'SxMshell: before update' || ok=0; " +
+        "elif command -v timeshift >/dev/null 2>&1; then echo 'Snapshot before the update (Timeshift)'; sudo timeshift --create --comments 'SxMshell: before update' --scripted || ok=0; fi; " +
+        "if [ \"${ok:-1}\" = 0 ]; then read -r -p 'The snapshot failed. Continue without a snapshot? [y/N] ' a; case $a in [yYeE]*) ;; *) exit 1 ;; esac; fi; ";
+    return snap + up;
+}

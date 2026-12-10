@@ -61,7 +61,7 @@ Singleton {
     function upgrade() {
         if (upgrader.running)
             return;
-        const cmd = aurHelper !== "" ? aurHelper + " -Syu" : "sudo pacman -Syu";
+        const cmd = Arch.upgradeCommand(aurHelper, Config.tools.snapshotBeforeUpdate);
         // bash: dash's read has no -n, and the window closed at once.
         upgrader.command = [Config.launcher.terminal, "-e", "bash", "-c", cmd + "; echo; read -n1 -p 'Done. Press a key to close'"];
         upgrader.running = true;

@@ -34,7 +34,19 @@ ColumnLayout {
             Choice {
                 options: [{ id: "dark", label: I18n.t("Dark") }, { id: "light", label: I18n.t("Light") }]
                 value: Theme.dark ? "dark" : "light"
-                onPicked: id => Config.theme.mode = id
+                onPicked: id => {
+                    Config.theme.autoMode = "off";
+                    Config.theme.mode = id;
+                }
+            }
+        }
+        SettingRow {
+            label: I18n.t("Switch by itself")
+            description: Config.theme.autoMode === "sun" ? I18n.t("Dark from sunset to sunrise at the weather location (07:00-19:00 without one)") : Config.theme.autoMode === "wallpaper" ? I18n.t("Dark for a dark wallpaper, light for a bright one (needs ImageMagick)") : I18n.t("Off: the mode stays as set")
+            Choice {
+                options: [{ id: "off", label: I18n.t("Off") }, { id: "sun", label: I18n.t("Sun") }, { id: "wallpaper", label: I18n.t("Wallpaper") }]
+                value: Config.theme.autoMode
+                onPicked: id => Config.theme.autoMode = id
             }
         }
         SettingRow {
@@ -510,6 +522,15 @@ ColumnLayout {
                 value: Config.theme.animationSpeed
                 format: v => v <= 0 ? "off" : v.toFixed(1) + "x"
                 onMoved: Config.theme.animationSpeed = value
+            }
+        }
+        SettingRow {
+            label: I18n.t("Window animations")
+            description: Config.theme.hyprlandColors ? I18n.t("How Hyprland opens, closes and moves windows and workspaces") : I18n.t("Needs “Window borders in theme colours” on")
+            Choice {
+                options: [{ id: "smooth", label: I18n.t("Smooth") }, { id: "snappy", label: I18n.t("Snappy") }, { id: "bouncy", label: I18n.t("Bouncy") }, { id: "off", label: I18n.t("Off") }]
+                value: Config.theme.windowAnimations
+                onPicked: id => Config.theme.windowAnimations = id
             }
         }
         SettingRow {

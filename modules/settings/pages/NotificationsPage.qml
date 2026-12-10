@@ -87,6 +87,14 @@ ColumnLayout {
                 }
             }
         }
+        SettingRow {
+            label: I18n.t("Quiet bar")
+            description: I18n.t("During a session the bar keeps only the workspaces, the clock and what records or warns")
+            Switch {
+                checked: Config.focus.slimBar
+                onClicked: Config.focus.slimBar = !Config.focus.slimBar
+            }
+        }
     }
 
     Section {

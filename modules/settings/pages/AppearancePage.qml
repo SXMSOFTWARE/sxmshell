@@ -219,6 +219,23 @@ ColumnLayout {
             }
         }
         SettingRow {
+            label: I18n.t("Material")
+            description: Config.theme.material === "glass" ? I18n.t("See-through panels with a thin rim and a light along the top edge; the blur comes from Hyprland") : I18n.t("Solid panels")
+            Choice {
+                options: [{ id: "solid", label: I18n.t("Solid") }, { id: "glass", label: I18n.t("Glass") }]
+                value: Config.theme.material
+                onPicked: id => Config.theme.material = id
+            }
+        }
+        SettingRow {
+            label: I18n.t("Set Hyprland's blur")
+            description: I18n.t("Applies the blur with hyprctl while the shell runs (glass adds vibrancy and a little noise). Off: your hyprland.conf decides.")
+            Switch {
+                checked: Config.theme.applyCompositorBlur
+                onClicked: Config.theme.applyCompositorBlur = !Config.theme.applyCompositorBlur
+            }
+        }
+        SettingRow {
             label: I18n.t("Panel transparency")
             description: I18n.t("Blur comes from Hyprland's layerrule")
             NumberSlider {

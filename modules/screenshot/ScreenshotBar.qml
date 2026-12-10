@@ -64,6 +64,9 @@ Scope {
             height: column.implicitHeight + Theme.spacing.lg * 2
             radius: Theme.shape.extraLarge
             color: Theme.colors.popup
+            GlassRim {
+                radius: parent.radius
+            }
             border.width: 1
             border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
 
@@ -278,6 +281,9 @@ Scope {
             anchors.fill: parent
             radius: Theme.shape.extraLarge
             color: Theme.colors.popup
+            GlassRim {
+                radius: parent.radius
+            }
             border.width: 1
             border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
             opacity: Screenshot.countdown > 0 ? 1 : 0

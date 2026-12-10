@@ -7,8 +7,8 @@ QtObject {
     id: root
 
     property bool checked: false
-    property int grabAt: 3800
-    property int finishAt: 3900
+    property int grabAt: 4600
+    property int finishAt: 4800
     readonly property var order: ["account", "displays", "widgets", "dock", "mascot", "notifications", "clock", "system", "keys", "about", "appearance", "layout"]
     property int step: 0
 

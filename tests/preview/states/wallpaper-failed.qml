@@ -32,7 +32,7 @@ QtObject {
     }
 
     function run() {
-        StubProcesses.outputs = [{ match: "wallpaper.sh", code: 3, err: "no wallpaper daemon: install swww (or run hyprpaper)\n", out: "" }].concat(StubProcesses.outputs);
+        StubProcesses.outputs = [{ match: "/wallpaper.sh", code: 3, err: "no wallpaper daemon: install swww (or run hyprpaper)\n", out: "" }].concat(StubProcesses.outputs);
         ShellState.toggleWallpaper();
     }
 }

@@ -260,6 +260,19 @@ Singleton {
                 property string transition: "grow"
                 // Take the accent colors from each new wallpaper (matugen).
                 property bool syncColors: false
+                // Live wallpapers: videos (mpvpaper) and Wallpaper Engine
+                // items from Steam's workshop (linux-wallpaperengine).
+                property JsonObject live: JsonObject {
+                    property string videoFolder: "~/Videos/Wallpapers"
+                    property string workshopFolder: "~/.local/share/Steam/steamapps/workshop/content/431960"
+                    property int fps: 30
+                    property bool mute: true
+                    // Pause while a window covers the whole screen.
+                    property bool pauseHidden: true
+                    // What is playing ({} = a still picture); started again
+                    // at login.
+                    property var current: ({})
+                }
             }
 
             // Super+Shift+S / Print. Needs grim and slurp.

@@ -2297,4 +2297,29 @@ test("parseForecast keeps today's sunrise and sunset", () => {
     assert.ok(W.forecastUrl(1, 2, "metric").indexOf("sunrise,sunset") >= 0);
 });
 
+// --- XDG user folders (Resimler, Videolar…) ---------------------------------
+const UD = load("core/UserDirs.js");
+test("user-dirs.dirs gives the localized folders", () => {
+    const text = '# comment\nXDG_PICTURES_DIR="$HOME/Resimler"\nXDG_VIDEOS_DIR="$HOME/Videolar"\nXDG_DESKTOP_DIR="$HOME/"\n';
+    const d = UD.parse(text, "/home/enes");
+    assert.strictEqual(d.PICTURES, "/home/enes/Resimler");
+    assert.strictEqual(d.VIDEOS, "/home/enes/Videolar");
+    assert.strictEqual(d.DESKTOP, "/home/enes");
+    assert.strictEqual(UD.parse("", "/h").PICTURES, "/h/Pictures");
+    assert.strictEqual(UD.parse('XDG_VIDEOS_DIR="/data/vid"', "/h").VIDEOS, "/data/vid");
+});
+test("wallpaper folders: the chosen one, then the pictures folder and its Wallpapers", () => {
+    assert.deepStrictEqual(plain(UD.folders("/home/enes/Pictures/Wallpapers", "/home/enes/Resimler")),
+        ["/home/enes/Pictures/Wallpapers", "/home/enes/Resimler/Wallpapers", "/home/enes/Resimler"]);
+    assert.deepStrictEqual(plain(UD.folders("/home/enes/Resimler", "/home/enes/Resimler/")),
+        ["/home/enes/Resimler", "/home/enes/Resimler/Wallpapers"]);
+});
+test("the default English folder follows the user's own", () => {
+    assert.strictEqual(UD.localize("~/Videos/Recordings", "~/Videos", "/home/enes/Videolar", "/home/enes"), "/home/enes/Videolar/Recordings");
+    assert.strictEqual(UD.localize("~/Pictures/Screenshots", "~/Pictures", "/home/enes/Resimler", "/home/enes"), "/home/enes/Resimler/Screenshots");
+    // A folder the user chose stays.
+    assert.strictEqual(UD.localize("~/Clips", "~/Videos", "/home/enes/Videolar", "/home/enes"), "/home/enes/Clips");
+    assert.strictEqual(UD.localize("/data/rec", "~/Videos", "/home/enes/Videolar", "/home/enes"), "/data/rec");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

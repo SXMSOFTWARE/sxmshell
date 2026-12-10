@@ -53,6 +53,21 @@ WlrLayershell {
 
     onIslandStateChanged: if (islandState !== "media") expanded = false
 
+    // Expanded by a click, it folds back a moment after the pointer leaves
+    // (unless it comes back in time).
+    function pointerOver(inside) {
+        if (inside)
+            foldTimer.stop();
+        else if (expanded)
+            foldTimer.restart();
+    }
+    onExpandedChanged: if (!expanded) foldTimer.stop()
+    Timer {
+        id: foldTimer
+        interval: 500
+        onTriggered: root.expanded = false
+    }
+
     // The calendar opens under the island: fold it back to the clock first.
     Connections {
         target: ShellState
@@ -149,6 +164,11 @@ WlrLayershell {
             width: shape.w
             height: shape.h
             clip: true
+
+            // Sees the pointer over the player's buttons too.
+            HoverHandler {
+                onHoveredChanged: root.pointerOver(hovered)
+            }
 
             MouseArea {
                 anchors.fill: parent

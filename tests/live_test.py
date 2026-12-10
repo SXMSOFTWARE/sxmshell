@@ -20,6 +20,28 @@ def write(path, text=""):
 
 
 class Catalog(unittest.TestCase):
+    def test_localized_videos_folder_and_steam_libraries(self):
+        with tempfile.TemporaryDirectory() as home:
+            write(home + "/.config/user-dirs.dirs", 'XDG_VIDEOS_DIR="$HOME/Videolar"\n')
+            write(home + "/Videolar/10003.mp4")
+            write(home + "/Videolar/Recordings/Recording_1.mp4")  # the shell's own recordings
+            # Flatpak Steam, with a second library on another disk.
+            steam = home + "/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+            lib2 = home + "/games/SteamLibrary"
+            write(steam + "/steamapps/libraryfolders.vdf",
+                  '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' % (steam, lib2))
+            write(lib2 + "/steamapps/workshop/content/431960/777/project.json", json.dumps({"title": "Sakura"}))
+            write(steam + "/steamapps/workshop/content/431960/888/project.json", json.dumps({"title": "Rain"}))
+            env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home + "/.config")
+            out = subprocess.run(["sh", CATALOG, home + "/Videos/Wallpapers", home + "/.local/share/Steam/steamapps/workshop/content/431960"],
+                                 capture_output=True, text=True, env=env, check=True).stdout
+            lines = out.splitlines()
+            self.assertIn("#video " + home + "/Videolar/10003.mp4", lines)
+            self.assertFalse(any("Recording_1" in l for l in lines))
+            self.assertIn("#we " + lib2 + "/steamapps/workshop/content/431960/777", lines)
+            self.assertIn("#we " + steam + "/steamapps/workshop/content/431960/888", lines)
+            self.assertEqual(len([l for l in lines if l.startswith("#we ")]), 2)
+
     def test_lists_videos_items_and_players(self):
         with tempfile.TemporaryDirectory() as d:
             videos, ws, bin_ = d + "/Videos", d + "/431960", d + "/bin"

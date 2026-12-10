@@ -7,7 +7,7 @@ import qs.core
 import qs.themes
 import "../core/Profile.js" as P
 
-// Thumbnails of the pictures in some folders (two levels deep, newest
+// Thumbnails of the pictures in some folders (two levels deep, each once; newest
 // first). Used by the profile photo and wallpaper pickers.
 GridView {
     id: root
@@ -53,7 +53,7 @@ GridView {
 
     Process {
         id: lister
-        command: ["sh", "-c", "for d in \"$@\"; do [ -d \"$d\" ] && find \"$d\" -maxdepth 2 -type f -printf '%T@ %p\\n' 2>/dev/null; done", "sh"].concat(root.folders.map(f => P.expandHome(f, Paths.home)))
+        command: ["sh", "-c", "for d in \"$@\"; do [ -d \"$d\" ] && find \"$d\" -maxdepth 2 -type f -printf '%T@ %p\\n' 2>/dev/null; done | awk '!seen[$0]++'", "sh"].concat(root.folders.map(f => P.expandHome(f, Paths.home)))
         stdout: StdioCollector {
             onStreamFinished: root.model = P.imageFiles(text).slice(0, root.limit)
         }

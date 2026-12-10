@@ -11,6 +11,8 @@ import qs.modules.settings.parts
 import qs.services
 import qs.themes
 import "../../core/Wallpaper.js" as W
+import "../../core/Profile.js" as P
+import "../../core/UserDirs.js" as UD
 
 // Super+W: the wallpaper folder as a grid. Picking sets it at once (swww
 // grows it out of the thumbnail); the picker stays open to try another.
@@ -153,7 +155,7 @@ OverlayWindow {
                 }
                 StyledText {
                     Layout.fillWidth: true
-                    text: root.mode === "live" ? Config.wallpaper.live.videoFolder + "  ·  Steam Workshop" : Config.wallpaper.folder
+                    text: root.mode === "live" ? Paths.videos.replace(Paths.home, "~") + "  ·  Steam Workshop" : Config.wallpaper.folder + "  ·  " + Paths.pictures.replace(Paths.home, "~")
                     font.family: Theme.font.mono
                     font.pixelSize: Theme.font.small
                     color: Theme.colors.outline
@@ -185,7 +187,9 @@ OverlayWindow {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                folders: [Config.wallpaper.folder]
+                // The chosen folder, then the pictures folder (by its own
+                // name, e.g. Resimler) and its Wallpapers.
+                folders: UD.folders(P.expandHome(Config.wallpaper.folder, Paths.home), Paths.pictures)
                 columns: 4
                 ratio: 0.5625
                 limit: 400
@@ -229,7 +233,7 @@ OverlayWindow {
                     }
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: I18n.t("No pictures in %1", [Config.wallpaper.folder])
+                        text: I18n.t("No pictures in %1", [Config.wallpaper.folder + ", " + Paths.pictures.replace(Paths.home, "~")])
                         color: Theme.colors.onSurfaceVariant
                     }
                     StyledText {
@@ -285,7 +289,7 @@ OverlayWindow {
                     StyledText {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: I18n.t("Put videos in %1, or subscribe to Wallpaper Engine items on Steam (the workshop folder is read directly)", [Config.wallpaper.live.videoFolder])
+                        text: I18n.t("Put videos in %1, or subscribe to Wallpaper Engine items on Steam (the workshop folder is read directly)", [Paths.videos.replace(Paths.home, "~")])
                         font.pixelSize: Theme.font.small
                         color: Theme.colors.outline
                         wrapMode: Text.Wrap

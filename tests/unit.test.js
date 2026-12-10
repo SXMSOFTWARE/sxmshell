@@ -1519,4 +1519,52 @@ test("Wallpaper.groupByPath: one wallpaper.sh run per picture", () => {
         [{ path: "/a", outputs: ["DP-1", "DP-3"] }, { path: "/b", outputs: ["DP-2"] }]);
 });
 
+const THEME_CFG = {
+    preset: "custom", mode: "dark",
+    colors: { primary: "#E9B98C", secondary: "", tertiary: "", accent: "#dc143c", background: "", surface: "" },
+    radius: 14, surfaceTint: 0.1, transparency: 0.2, material: "glass", blur: true, blurSize: 8, blurPasses: 3,
+    applyCompositorBlur: true, shadow: 0.3, animationSpeed: 1, fontFamily: "Inter", monoFamily: "JetBrains Mono",
+    iconFamily: "Material Symbols Rounded", wallpaper: "/home/sxm/Pictures/dunes.jpg", source: "wallpaper"
+};
+test("Import.exportTheme: the look only, not this machine's paths", () => {
+    const f = JSON.parse(I.exportTheme(THEME_CFG, "Dusk"));
+    assert.strictEqual(f.sxmshellTheme, 1);
+    assert.strictEqual(f.name, "Dusk");
+    assert.strictEqual(f.theme.colors.primary, "#e9b98c");
+    assert.strictEqual(f.theme.material, "glass");
+    for (const k of ["wallpaper", "source", "applyCompositorBlur"])
+        assert.strictEqual(f.theme[k], undefined, k);
+});
+test("Import.parseThemeFile: a round trip gives the same look", () => {
+    const r = I.parseThemeFile(I.exportTheme(THEME_CFG, "Dusk"));
+    assert.deepStrictEqual(plain(r.errors), []);
+    assert.strictEqual(r.name, "Dusk");
+    assert.strictEqual(r.theme.radius, 14);
+    assert.strictEqual(r.theme.colors.accent, "#dc143c");
+    assert.strictEqual(r.theme.colors.secondary, "");
+});
+test("Import.parseThemeFile: bad values are dropped and named, the rest kept", () => {
+    const r = I.parseThemeFile(JSON.stringify({ sxmshellTheme: 1, name: "X", theme: {
+        mode: "sepia", radius: 400, transparency: 0.5, colors: { primary: "red", accent: "#123456" },
+        material: "glass", fontFamily: "Inter\"; rm", wallpaper: "/etc/passwd", extra: 1 } }));
+    assert.strictEqual(r.theme.mode, undefined);
+    assert.strictEqual(r.theme.radius, undefined);
+    assert.strictEqual(r.theme.transparency, 0.5);
+    assert.strictEqual(r.theme.colors.primary, undefined);
+    assert.strictEqual(r.theme.colors.accent, "#123456");
+    assert.strictEqual(r.theme.fontFamily, undefined);
+    assert.strictEqual(r.theme.wallpaper, undefined);
+    assert.ok(r.errors.some(e => e.indexOf("mode") >= 0) && r.errors.some(e => e.indexOf("radius") >= 0) && r.errors.some(e => e.indexOf("colors.primary") >= 0), JSON.stringify(r.errors));
+});
+test("Import.parseThemeFile: not a theme file", () => {
+    assert.deepStrictEqual(plain(I.parseThemeFile("{nope").errors), ["not a JSON file"]);
+    assert.deepStrictEqual(plain(I.parseThemeFile('{"theme":{}}').errors), ["not an SxMshell theme file"]);
+    assert.deepStrictEqual(plain(I.parseThemeFile('{"sxmshellTheme":9,"theme":{}}').errors), ["made by a newer SxMshell (format 9)"]);
+});
+test("Import.themeFileName: a safe file name from the theme name", () => {
+    assert.strictEqual(I.themeFileName("Dusk over Bosphorus"), "dusk-over-bosphorus.json");
+    assert.strictEqual(I.themeFileName("../../x"), "x.json");
+    assert.strictEqual(I.themeFileName("  "), "theme.json");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

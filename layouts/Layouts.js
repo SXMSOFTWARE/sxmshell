@@ -118,3 +118,24 @@ function screenLayoutId(screens, name, mainId, known) {
     const id = screens && typeof screens === "object" ? screens[name] : undefined;
     return typeof id === "string" && known.indexOf(id) >= 0 ? id : mainId;
 }
+
+// bar.visualizer ("off" | "playing" | "always"): when on and the layout
+// does not place the visualizer itself, put it right after the media
+// section, or else at the start of the right side.
+function withVisualizer(bar, mode) {
+    if (mode !== "playing" && mode !== "always")
+        return bar;
+    const sides = ["left", "center", "right"];
+    if (sides.some(s => Array.isArray(bar[s]) && bar[s].indexOf("visualizer") >= 0))
+        return bar;
+    const out = clone(bar);
+    for (const s of sides) {
+        const i = Array.isArray(out[s]) ? out[s].indexOf("media") : -1;
+        if (i >= 0) {
+            out[s].splice(i + 1, 0, "visualizer");
+            return out;
+        }
+    }
+    out.right = ["visualizer"].concat(Array.isArray(out.right) ? out.right : []);
+    return out;
+}

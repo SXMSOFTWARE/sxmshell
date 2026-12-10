@@ -1441,4 +1441,29 @@ test("LiveWallpaper.paused: only on battery, and only when asked", () => {
     assert.strictEqual(LW.paused(true, {}), false);
 });
 
+test("Layouts.withVisualizer: added at the start of the right side when on", () => {
+    const bar = { left: ["launcher"], center: ["clock"], right: ["tray", "battery"] };
+    assert.deepStrictEqual(plain(L.withVisualizer(bar, "playing").right), ["visualizer", "tray", "battery"]);
+    assert.deepStrictEqual(plain(L.withVisualizer(bar, "always").right), ["visualizer", "tray", "battery"]);
+    assert.deepStrictEqual(plain(bar.right), ["tray", "battery"], "input untouched");
+});
+test("Layouts.withVisualizer: off, or already placed by the layout, leaves it alone", () => {
+    const bar = { left: ["launcher"], center: ["clock"], right: ["tray"] };
+    assert.strictEqual(L.withVisualizer(bar, "off"), bar);
+    const placed = { left: ["visualizer"], center: [], right: ["tray"] };
+    assert.strictEqual(L.withVisualizer(placed, "playing"), placed);
+    // Next to the media section when the layout has one.
+    const media = { left: [], center: ["media", "clock"], right: ["tray"] };
+    assert.deepStrictEqual(plain(L.withVisualizer(media, "playing").center), ["media", "visualizer", "clock"]);
+    assert.deepStrictEqual(plain(L.withVisualizer({}, "playing")), { right: ["visualizer"] });
+});
+test("Cava.barVisible: always, or while something plays", () => {
+    assert.strictEqual(CV.barVisible("always", false), true);
+    assert.strictEqual(CV.barVisible("playing", true), true);
+    assert.strictEqual(CV.barVisible("playing", false), false);
+    // A layout that lists the section itself while the setting is off.
+    assert.strictEqual(CV.barVisible("off", true), true);
+    assert.strictEqual(CV.barVisible("off", false), false);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

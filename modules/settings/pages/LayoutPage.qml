@@ -6,6 +6,7 @@ import Quickshell
 import qs.config
 import qs.core
 import qs.components
+import qs.services
 import qs.themes
 import qs.modules.settings.parts
 
@@ -277,6 +278,50 @@ ColumnLayout {
             Switch {
                 checked: Config.bar.trayMonochrome
                 onClicked: Config.bar.trayMonochrome = !Config.bar.trayMonochrome
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Audio visualizer")
+        note: Cava.missing ? I18n.t("Needs cava; install it to see audio levels") : I18n.t("Levels come from cava, which runs only while a visualizer shows")
+
+        SettingRow {
+            objectName: "visualizerMode"
+            label: I18n.t("In the bar")
+            description: I18n.t("Next to the media section, or first on the right, unless the layout places it")
+            Choice {
+                options: [{ id: "off", label: I18n.t("Off") }, { id: "playing", label: I18n.t("While playing") }, { id: "always", label: I18n.t("Always") }]
+                value: Config.bar.visualizer
+                onPicked: id => Config.bar.visualizer = id
+            }
+        }
+        SettingRow {
+            visible: Config.bar.visualizer !== "off"
+            label: I18n.t("Look")
+            Choice {
+                options: [{ id: "bars", label: I18n.t("bars") }, { id: "mirror", label: I18n.t("mirror") }, { id: "dots", label: I18n.t("dots") }]
+                value: Config.bar.visualizerLook
+                onPicked: id => Config.bar.visualizerLook = id
+            }
+        }
+        SettingRow {
+            visible: Config.bar.visualizer !== "off"
+            label: I18n.t("Bars")
+            NumberSlider {
+                from: 6
+                to: 24
+                stepSize: 1
+                value: Config.bar.visualizerBars
+                onMoved: Config.bar.visualizerBars = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: I18n.t("In Cat Island")
+            description: I18n.t("Next to the track while something plays")
+            Switch {
+                checked: Config.bar.islandVisualizer
+                onClicked: Config.bar.islandVisualizer = !Config.bar.islandVisualizer
             }
         }
     }

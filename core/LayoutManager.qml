@@ -45,6 +45,7 @@ Singleton {
     function resolveLayout(id, warn) {
         const mergeWarnings = [];
         const merged = Layouts.merge(Layouts.resolve(id, defs), Config.layout.overrides, mergeWarnings);
+        merged.bar = Layouts.withVisualizer(merged.bar ?? {}, Config.bar.visualizer);
         const checked = Layouts.validate(merged, Object.keys(Registry.barSections));
         if (warn)
             for (const w of mergeWarnings.concat(checked.warnings))

@@ -23,6 +23,7 @@ Singleton {
             "audio": "Audio.qml",
             "battery": "Battery.qml",
             "media": "Media.qml",
+            "visualizer": "Visualizer.qml",
             "notifications": "Notifications.qml",
             "privacy": "Privacy.qml",
             "controlcenter": "ControlCenterButton.qml"

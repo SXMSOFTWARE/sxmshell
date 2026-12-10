@@ -1,0 +1,132 @@
+"""Loads assets/hyprland/sxmshell.lua in a stand-in for Hyprland's Lua API
+and checks what it asks Hyprland to do. Skipped when no Lua is installed.
+Run: python3 tests/hypr_lua_test.py"""
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(ROOT, "assets", "hyprland")
+LUA = next((shutil.which(n) for n in ("lua5.4", "lua", "luajit", "lua5.3") if shutil.which(n)), None)
+
+# A fake `hl` that records every call. OPTIONS can switch parts off to act
+# like a Hyprland that lacks them or rejects their arguments.
+HARNESS = r"""
+local opts = OPTIONS
+local log = { binds = {}, layer_rules = {}, on = {}, exec = {}, started = {} }
+local function act(kind, arg) return { kind = kind, arg = arg } end
+hl = {
+  dsp = {
+    exec_cmd = function(c) return act("exec", c) end,
+  },
+  bind = function(keys, action, flags)
+    log.binds[#log.binds + 1] = { keys = keys, action = action, flags = flags or {} }
+  end,
+  layer_rule = function(r)
+    if opts.layer_rule_fails then error("unknown field") end
+    log.layer_rules[#log.layer_rules + 1] = r
+  end,
+  on = function(ev, fn) log.on[#log.on + 1] = ev; if ev == "hyprland.start" then fn() end end,
+  exec_cmd = function(c) log.exec[#log.exec + 1] = c end,
+}
+if opts.global then hl.dsp.global = function(name) return act("global", name) end end
+if opts.global_fails then hl.dsp.global = function() error("bad args") end end
+package.path = DIR .. "/?.lua;" .. package.path
+for _, m in ipairs(MODULES) do require(m) end
+local function enc(v)
+  local t = type(v)
+  if t == "table" then
+    local n, parts = #v, {}
+    if n > 0 then for i = 1, n do parts[#parts+1] = enc(v[i]) end return "[" .. table.concat(parts, ",") .. "]" end
+    for k, x in pairs(v) do parts[#parts+1] = string.format("%q", tostring(k)) .. ":" .. enc(x) end
+    return "{" .. table.concat(parts, ",") .. "}"
+  elseif t == "string" then return string.format("%q", v):gsub("\\\n", "\\n")
+  elseif t == "boolean" or t == "number" then return tostring(v) end
+  return "null"
+end
+print(enc(log))
+"""
+
+
+def run(modules=("sxmshell",), **opts):
+    with tempfile.TemporaryDirectory() as d:
+        script = os.path.join(d, "h.lua")
+        lua_opts = "{" + ",".join(f"{k}=true" for k, v in opts.items() if v) + "}"
+        mods = "{" + ",".join(f'"{m}"' for m in modules) + "}"
+        with open(script, "w") as f:
+            f.write(f"OPTIONS={lua_opts}\nDIR={json.dumps(ASSETS)}\nMODULES={mods}\n" + HARNESS)
+        p = subprocess.run([LUA, script], capture_output=True, text=True)
+        if p.returncode != 0:
+            raise AssertionError(p.stderr)
+        return json.loads(p.stdout.strip().splitlines()[-1])
+
+
+def keys(log):
+    return {b["keys"]: b for b in log["binds"]}
+
+
+@unittest.skipIf(LUA is None, "no Lua interpreter")
+class Integration(unittest.TestCase):
+    def test_starts_shell_and_clipboard_watchers(self):
+        log = run(global_=False)
+        self.assertIn("hyprland.start", log["on"])
+        self.assertIn("qs -c sxmshell", log["exec"])
+        self.assertIn("wl-paste --type text --watch cliphist store", log["exec"])
+        self.assertIn("wl-paste --type image --watch cliphist store", log["exec"])
+
+    def test_uses_global_shortcuts_when_hyprland_has_them(self):
+        b = keys(run(**{"global": True}))
+        self.assertEqual(b["SUPER + SPACE"]["action"], {"kind": "global", "arg": "sxmshell:launcher"})
+        self.assertEqual(b["SUPER + L"]["action"], {"kind": "global", "arg": "sxmshell:lock"})
+        self.assertEqual(b["Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-screen"})
+        self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-region"})
+        self.assertEqual(len(b), 13)
+
+    def test_falls_back_to_ipc_without_global(self):
+        b = keys(run())
+        self.assertEqual(b["SUPER + SPACE"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call launcher toggle"})
+        self.assertEqual(b["SUPER + SHIFT + N"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call notifications toggleDnd"})
+        self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call screenshot capture region"})
+        self.assertEqual(b["SUPER + L"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call lock lock"})
+        self.assertEqual(len(b), 13)
+
+    def test_falls_back_to_ipc_when_global_rejects_arguments(self):
+        b = keys(run(global_fails=True))
+        self.assertEqual(b["SUPER + A"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call controlcenter toggle"})
+
+    def test_blur_and_no_animation_layer_rules(self):
+        rules = run()["layer_rules"]
+        blur = [r for r in rules if r.get("blur")]
+        self.assertEqual(len(blur), 1)
+        self.assertEqual(blur[0]["match"], {"namespace": "^sxmshell-.*$"})
+        self.assertEqual(blur[0]["ignore_alpha"], 0.3)
+        noanim = {r["match"]["namespace"] for r in rules if r.get("no_anim")}
+        self.assertIn("^sxmshell-launcher$", noanim)
+        self.assertIn("^sxmshell-overview$", noanim)
+        self.assertEqual(len(noanim), 11)
+
+    def test_rejected_layer_rules_do_not_stop_the_rest(self):
+        log = run(layer_rule_fails=True)
+        self.assertEqual(len(keys(log)), 13)
+        self.assertIn("qs -c sxmshell", log["exec"])
+        warn = [c for c in log["exec"] if "notify-send" in c]
+        self.assertEqual(len(warn), 1)
+        self.assertIn("layer", warn[0])
+
+    def test_no_warning_when_everything_worked(self):
+        self.assertFalse([c for c in run()["exec"] if "notify-send" in c])
+
+    def test_media_keys(self):
+        b = keys(run(modules=("sxmshell-media-keys",)))
+        self.assertEqual(b["XF86AudioRaiseVolume"]["action"]["arg"], "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+")
+        self.assertEqual(b["XF86AudioRaiseVolume"]["flags"], {"locked": True, "repeating": True})
+        self.assertEqual(b["XF86AudioMute"]["flags"], {"locked": True})
+        self.assertEqual(len(b), 9)
+
+
+if __name__ == "__main__":
+    unittest.main()

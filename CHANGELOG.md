@@ -5,6 +5,17 @@ unit tests, the script tests and the preview harness (stub Quickshell
 modules under Xvfb); see "Not yet tried on a real desktop" for what still
 needs a run on Hyprland.
 
+## Unreleased
+
+### Added
+
+- **Hyprland Lua config.** Hyprland 0.57's `hyprland.lua` is supported: the
+  installer links `sxmshell.lua` and adds `require("sxmshell")` instead of
+  creating a `hyprland.conf` next to it, and the shell sends workspace,
+  window and logout requests as Lua (`hl.dsp.focus({ workspace = 3 })`).
+  Settings → Displays and the blur sliders still use `hyprctl keyword`,
+  which a Lua config rejects.
+
 ## 0.2.0 (2026-12-10)
 
 ### Added

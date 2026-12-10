@@ -3,7 +3,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
+import "../core/Hypr.js" as Hypr
 
 // Compositor abstraction. Modules talk to this singleton instead of a specific
 // compositor so another backend (niri, sway, ...) can be added later by
@@ -17,6 +19,25 @@ Singleton {
 
     readonly property bool isHyprland: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
     readonly property string name: isHyprland ? "hyprland" : "generic"
+    // Hyprland with a Lua config (hyprland.lua) takes Lua in dispatch and has
+    // no "keyword" request; see core/Hypr.js.
+    property bool luaConfig: false
+
+    Process {
+        running: root.isHyprland
+        command: ["sh", "-c", "test -f \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua\" && echo lua || echo conf"]
+        stdout: StdioCollector {
+            onStreamFinished: root.luaConfig = Hypr.isLuaProbe(text)
+        }
+    }
+
+    function dispatch(cmd) {
+        const text = Hypr.dispatchText(cmd, luaConfig);
+        if (text !== "")
+            Hyprland.dispatch(text);
+        else
+            console.warn("Compositor: cannot send to Hyprland:", cmd);
+    }
 
     // --- Workspaces ----------------------------------------------------
     readonly property var workspaces: isHyprland ? Hyprland.workspaces.values : []
@@ -37,17 +58,17 @@ Singleton {
 
     function switchWorkspace(id) {
         if (isHyprland)
-            Hyprland.dispatch("workspace " + id);
+            root.dispatch("workspace " + id);
     }
 
     function focusWindow(address) {
         if (isHyprland && /^0x[0-9a-f]+$/i.test(address))
-            Hyprland.dispatch("focuswindow address:" + address);
+            root.dispatch("focuswindow address:" + address);
     }
 
     function cycleWorkspace(delta) {
         if (isHyprland)
-            Hyprland.dispatch("workspace " + (delta > 0 ? "e+1" : "e-1"));
+            root.dispatch("workspace " + (delta > 0 ? "e+1" : "e-1"));
     }
 
     // --- Windows -------------------------------------------------------
@@ -70,7 +91,7 @@ Singleton {
     // --- Session -------------------------------------------------------
     function logout() {
         if (isHyprland)
-            Hyprland.dispatch("exit");
+            root.dispatch("exit");
         else
             Quickshell.execDetached(["loginctl", "terminate-session", Quickshell.env("XDG_SESSION_ID") || ""]);
     }
@@ -80,7 +101,7 @@ Singleton {
     // vibrancy and noise are optional (the glass material sets them;
     // without them Hyprland's defaults are put back).
     function applyBlur(enabled, size, passes, vibrancy, noise) {
-        if (!isHyprland)
+        if (!isHyprland || luaConfig)
             return;
         const v = vibrancy ?? 0.1696, n = noise ?? 0.0117;
         Quickshell.execDetached(["hyprctl", "--batch", `keyword decoration:blur:enabled ${enabled ? 1 : 0} ; keyword decoration:blur:size ${size} ; keyword decoration:blur:passes ${passes} ; keyword decoration:blur:vibrancy ${v} ; keyword decoration:blur:noise ${n}`]);

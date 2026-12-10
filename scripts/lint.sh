@@ -10,6 +10,8 @@ node tests/unit.test.js
 python3 tests/cat_test.py
 python3 tests/live_test.py
 python3 tests/store_test.py
+python3 tests/hypr_lua_test.py
+python3 tests/install_test.py
 tests/preview/all-states.sh
 if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
     run=(xvfb-run -a -s "-screen 0 1920x1080x24" python3)

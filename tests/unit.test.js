@@ -1567,4 +1567,31 @@ test("Import.themeFileName: a safe file name from the theme name", () => {
     assert.strictEqual(I.themeFileName("  "), "theme.json");
 });
 
+const HY = tryLoad("core/Hypr.js");
+
+test("Hypr.luaDispatch maps workspace numbers and relative moves", () => {
+    assert.strictEqual(HY.luaDispatch("workspace 4"), 'hl.dsp.focus({ workspace = 4 })');
+    assert.strictEqual(HY.luaDispatch("workspace e+1"), 'hl.dsp.focus({ workspace = "e+1" })');
+    assert.strictEqual(HY.luaDispatch("workspace e-1"), 'hl.dsp.focus({ workspace = "e-1" })');
+});
+
+test("Hypr.luaDispatch maps focuswindow and exit", () => {
+    assert.strictEqual(HY.luaDispatch("focuswindow address:0x2a"), 'hl.dsp.focus({ window = "address:0x2a" })');
+    assert.strictEqual(HY.luaDispatch("exit"), "hl.dsp.exit()");
+});
+
+test("Hypr.luaDispatch refuses what it cannot translate safely", () => {
+    assert.strictEqual(HY.luaDispatch("exec rm -rf ~"), "");
+    assert.strictEqual(HY.luaDispatch('workspace 1"); os.exit("'), "");
+    assert.strictEqual(HY.luaDispatch(""), "");
+});
+
+test("Hypr.dispatchText keeps the classic text unless the config is Lua", () => {
+    assert.strictEqual(HY.dispatchText("workspace 3", false), "workspace 3");
+    assert.strictEqual(HY.dispatchText("workspace 3", true), 'hl.dsp.focus({ workspace = 3 })');
+    assert.strictEqual(HY.isLuaProbe("lua\n"), true);
+    assert.strictEqual(HY.isLuaProbe("conf"), false);
+    assert.strictEqual(HY.isLuaProbe(""), false);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

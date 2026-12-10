@@ -9,17 +9,25 @@
 #   scripts/install.sh --uninstall   remove the link and the Hyprland lines
 #
 # Safe to run again: every step checks whether it is already done. Your
-# settings (~/.config/sxmshell) are never touched, and hyprland.conf is backed
-# up before it is changed.
+# settings (~/.config/sxmshell) are never touched, and the Hyprland config
+# (hyprland.lua, or the classic hyprland.conf) is backed up before it is changed.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 TARGET="$CONFIG_HOME/quickshell/sxmshell"
-HYPR_CONF="${HYPR_CONF:-$CONFIG_HOME/hypr/hyprland.conf}"
+HYPR_DIR="$CONFIG_HOME/hypr"
+HYPR_CONF="${HYPR_CONF:-$HYPR_DIR/hyprland.conf}"
+HYPR_LUA="${HYPR_LUA:-$HYPR_DIR/hyprland.lua}"
 SOURCE_LINE="source = $TARGET/assets/hyprland/sxmshell.conf"
 KEYS_LINE="source = $TARGET/assets/hyprland/sxmshell-media-keys.conf"
 MARK="# sxmshell"
+LUA_MARK="-- sxmshell"
+LUA_REQUIRE='require("sxmshell")'
+LUA_KEYS='require("sxmshell-media-keys")'
+LUA_OFF="-- disabled by sxmshell: "
+# Example-config binds that clash with SxMshell's keys (SUPER+V, SUPER+SHIFT+S).
+LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ (V|SHIFT \+ S)",'
 
 YES=0 DRY=0 PACKAGES=1 MODE=install
 for arg in "$@"; do
@@ -135,10 +143,80 @@ link_shell() {
 }
 
 backup_hypr() {
-    run cp "$HYPR_CONF" "$HYPR_CONF.sxmshell-backup-$(date +%Y%m%d%H%M%S)"
+    local f="${1:-$HYPR_CONF}"
+    run cp "$f" "$f.sxmshell-backup-$(date +%Y%m%d%H%M%S)"
+}
+
+# Hyprland with a Lua config: hyprland.lua is what it reads.
+uses_lua() {
+    [ -f "$HYPR_LUA" ] || { [ ! -f "$HYPR_CONF" ] && [ -f /usr/share/hypr/hyprland.lua ]; }
+}
+
+configure_hyprland_lua() {
+    if [ ! -f "$HYPR_LUA" ]; then
+        say "No hyprland.lua yet: starting from Hyprland's example config"
+        run mkdir -p "$HYPR_DIR"
+        run cp /usr/share/hypr/hyprland.lua "$HYPR_LUA"
+    fi
+    [ "$DRY" = 1 ] && [ ! -f "$HYPR_LUA" ] && { say "(dry-run) would add: $LUA_REQUIRE"; return; }
+
+    # require("x") loads ~/.config/hypr/x.lua: link the shell's modules there.
+    run ln -sfn "$TARGET/assets/hyprland/sxmshell.lua" "$HYPR_DIR/sxmshell.lua"
+
+    local changed=0 add=() off
+    grep -qxF -e "$LUA_REQUIRE" "$HYPR_LUA" || add+=("$LUA_REQUIRE")
+    # Media keys only if the user's config doesn't bind them already.
+    if ! grep -qE '^[^-]*XF86AudioRaiseVolume' "$HYPR_LUA" && ! grep -qxF -e "$LUA_KEYS" "$HYPR_LUA"; then
+        run ln -sfn "$TARGET/assets/hyprland/sxmshell-media-keys.lua" "$HYPR_DIR/sxmshell-media-keys.lua"
+        add+=("$LUA_KEYS")
+    fi
+    if [ "${#add[@]}" -gt 0 ]; then
+        backup_hypr "$HYPR_LUA"; changed=1
+        if [ "$DRY" = 1 ]; then
+            say "(dry-run) would append: ${add[*]}"
+        else
+            [ -z "$(tail -c1 "$HYPR_LUA")" ] || echo >>"$HYPR_LUA"
+            grep -qxF -e "$LUA_MARK" "$HYPR_LUA" || printf '%s\n' "$LUA_MARK" >>"$HYPR_LUA"
+            printf '%s\n' "${add[@]}" >>"$HYPR_LUA"
+        fi
+    fi
+
+    # Only one bar / notification daemon can run, and two example binds
+    # would fire together with SxMshell's: comment them out.
+    off="^[[:space:]]*hl\.exec_cmd\(.*\b($CONFLICTS)\b|$LUA_CLASH"
+    if grep -qE "$off" "$HYPR_LUA"; then
+        [ "$changed" = 1 ] || backup_hypr "$HYPR_LUA"
+        changed=1
+        grep -nE "$off" "$HYPR_LUA" | sed 's/^/   disabling: /'
+        if [ "$DRY" = 0 ]; then
+            sed -i -E "/$off/s/^/$LUA_OFF/" "$HYPR_LUA"
+        fi
+    fi
+    if [ "$changed" = 1 ]; then
+        say "Updated $HYPR_LUA (backup saved next to it)"
+    else
+        say "hyprland.lua already set up"
+    fi
+}
+
+unconfigure_hyprland_lua() {
+    [ -f "$HYPR_LUA" ] || return 0
+    backup_hypr "$HYPR_LUA"
+    if [ "$DRY" = 0 ]; then
+        sed -i -E "/^$LUA_MARK\$/d; /^require\(\"sxmshell(-media-keys)?\"\)\$/d; s/^$LUA_OFF//" "$HYPR_LUA"
+    fi
+    local m
+    for m in sxmshell sxmshell-media-keys; do
+        [ -L "$HYPR_DIR/$m.lua" ] && run rm "$HYPR_DIR/$m.lua"
+    done
+    say "Removed SxMshell lines from $HYPR_LUA"
 }
 
 configure_hyprland() {
+    if uses_lua; then
+        configure_hyprland_lua
+        return
+    fi
     if [ ! -f "$HYPR_CONF" ]; then
         say "No hyprland.conf yet: starting from Hyprland's example config"
         run mkdir -p "$(dirname "$HYPR_CONF")"
@@ -190,6 +268,7 @@ configure_hyprland() {
 }
 
 unconfigure_hyprland() {
+    unconfigure_hyprland_lua
     [ -f "$HYPR_CONF" ] || return 0
     backup_hypr
     if [ "$DRY" = 0 ]; then

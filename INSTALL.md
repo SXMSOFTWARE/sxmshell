@@ -21,9 +21,14 @@ and runs `scripts/install.sh`, which:
 1. installs the packages below (building `paru-bin` first if you have no AUR helper),
 2. enables NetworkManager, Bluetooth and power-profiles-daemon,
 3. links the shell to `~/.config/quickshell/sxmshell`,
-4. backs up `hyprland.conf`, then adds the SxMshell `source` line (plus media keys
-   if you don't bind them yet) and comments out `exec-once` lines for waybar,
-   mako, dunst, swaync and hyprpanel,
+4. backs up your Hyprland config and connects SxMshell to it:
+   - **`hyprland.lua`** (Hyprland's Lua config): links `sxmshell.lua` into
+     `~/.config/hypr/`, adds `require("sxmshell")` (plus media keys if you
+     don't bind them yet), and comments out `hl.exec_cmd` lines for waybar,
+     mako, dunst, swaync and hyprpanel and the example binds for `SUPER+V`
+     and `SUPER+SHIFT+S`, which SxMshell uses;
+   - **`hyprland.conf`** (classic config): adds the SxMshell `source` line
+     (plus media keys) and comments out the same programs' `exec-once` lines,
 5. (re)starts the shell if you're already in Hyprland.
 
 Every step is skipped when it is already done. Flags: `--yes`, `--dry-run`,
@@ -83,7 +88,22 @@ With a symlink, `git pull` updates the shell and Quickshell hot-reloads it.
 
 ## 3. Hyprland
 
-Add one line to `~/.config/hypr/hyprland.conf`:
+**Lua config (`hyprland.lua`):** link the module next to it and require it:
+
+```sh
+ln -s ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell.lua ~/.config/hypr/sxmshell.lua
+echo 'require("sxmshell")' >> ~/.config/hypr/hyprland.lua
+```
+
+Each part of `sxmshell.lua` is tried on its own; if your Hyprland names a
+setting differently, the rest still loads and a notification lists what was
+skipped. Shortcuts use Hyprland's global shortcuts when the Lua API offers
+them, otherwise `qs -c sxmshell ipc call …`.
+Settings → Displays and the blur sliders still talk to Hyprland with the
+classic `hyprctl keyword`, which a Lua config doesn't accept: set monitors and
+blur in `hyprland.lua` for now.
+
+**Classic config:** add one line to `~/.config/hypr/hyprland.conf`:
 
 ```ini
 source = ~/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf

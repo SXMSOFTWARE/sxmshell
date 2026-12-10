@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.config
 import qs.core
+import qs.services
 
 // Composition root. Each top-level module is instantiated through SafeModule,
 // so one module failing to load (missing optional dependency, syntax error
@@ -82,4 +83,7 @@ Scope {
 
     Ipc {}
     CompositorSync {}
+
+    // Disks marked "at login" in Settings -> Disks get mounted.
+    Component.onCompleted: Disks.refresh()
 }

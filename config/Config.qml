@@ -33,6 +33,7 @@ Singleton {
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
     readonly property alias screenshot: adapter.screenshot
+    readonly property alias disks: adapter.disks
     readonly property alias focus: adapter.focus
     readonly property alias displays: adapter.displays
     readonly property alias wallpaper: adapter.wallpaper
@@ -103,6 +104,9 @@ Singleton {
                 property bool hyprlandColors: true
                 // kitty takes the theme's colours (sxmshell-theme.conf).
                 property bool terminalColors: true
+                // GTK apps (Thunar…) go dark/light with the theme and take its
+                // colours (gtk-3.0 / gtk-4.0 sxmshell-colors.css, gsettings).
+                property bool gtkColors: true
                 property real shadow: 0.3
                 // Multiplier: 2 = twice as fast, 0 = no animations.
                 property real animationSpeed: 1.0
@@ -316,6 +320,11 @@ Singleton {
             property JsonObject focus: JsonObject {
                 property int minutes: 25
             }
+            property JsonObject disks: JsonObject {
+                // UUIDs of disks mounted at login (Settings -> Disks).
+                property var autoMount: []
+            }
+
             property JsonObject screenshot: JsonObject {
                 property string directory: "~/Pictures/Screenshots"
                 // Keep a file in `directory`; off = clipboard only.

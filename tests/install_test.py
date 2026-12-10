@@ -197,6 +197,18 @@ class Terminal(Lua):
         k = self.read(".config", "kitty", "kitty.conf")
         self.assertEqual([l for l in k.splitlines() if l.startswith("shell ")], ["shell /bin/zsh"])
 
+    def test_uninstall_removes_the_gtk_import(self):
+        gtk = os.path.join(self.home, ".config", "gtk-3.0")
+        os.makedirs(gtk)
+        with open(os.path.join(gtk, "gtk.css"), "w") as f:
+            f.write('@import url("sxmshell-colors.css");\nbutton { padding: 2px; }\n')
+        with open(os.path.join(gtk, "sxmshell-colors.css"), "w") as f:
+            f.write("/* colours */\n")
+        self.install()
+        self.install("--uninstall")
+        self.assertEqual(self.read(".config", "gtk-3.0", "gtk.css"), "button { padding: 2px; }\n")
+        self.assertFalse(os.path.exists(os.path.join(gtk, "sxmshell-colors.css")))
+
     def test_uninstall_removes_the_kitty_shell_line(self):
         fish = self.fake_fish()
         self.install()

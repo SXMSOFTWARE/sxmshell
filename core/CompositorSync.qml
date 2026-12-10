@@ -6,6 +6,7 @@ import qs.integrations
 import qs.themes
 import "Hypr.js" as Hypr
 import "Terminal.js" as Terminal
+import "Gtk.js" as Gtk
 
 // Pushes theme settings that live in the compositor (blur) to Hyprland when
 // theme.applyCompositorBlur is enabled. The glass material brings its own
@@ -85,6 +86,42 @@ Scope {
     }
     Process {
         id: kittyWriter
+    }
+
+    // GTK apps (Thunar, file pickers, libadwaita): dark or light with the
+    // theme, and its colours (scripts/gtk-theme.sh). First settings.ini is
+    // read, so only the dark preference in it changes.
+    readonly property var gtkColors: {
+        const r = {};
+        for (const k of ["surface", "onSurface", "surfaceContainer", "surfaceContainerHigh", "accent", "onPrimary", "outlineVariant"])
+            r[k] = hex(Theme.colors[k]);
+        return r;
+    }
+    readonly property string gtkState: JSON.stringify([Theme.dark, gtkColors])
+    onGtkStateChanged: if (Config.ready && Config.theme.gtkColors)
+        gtkWrite.restart()
+    Timer {
+        id: gtkWrite
+        interval: 600
+        running: Config.ready && Config.theme.gtkColors
+        onTriggered: {
+            gtkRead.running = false;
+            gtkRead.running = true;
+        }
+    }
+    Process {
+        id: gtkRead
+        command: ["sh", "-c", "cat \"$1\" 2>/dev/null; exit 0", "sh", Paths.configHome + "/gtk-3.0/settings.ini"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                gtkWriter.running = false;
+                gtkWriter.command = [Paths.scripts + "/gtk-theme.sh", Paths.configHome, Theme.dark ? "1" : "0", Gtk.css3(root.gtkColors), Gtk.css4(root.gtkColors), Gtk.settingsIni(text, Theme.dark)];
+                gtkWriter.running = true;
+            }
+        }
+    }
+    Process {
+        id: gtkWriter
     }
 
     readonly property var blurState: [Config.theme.applyCompositorBlur, Config.theme.blur, Config.theme.blurSize, Config.theme.blurPasses, Theme.material]

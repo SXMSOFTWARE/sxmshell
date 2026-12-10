@@ -20,6 +20,7 @@ OverlayWindow {
         { id: "appearance", label: I18n.t("Appearance"), icon: "palette" },
         { id: "layout", label: I18n.t("Layout"), icon: "dashboard" },
         { id: "displays", label: I18n.t("Displays"), icon: "monitor" },
+        { id: "disks", label: I18n.t("Disks"), icon: "hard_drive" },
         { id: "dock", label: I18n.t("Dock and launcher"), icon: "space_dashboard" },
         { id: "widgets", label: I18n.t("Widgets"), icon: "widgets" },
         { id: "mascot", label: I18n.t("Mascot"), icon: "pets" },

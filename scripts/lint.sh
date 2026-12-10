@@ -12,6 +12,7 @@ python3 tests/live_test.py
 python3 tests/store_test.py
 python3 tests/hypr_lua_test.py
 python3 tests/install_test.py
+python3 tests/gtk_test.py
 python3 tests/qs_scan_test.py
 tests/preview/all-states.sh
 if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.config
 import Quickshell.Io
 import qs.core
 import qs.services
@@ -32,6 +33,8 @@ QtObject {
     }
 
     function run() {
+        // These cover the swww/awww backend; the shell-drawn one has its own state.
+        Config.wallpaper.backend = "swww";
         StubProcesses.outputs = [{ match: "/wallpaper.sh", code: 3, err: "no wallpaper daemon: install swww (or run hyprpaper)\n", out: "" }].concat(StubProcesses.outputs);
         ShellState.toggleWallpaper();
     }

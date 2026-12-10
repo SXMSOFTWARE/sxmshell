@@ -43,6 +43,8 @@ QtObject {
     }
 
     function run() {
+        // These cover the swww/awww backend; the shell-drawn one has its own state.
+        Config.wallpaper.backend = "swww";
         Config.wallpaper.syncColors = true;
         ShellState.toggleWallpaper();
     }

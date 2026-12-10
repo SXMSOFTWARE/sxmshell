@@ -76,7 +76,7 @@ Singleton {
 
     Process {
         id: detect
-        command: ["sh", "-c", "swww query 2>/dev/null; hyprctl hyprpaper listactive 2>/dev/null"]
+        command: ["sh", "-c", "swww query 2>/dev/null || awww query 2>/dev/null; hyprctl hyprpaper listactive 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = Import.parseSwwwQuery(text) || Import.parseHyprpaperActive(text);

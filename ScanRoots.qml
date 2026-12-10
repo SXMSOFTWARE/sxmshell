@@ -8,6 +8,7 @@ import qs.components
 import qs.components.icons
 import qs.components.identity
 import qs.components.mascot
+import qs.modules.background
 import qs.modules.bar
 import qs.modules.bar.sections
 import qs.modules.calendar
@@ -22,6 +23,7 @@ import qs.modules.island.views
 import qs.modules.launcher
 import qs.modules.lock
 import qs.modules.mascot
+import qs.modules.menu
 import qs.modules.notifications
 import qs.modules.osd
 import qs.modules.overview

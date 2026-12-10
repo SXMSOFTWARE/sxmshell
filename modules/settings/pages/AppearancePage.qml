@@ -412,6 +412,14 @@ ColumnLayout {
             }
         }
         SettingRow {
+            label: I18n.t("Terminal in theme colours")
+            description: I18n.t("kitty takes the theme's colours (kitty.conf includes sxmshell-theme.conf).")
+            Switch {
+                checked: Config.theme.terminalColors
+                onClicked: Config.theme.terminalColors = !Config.theme.terminalColors
+            }
+        }
+        SettingRow {
             label: I18n.t("Panel transparency")
             description: I18n.t("Blur comes from Hyprland's layerrule")
             NumberSlider {

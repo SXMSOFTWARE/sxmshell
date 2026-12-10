@@ -271,6 +271,81 @@ configure_hyprland() {
     fi
 }
 
+# The terminal: the SxM cat greets new terminals and reacts to commands
+# (fish conf.d, or a marked block in an existing ~/.bashrc / ~/.zshrc), and
+# kitty includes the theme colours the shell writes.
+RC_BEGIN="# >>> sxmshell >>>"
+RC_END="# <<< sxmshell <<<"
+FISH_SNIPPET="$CONFIG_HOME/fish/conf.d/sxmshell.fish"
+KITTY_CONF="$CONFIG_HOME/kitty/kitty.conf"
+KITTY_THEME="$CONFIG_HOME/kitty/sxmshell-theme.conf"
+KITTY_LINE="include sxmshell-theme.conf"
+
+rc_block() {
+    cat <<RC
+$RC_BEGIN
+# The SxM cat in new terminals and after commands (scripts/install.sh).
+case ":\$PATH:" in *":\$HOME/.local/bin:"*) ;; *) PATH="\$HOME/.local/bin:\$PATH" ;; esac
+if [[ \$- == *i* ]] && command -v sxm-cat >/dev/null; then
+    sxm-cat --greet
+    eval "\$(sxm-cat --hook $1)"
+fi
+$RC_END
+RC
+}
+
+setup_terminal() {
+    if [ "$DRY" = 1 ]; then
+        say "(dry-run) would add the terminal cat to fish/bash/zsh and the theme to kitty"
+        return
+    fi
+    mkdir -p "$(dirname "$FISH_SNIPPET")"
+    cat >"$FISH_SNIPPET" <<'FISH'
+# SxMshell: the cat in new terminals and after commands.
+# Written by scripts/install.sh; delete this file to turn it off.
+if status is-interactive
+    fish_add_path -g $HOME/.local/bin
+    set -g fish_greeting
+    if command -q sxm-cat
+        sxm-cat --greet
+        sxm-cat --hook fish | source
+    end
+end
+FISH
+    local rc sh
+    for sh in bash zsh; do
+        rc="$HOME/.${sh}rc"
+        [ -f "$rc" ] || continue
+        grep -qxF -e "$RC_BEGIN" "$rc" && continue
+        [ -z "$(tail -c1 "$rc")" ] || echo >>"$rc"
+        rc_block "$sh" >>"$rc"
+    done
+    say "Terminal cat added (fish, and bash/zsh if you use them)"
+
+    if command -v kitty >/dev/null || [ -d "$(dirname "$KITTY_CONF")" ]; then
+        mkdir -p "$(dirname "$KITTY_CONF")"
+        [ -f "$KITTY_THEME" ] || printf '# Written by SxMshell from its theme.\n' >"$KITTY_THEME"
+        if ! grep -qxF -e "$KITTY_LINE" "$KITTY_CONF" 2>/dev/null; then
+            [ ! -s "$KITTY_CONF" ] || [ -z "$(tail -c1 "$KITTY_CONF")" ] || echo >>"$KITTY_CONF"
+            printf '%s\n%s\n' "$MARK" "$KITTY_LINE" >>"$KITTY_CONF"
+        fi
+        say "kitty follows the shell theme"
+    fi
+}
+
+unsetup_terminal() {
+    [ "$DRY" = 1 ] && return
+    rm -f "$FISH_SNIPPET"
+    local rc
+    for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+        [ -f "$rc" ] && sed -i "\|^$RC_BEGIN\$|,\|^$RC_END\$|d" "$rc"
+    done
+    if [ -f "$KITTY_CONF" ]; then
+        sed -i "\|^$MARK\$|d; \|^$KITTY_LINE\$|d" "$KITTY_CONF"
+    fi
+    rm -f "$KITTY_THEME"
+}
+
 unconfigure_hyprland() {
     unconfigure_hyprland_lua
     [ -f "$HYPR_CONF" ] || return 0
@@ -303,6 +378,7 @@ case "$MODE" in
         [ "$PACKAGES" = 1 ] && install_packages
         link_shell
         configure_hyprland
+        setup_terminal
         restart_shell
         ;;
     update)
@@ -312,6 +388,7 @@ case "$MODE" in
     uninstall)
         run pkill -f "qs -c sxmshell" || true
         unconfigure_hyprland
+        unsetup_terminal
         [ -L "$TARGET" ] && run rm "$TARGET"
         say "Uninstalled. Settings kept in $CONFIG_HOME/sxmshell (delete it to reset)."
         ;;

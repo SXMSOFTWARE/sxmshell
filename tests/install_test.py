@@ -43,7 +43,7 @@ class Lua(unittest.TestCase):
         # The installer refuses root and needs pacman: stand in for both.
         self.bin = os.path.join(self.home, "fakebin")
         os.makedirs(self.bin)
-        for name, body in (("pacman", "exit 0"), ("id", 'echo 1000')):
+        for name, body in (("pacman", "exit 0"), ("id", 'echo 1000'), ("kitty", "exit 0")):
             p = os.path.join(self.bin, name)
             with open(p, "w") as f:
                 f.write("#!/bin/sh\n" + body + "\n")
@@ -124,6 +124,64 @@ class Lua(unittest.TestCase):
         self.assertEqual(self.text(), EXAMPLE_LUA + "\n")
         self.assertFalse(os.path.lexists(os.path.join(self.hypr, "sxmshell.lua")))
         self.assertIn('require("sxmshell")', out)
+
+
+class Terminal(Lua):
+    """The cat greets new terminals and reacts to commands; kitty takes the
+    theme's colours."""
+
+    def read(self, *parts):
+        with open(os.path.join(self.home, *parts)) as f:
+            return f.read()
+
+    def test_fish_gets_a_conf_d_snippet(self):
+        self.install()
+        t = self.read(".config", "fish", "conf.d", "sxmshell.fish")
+        self.assertIn("sxm-cat --greet", t)
+        self.assertIn("--hook fish | source", t)
+        self.assertIn("status is-interactive", t)
+        self.assertIn("set -g fish_greeting", t)
+
+    def test_existing_bashrc_and_zshrc_get_a_block_once(self):
+        for rc in (".bashrc", ".zshrc"):
+            with open(os.path.join(self.home, rc), "w") as f:
+                f.write("alias ll='ls -l'\n")
+        self.install()
+        self.install()
+        b = self.read(".bashrc")
+        self.assertEqual(b.count("# >>> sxmshell >>>"), 1)
+        self.assertIn('--hook bash', b)
+        self.assertIn("--greet", b)
+        self.assertIn("alias ll='ls -l'", b)
+        self.assertIn("--hook zsh", self.read(".zshrc"))
+
+    def test_missing_bashrc_is_not_created(self):
+        self.install()
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".bashrc")))
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".zshrc")))
+
+    def test_kitty_includes_the_theme_file(self):
+        os.makedirs(os.path.join(self.home, ".config", "kitty"))
+        with open(os.path.join(self.home, ".config", "kitty", "kitty.conf"), "w") as f:
+            f.write("font_size 12\n")
+        self.install()
+        self.install()
+        k = self.read(".config", "kitty", "kitty.conf")
+        self.assertEqual(k.count("include sxmshell-theme.conf"), 1)
+        self.assertTrue(k.startswith("font_size 12\n"))
+
+    def test_kitty_conf_is_created_when_missing(self):
+        self.install()
+        self.assertIn("include sxmshell-theme.conf", self.read(".config", "kitty", "kitty.conf"))
+
+    def test_uninstall_removes_terminal_setup(self):
+        with open(os.path.join(self.home, ".bashrc"), "w") as f:
+            f.write("alias ll='ls -l'\n")
+        self.install()
+        self.install("--uninstall")
+        self.assertEqual(self.read(".bashrc"), "alias ll='ls -l'\n")
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".config", "fish", "conf.d", "sxmshell.fish")))
+        self.assertNotIn("sxmshell-theme.conf", self.read(".config", "kitty", "kitty.conf"))
 
 
 class Conf(unittest.TestCase):

@@ -167,6 +167,33 @@ class Moods(unittest.TestCase):
             cat.main(["--react", "0", "1", "--once"])
         self.assertEqual(buf.getvalue(), "")
 
+    def test_greet_prints_a_small_still_cat(self):
+        import io
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(cat.main(["--greet", "--no-color"]), 0)
+        lines = buf.getvalue().splitlines()
+        self.assertTrue(4 <= len(lines) <= 12, len(lines))
+        self.assertTrue(all(len(l) <= 28 for l in lines), [len(l) for l in lines])
+        self.assertTrue(any(l.strip() for l in lines))
+
+    def test_greet_can_be_turned_off(self):
+        import io
+        import contextlib
+        buf = io.StringIO()
+        old = os.environ.get("SXM_CAT_GREET")
+        os.environ["SXM_CAT_GREET"] = "0"
+        try:
+            with contextlib.redirect_stdout(buf):
+                cat.main(["--greet"])
+        finally:
+            if old is None:
+                del os.environ["SXM_CAT_GREET"]
+            else:
+                os.environ["SXM_CAT_GREET"] = old
+        self.assertEqual(buf.getvalue(), "")
+
     def test_shell_hooks(self):
         self.assertIn("PROMPT_COMMAND", cat.hook("bash"))
         self.assertIn("sxm-cat --react", cat.hook("bash"))

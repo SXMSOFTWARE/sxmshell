@@ -58,6 +58,30 @@ needs a run on Hyprland.
   udisks (the password box asks when needed) and can mount them at login.
   The installer adds udisks2, gvfs, ntfs-3g and exfatprogs.
 
+- **Shortcuts in Settings.** Settings → Shortcuts lists every shell key:
+  change one by pressing the new keys, turn it off, or add your own (run a
+  command, go to or move to a workspace). They are written to
+  `sxmshell-binds.lua` (or sent with `hyprctl --batch` for a classic
+  config). `Super+M` moves the window to the other monitor and `Super+L`
+  locks; the installer comments out the example config's `Super+M` exit.
+  Right Ctrl works as AltGr (`lv3:switch`), so `@` is Right Ctrl+Q on a
+  Turkish keyboard; it can be turned off.
+- **SxMlock everywhere.** `loginctl lock-session` (and anything else that
+  asks logind) locks with SxMlock, hypridle's `lock_cmd` is switched from
+  hyprlock to SxMlock, and Settings → System can start the session locked.
+- **Login screen.** With SDDM the installer adds an SxMshell theme in the
+  shell's colours (clock, avatar, password, session and power buttons). It
+  needs sudo and asks first; uninstall takes it away.
+- **Widget panel.** In arrange mode "Add widget" opens a side panel instead
+  of Settings: drag a widget onto the desktop (or click for a free spot),
+  review and allow third-party ones, import from a repository. Settings →
+  Widgets shows the built-ins as one "SxMshell Defaults" row.
+- **Brightness per monitor** in Settings → Displays: external monitors over
+  DDC/CI (ddcutil; the installer adds it and loads `i2c-dev`), the laptop
+  panel through its backlight.
+- **Middle-click scrolling** in Firefox and Zen (also as flatpaks): the
+  installer sets `general.autoScroll` in each profile's `user.js`.
+
 ### Fixed
 
 - The dock stayed on the first screen after another one was made primary.
@@ -84,12 +108,15 @@ needs a run on Hyprland.
 - Disks: a btrfs system disk mounted at subvolumes (`/var/log`…) was
   listed as a data disk. "Open" is "Aç" in Turkish.
 - Dropdowns in Settings open over the page instead of stretching the row.
+- Right-click menus closed late and then vanished; they now close on the
+  press with a short fade, and a right click elsewhere moves the menu there.
+- Notification center: do not disturb is an icon button in the header.
 
 ### Changed
 
 - The terminal greeting's cat keeps turning until the first command (fish),
   beside fuller system info: host, display, GPU, theme, icons, font, swap,
-  disk, local IP, locale, flatpak packages and the terminal's colours.
+  disk, locale, flatpak packages and the terminal's colours.
 
 ## 0.2.0 (2026-12-10)
 
@@ -156,5 +183,8 @@ per-screen layouts, the Turkish interface and SxMwidgets.
 - With a Lua config, moving a window from the overview focuses it and then
   runs `hl.dsp.window.move({ workspace = N })`; Hyprland's Lua API has no
   documented way to move another window silently, so the view may follow.
+- The SDDM theme was checked with PySide6 stand-ins for SDDM's objects,
+  logind lock signals with canned `gdbus monitor` lines, and ddcutil with
+  canned output.
 - Tray menus are read with `QsMenuOpener`; menus that only build their
   entries when shown (some Electron apps) may come up empty the first time.

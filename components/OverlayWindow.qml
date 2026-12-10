@@ -20,7 +20,23 @@ WlrLayershell {
     // is open stays on its monitor when focus moves to another one.
     property var pinnedScreen: Compositor.focusedScreen
 
+    // How long the window stays mapped after closing: the close animation.
+    property int hideAfter: Theme.anim.medium + 20
+    // A right click outside the content reports where it was (a context
+    // menu moves there) instead of closing.
+    property bool rightClickMoves: false
+
     signal dismissed
+    signal rightClicked(real x, real y)
+
+    // A press outside the content: closes at once (on press, not release),
+    // or moves a context menu on a right click.
+    function outsidePress(button, x, y) {
+        if (button === Qt.RightButton && rightClickMoves)
+            rightClicked(x, y);
+        else
+            dismissed();
+    }
 
     visible: shown
     color: "transparent"
@@ -44,7 +60,7 @@ WlrLayershell {
 
     Timer {
         id: hideDelay
-        interval: Theme.anim.medium + 20
+        interval: root.hideAfter
     }
 
     Rectangle {
@@ -61,7 +77,8 @@ WlrLayershell {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: root.dismissed()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onPressed: m => root.outsidePress(m.button, m.x, m.y)
     }
 
     Item {

@@ -124,21 +124,21 @@ OverlayWindow {
                         }
                     }
 
-                    ColumnLayout {
-                        spacing: Theme.spacing.xs
-                        Layout.alignment: Qt.AlignVCenter
-                        StyledText {
-                            Layout.alignment: Qt.AlignRight
-                            text: I18n.t("Do not disturb")
-                            font.pixelSize: Theme.font.label
-                            color: Theme.colors.onSurfaceVariant
-                        }
-                        Switch {
-                            objectName: "dndSwitch"
-                            Layout.alignment: Qt.AlignRight
-                            checked: Notifications.dnd
-                            onClicked: Notifications.toggleDnd()
-                        }
+                    // A layout is never wider than its children allow, so the
+                    // clock column alone does not push the button right.
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    // Do not disturb: one icon, crossed out while on.
+                    IconButton {
+                        objectName: "dndButton"
+                        Layout.alignment: Qt.AlignTop
+                        size: 40
+                        icon: Notifications.dnd ? "notifications_off" : "notifications"
+                        toggled: Notifications.dnd
+                        tooltip: Notifications.dnd ? I18n.t("Do not disturb is on") : I18n.t("Do not disturb")
+                        onClicked: Notifications.toggleDnd()
                     }
                 }
 

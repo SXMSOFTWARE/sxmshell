@@ -85,5 +85,9 @@ Scope {
     CompositorSync {}
 
     // Disks marked "at login" in Settings -> Disks get mounted.
-    Component.onCompleted: Disks.refresh()
+    Component.onCompleted: {
+        Disks.refresh();
+        Shortcuts.start();
+        Session.start();
+    }
 }

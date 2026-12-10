@@ -4,7 +4,10 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.components
+import qs.config
 import qs.core
+import qs.integrations
+import qs.services
 import qs.themes
 import qs.modules.settings.parts
 
@@ -15,33 +18,136 @@ ColumnLayout {
 
     spacing: Theme.spacing.xl
 
+    // Hyprland's keys: every action, its keys, and keys you add.
     Section {
-        title: I18n.t("Shell")
-        note: I18n.t("Bound in assets/hyprland/sxmshell.conf as Hyprland global shortcuts, so no process starts on a key press.")
+        title: I18n.t("Shortcuts")
+        note: Shortcuts.conflicts.length > 0 ? I18n.t("Used twice: ") + Shortcuts.conflicts.join(", ") : I18n.t("Click a key to change it, then press the new keys. Esc cancels.")
 
         Repeater {
-            model: [
-                { keys: ["Super", "Space"], label: I18n.t("Launcher") },
-                { keys: ["Super", "A"], label: I18n.t("Control center") },
-                { keys: ["Super", ","], label: I18n.t("Settings") },
-                { keys: ["Super", "L"], label: I18n.t("Lock") },
-                { keys: ["Super", "Esc"], label: I18n.t("Power menu") },
-                { keys: ["Super", "V"], label: I18n.t("Clipboard history") },
-                { keys: ["Super", "Shift", "S"], label: I18n.t("Screenshot") },
-                { keys: ["Super", "W"], label: I18n.t("Wallpaper") },
-                { keys: ["Super", "Tab"], label: I18n.t("Workspace overview") },
-                { keys: ["Print"], label: I18n.t("Screenshot of the screen") },
-                { keys: ["Shift", "Print"], label: I18n.t("Screenshot of a region") },
-                { keys: ["Super", "Shift", "N"], label: I18n.t("Silent mode") },
-                { keys: ["Super", "Shift", "F"], label: I18n.t("Focus session") }
-            ]
+            model: Shortcuts.list.filter(b => !b.custom)
             SettingRow {
                 id: bind
                 required property var modelData
-                label: modelData.label
-                Keycap {
-                    keys: bind.modelData.keys
+                objectName: "shortcutRow-" + modelData.id
+                label: I18n.t(modelData.label)
+                Row {
+                    spacing: Theme.spacing.sm
+                    IconButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: bind.modelData.keys !== bind.modelData.defaultKeys
+                        size: 30
+                        icon: "undo"
+                        tooltip: I18n.t("Back to ") + bind.modelData.defaultKeys
+                        onClicked: Shortcuts.reset(bind.modelData.id)
+                    }
+                    IconButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: bind.modelData.keys !== ""
+                        size: 30
+                        icon: "block"
+                        tooltip: I18n.t("Turn off")
+                        onClicked: Shortcuts.setKeys(bind.modelData.id, "")
+                    }
+                    KeyRecorder {
+                        anchors.verticalCenter: parent.verticalCenter
+                        keys: bind.modelData.keys
+                        onRecorded: k => Shortcuts.setKeys(bind.modelData.id, k)
+                    }
                 }
+            }
+        }
+    }
+
+    Section {
+        id: added
+        title: I18n.t("Your shortcuts")
+        note: I18n.t("Pick what the key does, then the keys.")
+
+        property string action: "exec"
+        property string arg: ""
+        property string keys: ""
+        readonly property var current: Shortcuts.extraActions.find(a => a.id === action) ?? Shortcuts.extraActions[0]
+
+        Repeater {
+            model: Shortcuts.list.filter(b => b.custom)
+            SettingRow {
+                id: extra
+                required property var modelData
+                label: I18n.t(modelData.label) + ": " + modelData.arg
+                Row {
+                    spacing: Theme.spacing.sm
+                    KeyRecorder {
+                        anchors.verticalCenter: parent.verticalCenter
+                        keys: extra.modelData.keys
+                        enabled: false
+                    }
+                    IconButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 30
+                        icon: "delete"
+                        tooltip: I18n.t("Remove")
+                        onClicked: Shortcuts.removeExtra(extra.modelData.index)
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            label: I18n.t("New shortcut")
+            Row {
+                spacing: Theme.spacing.sm
+                Dropdown {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 230
+                    mono: false
+                    options: Shortcuts.extraActions.map(a => a.id)
+                    value: added.action
+                    label: v => I18n.t(Shortcuts.extraActions.find(a => a.id === v)?.label ?? v)
+                    onPicked: v => {
+                        added.action = v;
+                        added.arg = "";
+                    }
+                }
+                Field {
+                    id: argField
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: added.current.arg === "number" ? 70 : 180
+                    mono: added.current.arg === "command"
+                    placeholder: added.current.arg === "number" ? "1" : "zen-browser"
+                    text: added.arg
+                    onCommitted: t => added.arg = t
+                }
+                KeyRecorder {
+                    anchors.verticalCenter: parent.verticalCenter
+                    keys: added.keys
+                    onRecorded: k => added.keys = k
+                }
+                TextButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: I18n.t("Add")
+                    primary: true
+                    onClicked: {
+                        const arg = argField.value;
+                        if (added.keys !== "" && arg.trim() !== "" && Shortcuts.addExtra(added.keys, added.action, arg)) {
+                            added.keys = "";
+                            added.arg = "";
+                            argField.reset();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Keyboard")
+
+        SettingRow {
+            label: I18n.t("Right Ctrl works as AltGr")
+            description: I18n.t("Right Ctrl + Q types @, like AltGr + Q.")
+            Switch {
+                checked: Config.keybinds.altgrRightCtrl
+                onClicked: Config.keybinds.altgrRightCtrl = !Config.keybinds.altgrRightCtrl
             }
         }
     }
@@ -74,6 +180,7 @@ ColumnLayout {
     }
 
     Section {
+        visible: !Compositor.luaConfig
         title: I18n.t("Hyprland")
         note: I18n.t("Add this line to ~/.config/hypr/hyprland.conf if the installer did not.")
 

@@ -40,6 +40,15 @@ Singleton {
         open = true;
     }
 
+    // A right click elsewhere while open: the menu moves there, back at its
+    // first level.
+    function moveTo(x, y) {
+        root.x = x;
+        root.y = y;
+        if (stack.length > 1)
+            stack = [stack[0]];
+    }
+
     function push(level) {
         stack = stack.concat([level]);
     }

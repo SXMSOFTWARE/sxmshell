@@ -17,7 +17,7 @@ LUA = next((shutil.which(n) for n in ("lua5.4", "lua", "luajit", "lua5.3") if sh
 # like a Hyprland that lacks them or rejects their arguments.
 HARNESS = r"""
 local opts = OPTIONS
-local log = { binds = {}, layer_rules = {}, on = {}, exec = {}, started = {}, configs = {} }
+local log = { binds = {}, unbinds = {}, layer_rules = {}, on = {}, exec = {}, started = {}, configs = {} }
 local function act(kind, arg) return { kind = kind, arg = arg } end
 hl = {
   dsp = {
@@ -25,8 +25,12 @@ hl = {
     window = {
       close = function() return act("window.close") end,
       float = function(a) return act("window.float", a) end,
+      move = function(a) return act("window.move", a) end,
     },
+    focus = function(a) return act("focus", a) end,
   },
+  unbind = function(keys) log.unbinds[#log.unbinds + 1] = keys end,
+  get_config = function(k) if k == "input:kb_options" then return KB_OPTIONS end return nil end,
   bind = function(keys, action, flags)
     log.binds[#log.binds + 1] = { keys = keys, action = action, flags = flags or {} }
   end,
@@ -58,7 +62,7 @@ print(enc(log))
 """
 
 
-def run(modules=("sxmshell",), files=None, **opts):
+def run(modules=("sxmshell",), files=None, kb_options="", **opts):
     with tempfile.TemporaryDirectory() as d:
         for name, text in (files or {}).items():
             with open(os.path.join(d, name), "w") as f:
@@ -67,7 +71,7 @@ def run(modules=("sxmshell",), files=None, **opts):
         lua_opts = "{" + ",".join(f"{k}=true" for k, v in opts.items() if v) + "}"
         mods = "{" + ",".join(f'"{m}"' for m in modules) + "}"
         with open(script, "w") as f:
-            f.write(f"OPTIONS={lua_opts}\nDIR={json.dumps(ASSETS)}\nEXTRA={json.dumps(d)}\nMODULES={mods}\n" + HARNESS)
+            f.write(f"KB_OPTIONS={json.dumps(kb_options)}\nOPTIONS={lua_opts}\nDIR={json.dumps(ASSETS)}\nEXTRA={json.dumps(d)}\nMODULES={mods}\n" + HARNESS)
         p = subprocess.run([LUA, script], capture_output=True, text=True)
         if p.returncode != 0:
             raise AssertionError(p.stderr)
@@ -94,7 +98,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "global", "arg": "sxmshell:lock"})
         self.assertEqual(b["Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-screen"})
-        self.assertEqual(len(b), 19)
+        self.assertEqual(len(b), 20)
         self.assertEqual(b["SUPER + N"]["action"], {"kind": "global", "arg": "sxmshell:workspace-new"})
 
     def test_falls_back_to_ipc_without_global(self):
@@ -103,7 +107,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + SHIFT + N"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call notifications toggleDnd"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call screenshot capture screen"})
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call lock lock"})
-        self.assertEqual(len(b), 19)
+        self.assertEqual(len(b), 20)
 
     def test_falls_back_to_ipc_when_global_rejects_arguments(self):
         b = keys(run(global_fails=True))
@@ -122,7 +126,7 @@ class Integration(unittest.TestCase):
 
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
-        self.assertEqual(len(keys(log)), 19)
+        self.assertEqual(len(keys(log)), 20)
         self.assertIn("~/.config/quickshell/sxmshell/scripts/start.sh", log["exec"])
         warn = [c for c in log["exec"] if "notify-send" in c]
         self.assertEqual(len(warn), 1)
@@ -147,6 +151,53 @@ class Integration(unittest.TestCase):
         warn = [c for c in log["exec"] if "notify-send" in c]
         self.assertEqual(len(warn), 1)
         self.assertIn("SUPER + F", warn[0])
+
+    def test_super_m_moves_the_window_to_the_other_monitor(self):
+        log = run()
+        self.assertEqual(keys(log)["SUPER + M"]["action"], {"kind": "window.move", "arg": {"monitor": "+1"}})
+        # The example config's SUPER+M ends the session: our keys replace
+        # whatever was bound on them before.
+        self.assertIn("SUPER + M", log["unbinds"])
+        self.assertIn("SUPER + L", log["unbinds"])
+
+    def test_defaults_match_the_settings_page(self):
+        import re
+        with open(os.path.join(ROOT, "core", "Keybinds.js")) as f:
+            js = f.read()
+        want = set(re.findall(r'\{ id: "[^"]+", keys: "([^"]+)"', js))
+        self.assertEqual(set(keys(run())), want)
+
+    def test_keys_changed_in_settings(self):
+        data = ('return { keys = { ["launcher"] = "SUPER + D", ["power"] = "" },\n'
+                '  extra = { { keys = "SUPER + B", action = "exec", arg = "zen-browser" },\n'
+                '            { keys = "SUPER + 1", action = "workspace", arg = "1" },\n'
+                '            { keys = "SUPER + SHIFT + 1", action = "move-to-workspace", arg = "1" },\n'
+                '            { keys = "SUPER + X", action = "os.exit", arg = "" } },\n'
+                '  altgr_right_ctrl = true }\n')
+        log = run(files={"sxmshell-binds.lua": data}, kb_options="grp:alt_shift_toggle")
+        b = keys(log)
+        self.assertEqual(b["SUPER + D"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call launcher toggle"})
+        self.assertNotIn("SUPER + SPACE", b)
+        self.assertNotIn("SUPER + ESCAPE", b)
+        self.assertEqual(b["SUPER + B"]["action"], {"kind": "exec", "arg": "zen-browser"})
+        self.assertEqual(b["SUPER + 1"]["action"], {"kind": "focus", "arg": {"workspace": 1}})
+        self.assertEqual(b["SUPER + SHIFT + 1"]["action"], {"kind": "window.move", "arg": {"workspace": 1, "follow": False}})
+        self.assertNotIn("SUPER + X", b)
+        # Right Ctrl types what AltGr types (@ with Right Ctrl + Q), on top
+        # of the options already set.
+        self.assertIn({"input": {"kb_options": "grp:alt_shift_toggle,lv3:switch"}}, log["configs"])
+
+    def test_right_ctrl_option_is_not_added_twice(self):
+        data = 'return { keys = {}, extra = {}, altgr_right_ctrl = true }\n'
+        log = run(files={"sxmshell-binds.lua": data}, kb_options="lv3:switch")
+        self.assertFalse([c for c in log["configs"] if "input" in c])
+
+    def test_broken_binds_file_keeps_the_defaults(self):
+        log = run(files={"sxmshell-binds.lua": "return {"})
+        self.assertIn("SUPER + SPACE", keys(log))
+        warn = [c for c in log["exec"] if "notify-send" in c]
+        self.assertEqual(len(warn), 1)
+        self.assertIn("shortcuts", warn[0])
 
     def test_hides_hyprlands_own_wallpaper_and_logo(self):
         misc = [c["misc"] for c in run()["configs"] if "misc" in c]

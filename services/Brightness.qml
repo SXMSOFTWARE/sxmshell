@@ -3,9 +3,14 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
+import "../core/BrightnessParse.js" as B
 
 // Backlight brightness through brightnessctl (laptops / internal panels).
 // Desktop monitors without a backlight device simply report `available: false`.
+//
+// Per monitor (Settings -> Displays): `monitors` from scripts/brightness.sh,
+// external screens over DDC/CI (ddcutil), the internal panel's backlight.
 Singleton {
     id: root
 
@@ -26,6 +31,78 @@ Singleton {
     }
 
     property real pending: 0
+
+    // --- per monitor ---
+    property var monitors: []
+    property bool scanned: false
+    // output name -> value waiting to be written
+    property var queue: ({})
+
+    function refreshMonitors() {
+        if (!scan.running)
+            scan.running = true;
+    }
+    // The control for a Hyprland output: its DDC monitor, or the backlight
+    // for an internal panel. null when there is none.
+    function forOutput(name) {
+        const ddc = monitors.find(m => m.kind === "ddc" && m.output === name);
+        if (ddc)
+            return ddc;
+        return B.internal(name) ? (monitors.find(m => m.kind === "backlight") ?? null) : null;
+    }
+    function setOutput(name, v) {
+        const mon = forOutput(name);
+        if (!mon)
+            return;
+        const value = Math.max(0.01, Math.min(1, v));
+        monitors = monitors.map(m => m === mon ? Object.assign({}, m, { value: value }) : m);
+        if (mon.kind === "backlight")
+            root.value = value;
+        const q = Object.assign({}, queue);
+        q[name] = value;
+        queue = q;
+        monitorWrite.restart();
+    }
+
+    // ddcutil takes a while: one write at a time, the latest value wins.
+    Timer {
+        id: monitorWrite
+        interval: 250
+        onTriggered: {
+            if (monitorProc.running)
+                return restart();
+            const names = Object.keys(root.queue);
+            if (!names.length)
+                return;
+            const name = names[0];
+            const q = Object.assign({}, root.queue);
+            const v = q[name];
+            delete q[name];
+            root.queue = q;
+            const mon = root.forOutput(name);
+            if (!mon)
+                return restart();
+            monitorProc.command = B.command(mon, v);
+            monitorProc.running = true;
+            if (Object.keys(q).length)
+                restart();
+        }
+    }
+    Process {
+        id: monitorProc
+        onExited: if (Object.keys(root.queue).length)
+            monitorWrite.restart()
+    }
+    Process {
+        id: scan
+        command: ["sh", Paths.script("brightness.sh")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.monitors = B.parse(text);
+                root.scanned = true;
+            }
+        }
+    }
 
     Timer {
         id: writeDebounce

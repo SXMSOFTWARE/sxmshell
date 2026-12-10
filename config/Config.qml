@@ -42,6 +42,7 @@ Singleton {
     readonly property alias mascot: adapter.mascot
     readonly property alias layout: adapter.layout
     readonly property alias locale: adapter.locale
+    readonly property alias keybinds: adapter.keybinds
 
     function save() {
         file.writeAdapter();
@@ -160,6 +161,16 @@ Singleton {
                 property bool islandVisualizer: true
             }
 
+            // Settings -> Shortcuts (see core/Keybinds.js).
+            property JsonObject keybinds: JsonObject {
+                // action id -> keys ("SUPER + D"); "" turns the key off.
+                property var keys: ({})
+                // Added keys: [{ keys, action: exec | workspace | move-to-workspace, arg }]
+                property var extra: []
+                // Right Ctrl types what AltGr types (@ with Right Ctrl + Q).
+                property bool altgrRightCtrl: true
+            }
+
             property JsonObject workspaces: JsonObject {
                 property int count: 5
                 // 1: the default count went from 6 to 5 (an untouched 6 becomes 5).
@@ -275,6 +286,9 @@ Singleton {
                 // Seconds to wait for PAM before giving the field back.
                 property int pamTimeout: 30
                 property bool lockBeforeSleep: true
+                // Lock as soon as the shell starts: with automatic login, the
+                // lock screen is where you sign in.
+                property bool lockAtStart: false
                 property list<string> lockCommand: ["loginctl", "lock-session"]
                 property list<string> suspendCommand: ["systemctl", "suspend"]
                 property list<string> rebootCommand: ["systemctl", "reboot"]

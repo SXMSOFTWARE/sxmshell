@@ -134,6 +134,83 @@ class Terminal(Lua):
         with open(os.path.join(self.home, *parts)) as f:
             return f.read()
 
+    def test_hypridle_locks_with_sxmlock(self):
+        conf = os.path.join(self.hypr, "hypridle.conf")
+        with open(conf, "w") as f:
+            f.write("general {\n    lock_cmd = pidof hyprlock || hyprlock\n    before_sleep_cmd = loginctl lock-session\n}\n")
+        self.install()
+        t = self.read(".config", "hypr", "hypridle.conf")
+        self.assertIn("lock_cmd = qs -c sxmshell ipc call lock lock", t)
+        self.assertNotIn("|| hyprlock\n", t)
+        # Not loginctl lock-session: hypridle runs lock_cmd on logind's Lock
+        # signal, which would ask logind again, forever.
+        self.assertNotIn("lock_cmd = loginctl", t)
+        self.assertIn("before_sleep_cmd = loginctl lock-session", t)
+        self.install()
+        self.assertEqual(self.read(".config", "hypr", "hypridle.conf").count("ipc call lock lock"), 1)
+
+    def test_browsers_scroll_with_the_middle_button(self):
+        profiles = [
+            (".mozilla", "firefox", "abc.default-release"),
+            (".var", "app", "app.zen_browser.zen", ".zen", "xyz.Default (release)"),
+            (".zen", "q1.Default"),
+        ]
+        for parts in profiles:
+            d = os.path.join(self.home, *parts)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, "prefs.js"), "w") as f:
+                f.write("// prefs\n")
+        # A folder without prefs.js is not a profile.
+        os.makedirs(os.path.join(self.home, ".zen", "Crash Reports"), exist_ok=True)
+        with open(os.path.join(self.home, *profiles[0], "user.js"), "w") as f:
+            f.write('user_pref("browser.startup.page", 3);\n')
+        self.install()
+        self.install()
+        for parts in profiles:
+            t = self.read(*parts, "user.js")
+            self.assertEqual(t.count('user_pref("general.autoScroll", true);'), 1, parts)
+        self.assertIn("browser.startup.page", self.read(*profiles[0], "user.js"))
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".zen", "Crash Reports", "user.js")))
+        self.install("--uninstall")
+        self.assertNotIn("autoScroll", self.read(*profiles[0], "user.js"))
+        self.assertIn("browser.startup.page", self.read(*profiles[0], "user.js"))
+        self.assertFalse(os.path.exists(os.path.join(self.home, *profiles[1], "user.js")))
+
+    def sddm_install(self, *args, palette=None):
+        themes = os.path.join(self.home, "themes")
+        confd = os.path.join(self.home, "sddm.conf.d")
+        if palette:
+            os.makedirs(os.path.join(self.home, ".cache", "sxmshell"), exist_ok=True)
+            with open(os.path.join(self.home, ".cache", "sxmshell", "palette.json"), "w") as f:
+                f.write(palette)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("HYPR", "XDG_CONFIG", "XDG_CACHE"))}
+        env.update(HOME=self.home, PATH=self.bin + ":" + os.environ["PATH"], SXM_FORCE_SDDM="1", SXM_SUDO="",
+                   SDDM_THEMES=themes, SDDM_CONFD=confd)
+        p = subprocess.run(["bash", INSTALL, "--no-packages", "--yes", *args], env=env, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return themes, confd
+
+    def test_sddm_gets_the_sxmshell_login_screen(self):
+        themes, confd = self.sddm_install(palette='{"fg":"#ededed","dim":"#b4b1b2","accent":"#fa2e55","bg":"#161515"}')
+        t = os.path.join(themes, "sxmshell")
+        for f in ("Main.qml", "metadata.desktop", "theme.conf", "background.jpg"):
+            self.assertTrue(os.path.exists(os.path.join(t, f)), f)
+        with open(os.path.join(t, "theme.conf")) as f:
+            conf = f.read()
+        self.assertIn("accent=#fa2e55", conf)
+        self.assertIn("bg=#161515", conf)
+        with open(os.path.join(confd, "zz-sxmshell.conf")) as f:
+            self.assertIn("[Theme]\nCurrent=sxmshell\n", f.read())
+
+    def test_sddm_theme_keeps_defaults_without_a_palette(self):
+        themes, _ = self.sddm_install()
+        with open(os.path.join(themes, "sxmshell", "theme.conf")) as f:
+            self.assertIn("accent=#e5484d", f.read())
+
+    def test_no_hypridle_conf_is_left_alone(self):
+        self.install()
+        self.assertFalse(os.path.exists(os.path.join(self.hypr, "hypridle.conf")))
+
     def test_fish_gets_a_conf_d_snippet(self):
         self.install()
         t = self.read(".config", "fish", "conf.d", "sxmshell.fish")

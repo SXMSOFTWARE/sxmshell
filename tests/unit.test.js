@@ -1831,4 +1831,147 @@ test("Disks.toMount: login mounts not mounted yet", () => {
     assert.deepStrictEqual(plain(DK.toMount(l, ["u-games", "u-backup", "u-missing"])), ["/dev/sda1"]);
 });
 
+const KB = tryLoad("core/Keybinds.js");
+
+test("Keybinds: defaults, with Win+M moving the window to the other monitor", () => {
+    assert.ok(!KB.__error, "Keybinds.js did not load: " + KB.__error);
+    const by = {};
+    for (const b of KB.effective({}, []))
+        by[b.id] = b.keys;
+    assert.strictEqual(by.lock, "SUPER + L");
+    assert.strictEqual(by["monitor-next"], "SUPER + M");
+    assert.strictEqual(by.launcher, "SUPER + SPACE");
+});
+
+test("Keybinds.effective: a changed key, a turned-off one and an added one", () => {
+    const l = plain(KB.effective({ launcher: "SUPER + D", power: "" }, [{ keys: "SUPER + B", action: "exec", arg: "zen-browser" }]));
+    assert.strictEqual(l.find(b => b.id === "launcher").keys, "SUPER + D");
+    assert.strictEqual(l.find(b => b.id === "power").keys, "");
+    const extra = l.find(b => b.custom);
+    assert.deepStrictEqual([extra.keys, extra.action, extra.arg], ["SUPER + B", "exec", "zen-browser"]);
+});
+
+test("Keybinds.normalize: one spelling for a key combination", () => {
+    assert.strictEqual(KB.normalize("super+shift+s"), "SUPER + SHIFT + S");
+    assert.strictEqual(KB.normalize(" ctrl +  Super + q "), "SUPER + CTRL + Q");
+    assert.strictEqual(KB.normalize("Print"), "Print");
+    assert.strictEqual(KB.normalize("SUPER + "), "");
+    assert.strictEqual(KB.normalize("SUPER + Q; exit"), "");
+});
+
+test("Keybinds.fromEvent: a key press in the recorder", () => {
+    // Qt: Meta = Super, 0x04000000 Ctrl, 0x02000000 Shift, 0x08000000 Alt.
+    assert.strictEqual(KB.fromEvent(0x4d, 0x10000000), "SUPER + M");
+    assert.strictEqual(KB.fromEvent(0x53, 0x10000000 | 0x02000000), "SUPER + SHIFT + S");
+    assert.strictEqual(KB.fromEvent(0x01000004, 0x10000000), "SUPER + RETURN");
+    assert.strictEqual(KB.fromEvent(0x01000009, 0), "Print");
+    // A modifier alone is not a combination yet.
+    assert.strictEqual(KB.fromEvent(0x01000022, 0x10000000), "");
+});
+
+test("Keybinds.conflicts: two actions on the same keys", () => {
+    const l = KB.effective({ launcher: "SUPER + A" }, []);
+    assert.deepStrictEqual(plain(KB.conflicts(l)), ["SUPER + A"]);
+    assert.deepStrictEqual(plain(KB.conflicts(KB.effective({}, []))), []);
+});
+
+test("Keybinds.luaData: plain data for sxmshell.lua, strings escaped", () => {
+    const t = KB.luaData({ launcher: "SUPER + D", power: "" }, [{ keys: "SUPER + B", action: "exec", arg: 'say "hi"\nrm' }], true);
+    assert.ok(t.startsWith("-- Written by SxMshell"), t);
+    assert.ok(t.includes('["launcher"] = "SUPER + D"'), t);
+    assert.ok(t.includes('["power"] = ""'), t);
+    assert.ok(t.includes('arg = "say \\"hi\\"\\010rm"'), t);
+    assert.ok(t.includes("altgr_right_ctrl = true"), t);
+    // Only known actions and clean keys get through.
+    const bad = KB.luaData({ nope: "SUPER + X", lock: "SUPER + L; os.exit()" }, [{ keys: "SUPER + C", action: "os.exit" }], false);
+    assert.ok(!bad.includes("nope") && !bad.includes("os.exit"), bad);
+});
+
+test("Keybinds.confBatch: the same for a classic config", () => {
+    const b = KB.confBatch({ launcher: "SUPER + D" }, [{ keys: "SUPER + B", action: "exec", arg: "zen-browser" }], true);
+    assert.ok(b.includes("keyword unbind SUPER,SPACE"), b);
+    assert.ok(b.includes("keyword bind SUPER,D,global,sxmshell:launcher"), b);
+    assert.ok(b.includes("keyword bind SUPER,B,exec,zen-browser"), b);
+    assert.ok(b.includes("keyword bind SUPER,M,movewindow,mon:+1"), b);
+});
+
+const LG = tryLoad("core/Logind.js");
+
+test("Logind.sessionPath: the object path from gdbus call", () => {
+    assert.ok(!LG.__error, "Logind.js did not load: " + LG.__error);
+    assert.strictEqual(LG.sessionPath("(objectpath '/org/freedesktop/login1/session/_32',)\n"), "/org/freedesktop/login1/session/_32");
+    assert.strictEqual(LG.sessionPath("Error: GDBus.Error:org.freedesktop.login1.NoSuchSession"), "");
+});
+
+test("Logind.isLock: our session's Lock signal only", () => {
+    const p = "/org/freedesktop/login1/session/_32";
+    assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_32: org.freedesktop.login1.Session.Lock ()", p), true);
+    assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_35: org.freedesktop.login1.Session.Lock ()", p), false);
+    assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_32: org.freedesktop.login1.Session.Unlock ()", p), false);
+    assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_32: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])", p), false);
+});
+
+// --- per-monitor brightness ---------------------------------------------------
+const BR = tryLoad("core/BrightnessParse.js");
+const BR_OUT = [
+    "#detect",
+    "Display 1",
+    "   I2C bus:          /dev/i2c-4",
+    "   DRM connector:    card1-DP-1",
+    "   Monitor:          DEL:DELL U2720Q:AB12",
+    "",
+    "Display 2",
+    "   I2C bus:          /dev/i2c-7",
+    "   DRM connector:    card1-HDMI-A-1",
+    "   Monitor:          GSM:LG ULTRAGEAR:",
+    "",
+    "Invalid display",
+    "   I2C bus:          /dev/i2c-9",
+    "   DRM connector:    card1-DP-2",
+    "",
+    "#vcp 4",
+    "VCP 10 C 35 100",
+    "#vcp 7",
+    "Display not found",
+    "#backlight",
+    "intel_backlight,backlight,600,50%,1200",
+    ""
+].join("\n");
+
+test("Brightness.parse: ddc monitors by connector, with their value", () => {
+    assert.ok(!BR.__error, "BrightnessParse.js did not load: " + BR.__error);
+    const r = BR.parse(BR_OUT);
+    const dp = r.find(m => m.output === "DP-1");
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(dp)), { kind: "ddc", output: "DP-1", id: "4", value: 0.35 });
+    // Found but its value could not be read: listed, value unknown.
+    const hdmi = r.find(m => m.output === "HDMI-A-1");
+    assert.strictEqual(hdmi.kind, "ddc");
+    assert.strictEqual(hdmi.value, -1);
+    // "Invalid display" (no DDC) is not offered.
+    assert.ok(!r.find(m => m.output === "DP-2"));
+});
+
+test("Brightness.parse: a backlight is the internal panel", () => {
+    const b = BR.parse(BR_OUT).find(m => m.kind === "backlight");
+    assert.strictEqual(b.id, "intel_backlight");
+    assert.strictEqual(b.output, "");
+    assert.strictEqual(b.value, 0.5);
+    assert.strictEqual(BR.parse("").length, 0);
+    assert.strictEqual(BR.parse("#detect\nNo displays found.\n#backlight\n").length, 0);
+});
+
+test("Brightness.internal: eDP, LVDS and DSI outputs", () => {
+    assert.ok(BR.internal("eDP-1"));
+    assert.ok(BR.internal("LVDS-1"));
+    assert.ok(BR.internal("DSI-1"));
+    assert.ok(!BR.internal("DP-1"));
+    assert.ok(!BR.internal("HDMI-A-1"));
+});
+
+test("Brightness.command: ddcutil by bus, brightnessctl by device, clamped", () => {
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(BR.command({ kind: "ddc", id: "4" }, 0.42))), ["ddcutil", "--bus", "4", "--noverify", "setvcp", "10", "42"]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(BR.command({ kind: "backlight", id: "intel_backlight" }, 0))), ["brightnessctl", "-q", "-d", "intel_backlight", "set", "1%"]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(BR.command({ kind: "ddc", id: "4" }, 7))), ["ddcutil", "--bus", "4", "--noverify", "setvcp", "10", "100"]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

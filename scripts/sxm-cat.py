@@ -472,17 +472,6 @@ def _displays(monitors_json):
     return ", ".join("%dx%d@%dHz" % (m["width"], m["height"], round(m.get("refreshRate", 60))) for m in mons if "width" in m)
 
 
-def _local_ip():
-    # A UDP "connect" picks the outgoing interface; nothing is sent.
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sk:
-            sk.connect(("192.0.2.1", 9))
-            ip = sk.getsockname()[0]
-        return "" if ip.startswith("127.") else ip
-    except OSError:
-        return ""
-
-
 def sysinfo(root="/", env=None, shell=None, run=None):
     """[(label, value)] for the greeting; what cannot be read is left out."""
     env = os.environ if env is None else env
@@ -533,7 +522,6 @@ def sysinfo(root="/", env=None, shell=None, run=None):
         ("Memory", _memory(meminfo)),
         ("Swap", _swap(meminfo)),
         ("Disk (/)", _disk(root)),
-        ("Local IP", _local_ip() if root == "/" else ""),
         ("Locale", env.get("LANG", "")),
     ]
     return [(k, v) for k, v in rows if v]

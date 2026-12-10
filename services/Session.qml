@@ -2,9 +2,11 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.config
 import qs.core
 import qs.integrations
+import "../core/Logind.js" as Logind
 
 // Lock / logout / suspend / reboot / power off.
 // Locking uses SxMlock (modules/lock), which hands the password to PAM;
@@ -23,6 +25,41 @@ Singleton {
             Quickshell.execDetached(Config.session.lockCommand);
         }
     }
+    // Called once when the shell starts: answer logind's lock requests and,
+    // with session.lockAtStart, start locked (for automatic login).
+    function start() {
+        logindWatch.running = true;
+        if (Config.session.lockAtStart && !ShellState.locked)
+            lock();
+    }
+
+    property string sessionPath: ""
+
+    // `loginctl lock-session`, hypridle's lock_cmd = loginctl lock-session,
+    // and anything else that asks logind: our session's Lock signal.
+    property Process logindWatch: Process {
+        command: ["sh", "-c", "gdbus call --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 --method org.freedesktop.login1.Manager.GetSession \"${XDG_SESSION_ID:-auto}\" || exit 1; exec gdbus monitor --system --dest org.freedesktop.login1"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (sessionPath === "") {
+                    sessionPath = Logind.sessionPath(line);
+                    return;
+                }
+                if (Logind.isLock(line, sessionPath) && !ShellState.locked)
+                    lock();
+            }
+        }
+        onExited: code => {
+            sessionPath = "";
+            // gdbus missing or no session: try again later, not in a loop.
+            logindRetry.interval = code === 0 ? 2000 : 60000;
+            logindRetry.restart();
+        }
+    }
+    property Timer logindRetry: Timer {
+        onTriggered: logindWatch.running = true
+    }
+
     function logout() {
         Compositor.logout();
     }

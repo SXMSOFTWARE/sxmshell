@@ -27,9 +27,11 @@ LUA_REQUIRE='require("sxmshell")'
 LUA_KEYS='require("sxmshell-media-keys")'
 LUA_OFF="-- disabled by sxmshell: "
 # Example-config binds on keys SxMshell uses: SUPER+Q (close), O, F, T,
-# RETURN, V (clipboard) and SUPER+SHIFT+S (screenshot).
+# RETURN, V (clipboard) and SUPER+SHIFT+S (screenshot); in hyprland.conf
+# also M (the example's "exit", which ended the session) and L. A Lua
+# config needs no edit for those: sxmshell.lua unbinds its keys first.
 LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ (Q|O|F|T|N|RETURN|Return|V|SHIFT \+ S)",'
-CONF_CLASH='^bind[[:space:]]*=[[:space:]]*\$mainMod,[[:space:]]*(Q|O|F|T|N|RETURN|Return|V),|^bind[[:space:]]*=[[:space:]]*\$mainMod SHIFT,[[:space:]]*S,'
+CONF_CLASH='^bind[[:space:]]*=[[:space:]]*\$mainMod,[[:space:]]*(Q|O|F|T|N|M|L|RETURN|Return|V),|^bind[[:space:]]*=[[:space:]]*\$mainMod SHIFT,[[:space:]]*S,'
 
 YES=0 DRY=0 PACKAGES=1 MODE=install
 for arg in "$@"; do
@@ -52,6 +54,7 @@ PACMAN_PKGS=(
     bluez bluez-utils
     upower power-profiles-daemon
     brightnessctl playerctl
+    ddcutil                        # external monitor brightness (Settings -> Displays)
     hyprsunset
     inter-font ttf-jetbrains-mono papirus-icon-theme
     libnotify
@@ -128,6 +131,11 @@ install_packages() {
         run sudo systemctl enable --now "$s.service" || warn "Could not enable $s"
     done
     run fc-cache -f
+    # ddcutil reaches monitors over I2C: load i2c-dev now and at every boot.
+    if [ ! -f /etc/modules-load.d/i2c-dev.conf ]; then
+        run sudo sh -c 'echo i2c-dev > /etc/modules-load.d/i2c-dev.conf' || warn "Could not set up i2c-dev"
+        run sudo modprobe i2c-dev || true
+    fi
 }
 
 link_shell() {
@@ -273,6 +281,85 @@ configure_hyprland() {
     fi
 }
 
+# hypridle: a lock_cmd that starts hyprlock showed hyprlock's screen on idle
+# and before sleep; point it at SxMlock. (Not `loginctl lock-session`:
+# hypridle runs lock_cmd on logind's Lock signal, so that would loop.)
+HYPRIDLE_CONF="$HYPR_DIR/hypridle.conf"
+setup_hypridle() {
+    [ -f "$HYPRIDLE_CONF" ] || return 0
+    grep -qE '^[[:space:]]*lock_cmd[[:space:]]*=.*hyprlock' "$HYPRIDLE_CONF" || return 0
+    if [ "$DRY" = 1 ]; then
+        say "(dry-run) would point hypridle's lock_cmd at SxMlock"
+        return
+    fi
+    backup_hypr "$HYPRIDLE_CONF"
+    sed -i -E 's|^([[:space:]]*)lock_cmd[[:space:]]*=.*hyprlock.*$|\1lock_cmd = qs -c sxmshell ipc call lock lock  # sxmshell (was hyprlock)|' "$HYPRIDLE_CONF"
+    say "hypridle now locks with SxMlock (backup saved next to it)"
+}
+
+# The login screen: with SDDM, the SxMshell theme (assets/sddm/sxmshell),
+# looking like SxMlock, in the shell's colours, on the default wallpaper.
+# SDDM reads files only it can see, so they are copied as root.
+SDDM_THEMES="${SDDM_THEMES:-/usr/share/sddm/themes}"
+SDDM_CONFD="${SDDM_CONFD:-/etc/sddm.conf.d}"
+SDDM_CONF_FILE="zz-sxmshell.conf"
+SUDO="${SXM_SUDO-sudo}"
+PALETTE="${XDG_CACHE_HOME:-$HOME/.cache}/sxmshell/palette.json"
+
+sddm_active() {
+    [ "${SXM_FORCE_SDDM:-}" = 1 ] && return 0
+    command -v systemctl >/dev/null && systemctl is-enabled --quiet sddm 2>/dev/null
+}
+
+# theme.conf with the colours of the shell's palette, when it has one.
+login_theme_conf() {
+    python3 - "$REPO/assets/sddm/sxmshell/theme.conf" "$PALETTE" <<'PY'
+import json, re, sys
+conf = open(sys.argv[1]).read()
+try:
+    pal = json.load(open(sys.argv[2]))
+except (OSError, ValueError):
+    pal = {}
+for key in ("bg", "fg", "dim", "accent"):
+    v = pal.get(key, "")
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", v or ""):
+        conf = re.sub(r"(?m)^%s=.*$" % key, "%s=%s" % (key, v), conf)
+sys.stdout.write(conf)
+PY
+}
+
+setup_login_screen() {
+    if ! sddm_active; then
+        say "Login screen: SDDM is not in use, skipped (SxMlock still locks the session)"
+        return
+    fi
+    confirm "Use the SxMshell look for the SDDM login screen (needs sudo)?" || return
+    if [ "$DRY" = 1 ]; then
+        say "(dry-run) would copy the SDDM theme to $SDDM_THEMES/sxmshell"
+        return
+    fi
+    local tmp
+    tmp="$(mktemp -d)"
+    cp "$REPO/assets/sddm/sxmshell/Main.qml" "$REPO/assets/sddm/sxmshell/metadata.desktop" "$tmp/"
+    cp "$REPO/assets/wallpapers/sxm-default.jpg" "$tmp/background.jpg"
+    login_theme_conf >"$tmp/theme.conf"
+    $SUDO mkdir -p "$SDDM_THEMES/sxmshell" "$SDDM_CONFD"
+    $SUDO cp "$tmp"/* "$SDDM_THEMES/sxmshell/"
+    printf '# Written by SxMshell (scripts/install.sh); delete it for the previous theme.\n[Theme]\nCurrent=sxmshell\n' >"$tmp/$SDDM_CONF_FILE"
+    $SUDO cp "$tmp/$SDDM_CONF_FILE" "$SDDM_CONFD/$SDDM_CONF_FILE"
+    rm -rf "$tmp"
+    if grep -qsE '^[[:space:]]*Current[[:space:]]*=' /etc/sddm.conf; then
+        warn "/etc/sddm.conf names its own theme and wins over $SDDM_CONFD: remove its Current= line for the SxMshell login screen"
+    fi
+    say "SDDM login screen: SxMshell (shows at the next login)"
+}
+
+unsetup_login_screen() {
+    [ -f "$SDDM_CONFD/$SDDM_CONF_FILE" ] || return 0
+    run $SUDO rm -f "$SDDM_CONFD/$SDDM_CONF_FILE"
+    run $SUDO rm -rf "$SDDM_THEMES/sxmshell"
+}
+
 # The terminal: the SxM cat greets new terminals and reacts to commands
 # (fish conf.d, or a marked block in an existing ~/.bashrc / ~/.zshrc), and
 # kitty includes the theme colours the shell writes.
@@ -366,6 +453,44 @@ unsetup_terminal() {
     return 0
 }
 
+# Firefox and Zen (also as flatpaks): the middle button scrolls pages
+# (general.autoScroll is off by default on Linux). One line in each
+# profile's user.js, marked so uninstall takes only that line away.
+AUTOSCROLL_LINE='user_pref("general.autoScroll", true); // sxmshell'
+browser_profiles() {
+    local base d
+    for base in "$HOME/.mozilla/firefox" "$HOME/.zen" \
+        "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox" \
+        "$HOME/.var/app/app.zen_browser.zen/.zen" \
+        "$HOME/.var/app/io.github.zen_browser.zen/.zen"; do
+        [ -d "$base" ] || continue
+        for d in "$base"/*/; do
+            [ -f "$d/prefs.js" ] && printf '%s\n' "${d%/}"
+        done
+    done
+    return 0
+}
+
+setup_browser_scroll() {
+    [ "$DRY" = 1 ] && return
+    local p
+    while IFS= read -r p; do
+        grep -qF "$AUTOSCROLL_LINE" "$p/user.js" 2>/dev/null && continue
+        printf '%s\n' "$AUTOSCROLL_LINE" >>"$p/user.js"
+        say "Middle-click scrolling on in ${p/#$HOME/~}"
+    done < <(browser_profiles)
+}
+
+unsetup_browser_scroll() {
+    [ "$DRY" = 1 ] && return
+    local p
+    while IFS= read -r p; do
+        [ -f "$p/user.js" ] || continue
+        grep -vF "$AUTOSCROLL_LINE" "$p/user.js" >"$p/user.js.sxm" || true
+        if [ -s "$p/user.js.sxm" ]; then mv "$p/user.js.sxm" "$p/user.js"; else rm -f "$p/user.js.sxm" "$p/user.js"; fi
+    done < <(browser_profiles)
+}
+
 unconfigure_hyprland() {
     unconfigure_hyprland_lua
     [ -f "$HYPR_CONF" ] || return 0
@@ -398,7 +523,10 @@ case "$MODE" in
         [ "$PACKAGES" = 1 ] && install_packages
         link_shell
         configure_hyprland
+        setup_hypridle
+        setup_login_screen
         setup_terminal
+        setup_browser_scroll
         restart_shell
         ;;
     update)
@@ -408,7 +536,9 @@ case "$MODE" in
     uninstall)
         run pkill -f "qs -c sxmshell" || true
         unconfigure_hyprland
+        unsetup_login_screen
         unsetup_terminal
+        unsetup_browser_scroll
         [ -L "$TARGET" ] && run rm "$TARGET"
         say "Uninstalled. Settings kept in $CONFIG_HOME/sxmshell (delete it to reset)."
         ;;

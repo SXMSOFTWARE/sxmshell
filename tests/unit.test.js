@@ -1653,4 +1653,54 @@ test("Terminal.kittyTheme leaves out what is not a colour", () => {
     assert.ok(/^foreground #e8e6e3$/m.test(k), k);
 });
 
+// eDP-1: 2880x1800 at 1.5 -> 1920x1200 logical. HDMI-A-1: 3840x2160 at 2,
+// turned 90° -> 1080x1920 logical, at 1920x0.
+test("Displays.snap puts a dragged screen against the nearest edge, without overlap", () => {
+    const m = DP.parseMonitors(monitorsJson);
+    // Dropped left of the laptop, a bit low: lands touching its left edge, top-aligned.
+    assert.deepStrictEqual(plain(DP.snap(m, "HDMI-A-1", -900, 60)), { x: -1080, y: 0 });
+    // Dropped overlapping the laptop's right half: pushed out to its right edge.
+    assert.deepStrictEqual(plain(DP.snap(m, "HDMI-A-1", 1500, 10)), { x: 1920, y: 0 });
+    // Dropped above: sits on top of the laptop.
+    const top = DP.snap(m, "HDMI-A-1", 300, -2500);
+    assert.strictEqual(top.y, -1920);
+    assert.ok(top.x >= -1080 + 1 && top.x <= 1920 - 1, JSON.stringify(top));
+});
+
+test("Displays.snap with one screen keeps it where it was", () => {
+    const one = DP.parseMonitors(monitorsJson).slice(0, 1);
+    assert.deepStrictEqual(plain(DP.snap(one, "eDP-1", 500, 500)), { x: 0, y: 0 });
+});
+
+test("Displays.normalize moves everything so the primary screen sits at 0x0", () => {
+    const m = DP.parseMonitors(monitorsJson);
+    const n = DP.normalize(m, "HDMI-A-1");
+    assert.deepStrictEqual(plain(n.map(x => [x.name, x.x, x.y])), [["eDP-1", -1920, 0], ["HDMI-A-1", 0, 0]]);
+    const none = DP.normalize(m.map(x => Object.assign({}, x, { x: x.x + 100, y: x.y + 50 })), "");
+    assert.deepStrictEqual(plain(none.map(x => [x.x, x.y])), [[0, 0], [1920, 0]]);
+});
+
+test("Displays.luaText writes hl.monitor calls and the primary screen's rules", () => {
+    const t = DP.luaText(DP.parseMonitors(monitorsJson), "eDP-1");
+    assert.ok(t.includes('pcall(hl.monitor, { output = "eDP-1", mode = "2880x1800@120.00", position = "0x0", scale = 1.5, vrr = 1 })'), t);
+    assert.ok(t.includes('pcall(hl.monitor, { output = "HDMI-A-1", mode = "3840x2160@60.00", position = "1920x0", scale = 2, transform = 1 })'), t);
+    assert.ok(t.includes('pcall(hl.workspace_rule, { workspace = "1", monitor = "eDP-1", default = true })'), t);
+    assert.ok(t.includes("xrandr --output eDP-1 --primary"), t);
+    const off = DP.luaText([Object.assign({}, DP.parseMonitors(monitorsJson)[1], { disabled: true })], "");
+    assert.ok(off.includes('pcall(hl.monitor, { output = "HDMI-A-1", disabled = true })'), off);
+    assert.ok(!off.includes("workspace_rule"), off);
+});
+
+test("Displays.luaText and configText refuse odd monitor names", () => {
+    const bad = Object.assign({}, DP.parseMonitors(monitorsJson)[0], { name: 'x"); os.exit("' });
+    assert.ok(!DP.luaText([bad], bad.name).includes("os.exit"));
+    assert.ok(!DP.configText([bad], bad.name).includes("os.exit"));
+});
+
+test("Displays.configText adds the primary screen's workspace rule", () => {
+    const t = DP.configText(DP.parseMonitors(monitorsJson), "HDMI-A-1");
+    assert.ok(t.includes("workspace = 1, monitor:HDMI-A-1, default:true"), t);
+    assert.ok(t.includes("exec-once = xrandr --output HDMI-A-1 --primary"), t);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

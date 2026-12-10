@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.integrations
 import Quickshell.Wayland
 import qs.core
 import qs.components
@@ -15,7 +16,7 @@ WlrLayershell {
     readonly property var entry: Widgets.entry(instance.widget)
     readonly property bool allowed: Widgets.mayRun(entry)
 
-    screen: Quickshell.screens.find(s => s.name === instance.screen) ?? Quickshell.screens[0]
+    screen: Quickshell.screens.find(s => s.name === instance.screen) ?? Compositor.primaryScreen
     namespace: "sxmshell-widget"
     layer: WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore

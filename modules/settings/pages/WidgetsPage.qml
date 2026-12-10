@@ -44,7 +44,7 @@ ColumnLayout {
     Component.onCompleted: Widgets.refresh()
 
     function screenName() {
-        return (Compositor.focusedScreen ?? Quickshell.screens[0])?.name ?? "";
+        return (Compositor.focusedScreen ?? Compositor.primaryScreen)?.name ?? "";
     }
 
     Section {

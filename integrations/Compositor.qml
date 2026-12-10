@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import qs.config
 import Quickshell.Io
 import Quickshell.Wayland
 import "../core/Hypr.js" as Hypr
@@ -90,8 +91,10 @@ Singleton {
             if (match)
                 return match;
         }
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
+        return primaryScreen;
     }
+    // Settings -> Displays -> Primary screen, else the first one.
+    readonly property var primaryScreen: Quickshell.screens.find(s => s.name === Config.displays.primary) ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
 
     // --- Session -------------------------------------------------------
     function logout() {

@@ -156,6 +156,11 @@ class Integration(unittest.TestCase):
         self.assertIn({"general": {"col": {"inactive_border": "rgba(3a2a2eaa)"}}}, log["configs"])
         self.assertFalse([c for c in log["exec"] if "notify-send" in c])
 
+    def test_loads_the_displays_file(self):
+        mon = 'hl.config({ monitors_from_shell = true })\n'
+        log = run(files={"sxmshell-monitors.lua": mon})
+        self.assertIn({"monitors_from_shell": True}, log["configs"])
+
     def test_no_theme_file_yet_is_not_a_problem(self):
         self.assertFalse([c for c in run()["exec"] if "notify-send" in c])
 

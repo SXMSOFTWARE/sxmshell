@@ -10,14 +10,18 @@ import qs.modules.settings.parts
 import "../../../core/Displays.js" as D
 import qs.core
 
-// Monitors on Hyprland. Apply tries a change for 15 s; Keep holds it until
-// Hyprland reloads, Save writes it to a file hyprland.conf can source.
+// Monitors on Hyprland. Drag screens on the map to arrange them, pick the
+// primary one. Apply tries a change for 15 s; with a classic config Keep holds
+// it until Hyprland reloads and Save writes a file hyprland.conf can source,
+// with a Lua config it is written to sxmshell-monitors.lua right away.
 ColumnLayout {
     id: page
 
     spacing: Theme.spacing.xl
 
     readonly property string sourceLine: "source = ~/.config/hypr/sxmshell-monitors.conf"
+    // The screen being dragged on the map, "" when none.
+    property string dragging: ""
     readonly property var rotations: [{ id: "0", label: I18n.t("0°") }, { id: "1", label: I18n.t("90°") }, { id: "2", label: I18n.t("180°") }, { id: "3", label: I18n.t("270°") }]
 
     Component.onCompleted: if (!Displays.confirming)
@@ -49,26 +53,81 @@ ColumnLayout {
                 Rectangle {
                     id: box
                     required property var modelData
+                    readonly property var monitor: Displays.monitors.find(m => m.name === modelData.name)
+                    readonly property bool isPrimary: Displays.primary === modelData.name
+                    // Map pixels per logical pixel.
+                    readonly property real k: monitor ? modelData.w / Math.max(1, D.logicalSize(monitor).w) : 1
                     x: modelData.x + 2
                     y: modelData.y + 2
+                    z: drag.drag.active ? 2 : 1
                     width: modelData.w - 4
                     height: modelData.h - 4
                     radius: Theme.shape.small
-                    color: Theme.colors.surfaceContainerHighest
-                    border.width: 1
-                    border.color: Theme.alpha(Theme.colors.onSurface, 0.14)
+                    color: drag.drag.active ? Theme.colors.primaryContainer : Theme.colors.surfaceContainerHighest
+                    border.width: isPrimary ? 2 : 1
+                    border.color: isPrimary ? Theme.colors.primary : Theme.alpha(Theme.colors.onSurface, 0.14)
 
-                    StyledText {
+                    Column {
                         anchors.centerIn: parent
                         width: parent.width - 8
-                        horizontalAlignment: Text.AlignHCenter
-                        text: box.modelData.name
-                        font.family: Theme.font.mono
-                        font.pixelSize: Theme.font.small
-                        color: Theme.colors.onSurfaceVariant
+                        spacing: 2
+                        StyledText {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: box.modelData.name
+                            font.family: Theme.font.mono
+                            font.pixelSize: Theme.font.small
+                            color: drag.drag.active ? Theme.colors.onPrimaryContainer : Theme.colors.onSurfaceVariant
+                        }
+                        StyledText {
+                            width: parent.width
+                            visible: box.isPrimary
+                            horizontalAlignment: Text.AlignHCenter
+                            text: I18n.t("Primary")
+                            font.pixelSize: Theme.font.small
+                            color: Theme.colors.primary
+                        }
+                    }
+
+                    // Drag to move the screen; it snaps against its neighbour
+                    // when dropped. A click makes it the primary screen.
+                    MouseArea {
+                        id: drag
+                        anchors.fill: parent
+                        cursorShape: drag.drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                        drag.target: Displays.confirming ? null : box
+                        drag.threshold: 4
+                        onPressed: page.dragging = box.modelData.name
+                        onReleased: {
+                            page.dragging = "";
+                            if (!box.monitor || Displays.confirming)
+                                return;
+                            const moved = Math.abs(box.x - (box.modelData.x + 2)) + Math.abs(box.y - (box.modelData.y + 2));
+                            if (moved < 4) {
+                                box.x = Qt.binding(() => box.modelData.x + 2);
+                                box.y = Qt.binding(() => box.modelData.y + 2);
+                                Displays.setPrimary(box.modelData.name);
+                                return;
+                            }
+                            const lx = box.monitor.x + (box.x - (box.modelData.x + 2)) / box.k;
+                            const ly = box.monitor.y + (box.y - (box.modelData.y + 2)) / box.k;
+                            box.x = Qt.binding(() => box.modelData.x + 2);
+                            box.y = Qt.binding(() => box.modelData.y + 2);
+                            Displays.moveTo(box.modelData.name, lx, ly);
+                        }
                     }
                 }
             }
+        }
+
+        StyledText {
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.spacing.xs
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: Displays.loaded && Displays.monitors.length > 1
+            text: I18n.t("Drag a screen to move it, click it to make it the primary one")
+            font.pixelSize: Theme.font.small
+            color: Theme.colors.outline
         }
 
         StyledText {
@@ -77,6 +136,26 @@ ColumnLayout {
             text: I18n.t("Reading hyprctl monitors")
             font.pixelSize: Theme.font.small
             color: Theme.colors.outline
+        }
+    }
+
+    Section {
+        visible: Displays.monitors.filter(m => !m.disabled).length > 1
+        title: I18n.t("Primary screen")
+        note: I18n.t("Sits at 0x0, opens workspace 1 and is the primary screen for X11 apps; shell windows go there when no screen has focus.")
+
+        SettingRow {
+            label: I18n.t("Primary screen")
+            Choice {
+                options: [{ id: "", label: I18n.t("None") }].concat(Displays.monitors.filter(m => !m.disabled).map(m => ({ id: m.name, label: m.name })))
+                value: Displays.primary
+                onPicked: id => {
+                    if (id === "")
+                        Displays.primary = "";
+                    else
+                        Displays.setPrimary(id);
+                }
+            }
         }
     }
 
@@ -160,7 +239,7 @@ ColumnLayout {
 
     Section {
         title: I18n.t("Apply")
-        note: Displays.status !== "" ? Displays.status : I18n.t("Saved rules take effect when hyprland.conf has: %1", [page.sourceLine])
+        note: Displays.status !== "" ? I18n.t(Displays.status) : Displays.lua ? I18n.t("Hyprland's Lua config: changes go to ~/.config/hypr/sxmshell-monitors.lua, which sxmshell.lua loads.") : I18n.t("Saved rules take effect when hyprland.conf has: %1", [page.sourceLine])
 
         SettingRow {
             label: Displays.confirming ? I18n.t("Keep these settings?") : I18n.t("Try the changes")
@@ -193,6 +272,7 @@ ColumnLayout {
             }
         }
         SettingRow {
+            visible: !Displays.lua
             label: I18n.t("Save to a file")
             description: I18n.t("~/.config/hypr/sxmshell-monitors.conf")
             Row {

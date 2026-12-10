@@ -65,7 +65,7 @@ PACMAN_PKGS=(
     udisks2 gvfs ntfs-3g exfatprogs  # other disks: Thunar and Settings -> Disks
     dconf gnome-themes-extra       # GTK apps in dark mode (gsettings, Adwaita-dark)
 )
-AUR_PKGS=(ttf-material-symbols-variable-git matugen)
+AUR_PKGS=(ttf-material-symbols-variable-git matugen bibata-cursor-theme-bin)
 # Installed from the official repos when available, otherwise from the AUR.
 MAYBE_AUR=(quickshell)
 SERVICES=(NetworkManager bluetooth power-profiles-daemon)

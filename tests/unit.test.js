@@ -1980,4 +1980,29 @@ test("Brightness.command: ddcutil by bus, brightnessctl by device, clamped", () 
     assert.deepStrictEqual(JSON.parse(JSON.stringify(BR.command({ kind: "ddc", id: "4" }, 7))), ["ddcutil", "--bus", "4", "--noverify", "setvcp", "10", "100"]);
 });
 
+// --- cursor ----------------------------------------------------------------
+const CU = tryLoad("core/Cursor.js");
+test("Cursor.parseThemes: cursor themes from the icon folders, once each", () => {
+    assert.ok(!CU.__error, "Cursor.js did not load: " + CU.__error);
+    const out = "/usr/share/icons/Adwaita/cursors\n/usr/share/icons/Bibata-Modern-Ice/cursors\n/home/u/.local/share/icons/Bibata-Modern-Classic/cursors\n/home/u/.icons/Adwaita/cursors\n/usr/share/icons/default/cursors\n\n";
+    assert.strictEqual(JSON.stringify(CU.parseThemes(out)), JSON.stringify(["Adwaita", "Bibata-Modern-Classic", "Bibata-Modern-Ice"]));
+});
+test("Cursor.pick: auto is Bibata in the mode's shade, with fallbacks", () => {
+    const all = ["Adwaita", "Bibata-Modern-Classic", "Bibata-Modern-Ice"];
+    assert.strictEqual(CU.pick("auto", true, all), "Bibata-Modern-Classic");
+    assert.strictEqual(CU.pick("auto", false, all), "Bibata-Modern-Ice");
+    assert.strictEqual(CU.pick("Adwaita", true, all), "Adwaita");
+    // Not installed (any more): like auto.
+    assert.strictEqual(CU.pick("Gone", true, all), "Bibata-Modern-Classic");
+    assert.strictEqual(CU.pick("auto", false, ["Bibata-Modern-Classic", "Adwaita"]), "Bibata-Modern-Classic");
+    assert.strictEqual(CU.pick("auto", true, ["Adwaita"]), "Adwaita");
+    // Nothing scanned yet: nothing to set.
+    assert.strictEqual(CU.pick("auto", true, []), "");
+});
+test("Cursor.size: one of the offered sizes", () => {
+    assert.strictEqual(CU.size(32), 32);
+    assert.strictEqual(CU.size(0), 24);
+    assert.strictEqual(CU.size(500), 48);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

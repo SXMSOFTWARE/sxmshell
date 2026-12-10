@@ -88,6 +88,7 @@ Scope {
     Component.onCompleted: {
         Disks.refresh();
         Shortcuts.start();
+        Cursors.start();
         Session.start();
     }
 }

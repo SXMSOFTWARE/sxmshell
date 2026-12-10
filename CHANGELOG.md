@@ -79,6 +79,10 @@ needs a run on Hyprland.
 - **Brightness per monitor** in Settings → Displays: external monitors over
   DDC/CI (ddcutil; the installer adds it and loads `i2c-dev`), the laptop
   panel through its backlight.
+- **Cursor.** Bibata Modern, black on a dark theme and white on a light
+  one (the installer adds it); another installed cursor theme and the size
+  can be picked in Settings → Appearance. Applied to Hyprland, GTK and
+  X11 apps.
 - **Clock menu.** Resting on the bar's clock opens the time with seconds,
   the calendar and the weather (it used to open the notification center).
 - **Workspace keys.** `Super+1`…`0` show that workspace on this monitor,

@@ -57,11 +57,10 @@ ColumnLayout {
             Row {
                 spacing: Theme.spacing.sm
                 TextButton {
-                    visible: Widgets.instances.length > 0
                     text: I18n.t("Arrange")
                     onClicked: {
                         ShellState.settingsOpen = false;
-                        Widgets.editing = true;
+                        Widgets.arrange(false);
                     }
                 }
                 Switch {
@@ -209,8 +208,25 @@ ColumnLayout {
         title: I18n.t("Available")
         note: I18n.t("Third-party widgets go in %1, one folder each. They run inside the shell with its rights, so only allow code you trust.", [Widgets.userDir.replace(Paths.home, "~")])
 
+        // The built-ins as one row: they are added from arrange mode's
+        // side panel by dragging.
+        SettingRow {
+            objectName: "defaultsRow"
+            label: I18n.t("SxMshell Defaults")
+            description: Widgets.catalog.filter(e => e.builtIn).map(e => e.manifest?.name ?? e.id).join(", ")
+            TextButton {
+                objectName: "defaultsAdd"
+                primary: true
+                text: I18n.t("Add on the desktop")
+                onClicked: {
+                    ShellState.settingsOpen = false;
+                    Widgets.arrange(true);
+                }
+            }
+        }
+
         Repeater {
-            model: Widgets.catalog
+            model: Widgets.catalog.filter(e => !e.builtIn)
 
             Column {
                 id: item
@@ -222,6 +238,7 @@ ColumnLayout {
                 width: parent.width
 
                 SettingRow {
+                    objectName: "catalogRow"
                     label: (item.m.name ?? item.modelData.dir.split("/").pop()) + (item.m.version ? "  " + item.m.version : "")
                     description: item.broken ? I18n.t("Cannot be used: %1", [item.modelData.errors.join("; ")]) : (item.m.description ?? "") + (item.modelData.builtIn ? "" : "  ·  " + (item.allowed ? I18n.t("allowed") : I18n.t("third-party, not allowed")))
                     Row {

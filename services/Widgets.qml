@@ -133,6 +133,14 @@ Singleton {
     function toggleEditing() {
         editing = !editing;
     }
+    // Arrange mode with the side panel of widgets open on the focused screen.
+    property bool drawerOnOpen: false
+    function arrange(withDrawer) {
+        drawerOnOpen = !!withDrawer;
+        editing = true;
+    }
+    onEditingChanged: if (!editing)
+        drawerOnOpen = false
 
     // Installing from a repository (scripts/widget-install.sh). Installed
     // widgets are third-party: nothing runs until approved, and an update

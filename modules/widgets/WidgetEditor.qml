@@ -29,6 +29,40 @@ WlrLayershell {
     anchors.right: true
 
     property string armed: ""
+    // The side panel with the widgets to add.
+    property bool drawerOpen: false
+    // A tile being dragged out of the panel.
+    property string dragging: ""
+
+    Component.onCompleted: if (Widgets.drawerOnOpen && modelData === (Compositor.focusedScreen ?? Compositor.primaryScreen))
+        drawerOpen = true
+
+    function toggleDrawer() {
+        drawerOpen = !drawerOpen;
+    }
+
+    function defaultSize(widgetId) {
+        const size = Widgets.entry(widgetId)?.manifest?.size ?? {};
+        return Qt.size(size.defaultWidth || 240, size.defaultHeight || 160);
+    }
+
+    // Puts a widget with its top-left corner at (x, y); a drop on the open
+    // panel adds nothing. Returns the new instance's id.
+    function dropWidget(widgetId, x, y) {
+        if (drawerOpen && x + 1 >= drawer.x)
+            return "";
+        const id = Widgets.add(widgetId, modelData.name);
+        if (id === "")
+            return "";
+        const inst = Widgets.instances.find(i => i.id === id);
+        Widgets.place(id, {
+            x: x,
+            y: y,
+            width: inst.width,
+            height: inst.height
+        }, width, height);
+        return id;
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -191,17 +225,63 @@ WlrLayershell {
                 rightPadding: Theme.spacing.sm
             }
             TextPill {
-                text: I18n.t("Add widget")
-                onClicked: {
-                    Widgets.editing = false;
-                    ShellState.openSettings("widgets");
-                }
+                objectName: "addWidget"
+                text: root.drawerOpen ? I18n.t("Hide widgets") : I18n.t("Add widget")
+                onClicked: root.toggleDrawer()
             }
             TextPill {
                 primary: true
                 text: I18n.t("Done")
                 onClicked: Widgets.editing = false
             }
+        }
+    }
+
+    WidgetDrawer {
+        id: drawer
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.margins: Theme.spacing.xl
+        x: root.drawerOpen ? root.width - width - Theme.spacing.xl : root.width + Theme.spacing.xl
+        visible: x < root.width
+        Behavior on x {
+            NumberAnimation {
+                duration: Theme.anim.medium
+                easing.type: Easing.OutCubic
+            }
+        }
+        onCloseRequested: root.drawerOpen = false
+        onPicked: id => Widgets.add(id, root.modelData.name)
+        onDragStarted: (id, x, y) => {
+            const s = root.defaultSize(id);
+            ghost.width = s.width;
+            ghost.height = s.height;
+            root.dragging = id;
+            ghost.x = x - s.width / 2;
+            ghost.y = y - s.height / 2;
+        }
+        onDragMoved: (x, y) => {
+            ghost.x = x - ghost.width / 2;
+            ghost.y = y - ghost.height / 2;
+        }
+        onDragEnded: {
+            root.dropWidget(root.dragging, ghost.x, ghost.y);
+            root.dragging = "";
+        }
+    }
+
+    // Where the dragged widget will land.
+    Rectangle {
+        id: ghost
+        visible: root.dragging !== ""
+        radius: Theme.shape.extraLarge
+        color: Theme.alpha(Theme.colors.accent, 0.12)
+        border.width: 2
+        border.color: Theme.colors.accent
+        StyledText {
+            anchors.centerIn: parent
+            text: Widgets.entry(root.dragging)?.manifest?.name ?? ""
+            color: Theme.colors.onSurface
         }
     }
 

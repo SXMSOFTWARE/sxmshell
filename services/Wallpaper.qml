@@ -107,7 +107,32 @@ Singleton {
         apply.running = true;
     }
 
-    Component.onCompleted: detect.running = true
+    // The shell's own picture, shown when nothing else was ever set.
+    readonly property string defaultPath: Paths.shellDir + "/assets/wallpapers/sxm-default.jpg"
+
+    // At login nothing may be showing yet (swww-daemon isn't running, or
+    // Hyprland's own wallpaper is): put the last picture back, else ours.
+    function startup(detected) {
+        const live = Object.keys(Config.wallpaper.live.current || {}).length > 0;
+        const pick = W.startupPick(detected, Config.theme.wallpaper, live, defaultPath);
+        if (pick !== "")
+            set(pick);
+    }
+
+    property bool _detectStarted: false
+    function _detect() {
+        if (_detectStarted || !Config.ready)
+            return;
+        _detectStarted = true;
+        detect.running = true;
+    }
+    Component.onCompleted: _detect()
+    property Connections _ready: Connections {
+        target: Config
+        function onReadyChanged() {
+            root._detect();
+        }
+    }
 
     Process {
         id: detect
@@ -122,6 +147,8 @@ Singleton {
                         s[scr.name] = p;
                     root.shown = s;
                     root.applyWorkspaces();
+                } else {
+                    root.startup("");
                 }
             }
         }

@@ -58,3 +58,12 @@ function groupByPath(changes) {
     }
     return groups;
 }
+
+// What to show at login when swww/hyprpaper report nothing: the last
+// picture that was set, else the shell's own. Nothing while a live
+// wallpaper is set to come back (LiveWallpaper starts it).
+function startupPick(detected, saved, liveActive, fallback) {
+    if (detected || liveActive)
+        return "";
+    return saved || fallback;
+}

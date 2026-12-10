@@ -155,6 +155,67 @@ ColumnLayout {
     }
 
     Section {
+        title: I18n.t("Live wallpaper")
+        note: I18n.t("Videos play with mpvpaper; Wallpaper Engine scenes and web items with linux-wallpaperengine. Pick one in the wallpaper picker's Live tab.")
+
+        SettingRow {
+            label: I18n.t("Video folder")
+            Field {
+                implicitWidth: 260
+                mono: true
+                text: Config.wallpaper.live.videoFolder
+                onCommitted: t => Config.wallpaper.live.videoFolder = t.trim()
+            }
+        }
+        SettingRow {
+            label: I18n.t("Wallpaper Engine folder")
+            description: I18n.t("Steam's workshop folder for Wallpaper Engine (app 431960)")
+            Field {
+                implicitWidth: 260
+                mono: true
+                text: Config.wallpaper.live.workshopFolder
+                onCommitted: t => Config.wallpaper.live.workshopFolder = t.trim()
+            }
+        }
+        SettingRow {
+            label: I18n.t("Frame rate")
+            description: I18n.t("Wallpaper Engine scenes")
+            NumberSlider {
+                from: 10
+                to: 60
+                stepSize: 5
+                value: Config.wallpaper.live.fps
+                format: v => Math.round(v) + " fps"
+                onMoved: Config.wallpaper.live.fps = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: I18n.t("Sound")
+            Switch {
+                checked: !Config.wallpaper.live.mute
+                onClicked: Config.wallpaper.live.mute = !Config.wallpaper.live.mute
+            }
+        }
+        SettingRow {
+            label: I18n.t("Pause under full-screen windows")
+            description: I18n.t("Saves power and battery; the change applies the next time a live wallpaper starts")
+            Switch {
+                checked: Config.wallpaper.live.pauseHidden
+                onClicked: Config.wallpaper.live.pauseHidden = !Config.wallpaper.live.pauseHidden
+            }
+        }
+        SettingRow {
+            label: I18n.t("Playing")
+            description: LiveWallpaper.playing ? LiveWallpaper.current.title : I18n.t("Nothing: a still picture is showing")
+            TextButton {
+                visible: LiveWallpaper.playing
+                text: I18n.t("Stop")
+                onClicked: LiveWallpaper.stop()
+            }
+        }
+    }
+
+    Section {
         title: I18n.t("Colors from elsewhere")
         note: ThemeImport.status
 

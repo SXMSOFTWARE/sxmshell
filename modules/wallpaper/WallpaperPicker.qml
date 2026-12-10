@@ -15,11 +15,17 @@ import "../../core/Wallpaper.js" as W
 // Super+W: the wallpaper folder as a grid. Picking sets it at once (swww
 // grows it out of the thumbnail); the picker stays open to try another.
 //
-//   arrows  move    Enter  set    R  random    Esc  close
+//   arrows  move    Enter  set    R  random    Tab  pictures / live    Esc  close
+//
+// The Live tab lists videos and Wallpaper Engine items (LiveWallpaper).
 OverlayWindow {
     id: root
 
     readonly property alias grid: grid
+    readonly property alias liveGrid: liveGrid
+    // pictures | live
+    property string mode: "pictures"
+    readonly property var activeGrid: mode === "live" ? liveGrid : grid
 
     screen: Compositor.focusedScreen
     namespace: "sxmshell-wallpaper"
@@ -31,8 +37,19 @@ OverlayWindow {
     onOpenChanged: {
         if (open) {
             grid.reload();
-            grid.forceActiveFocus();
+            LiveWallpaper.scan();
+            activeGrid.forceActiveFocus();
         }
+    }
+    onModeChanged: if (open)
+        activeGrid.forceActiveFocus()
+
+    function setLive(index) {
+        const item = LiveWallpaper.items[index];
+        if (!item || !item.supported)
+            return;
+        liveGrid.currentIndex = index;
+        LiveWallpaper.set(item);
     }
 
     function setAt(index) {
@@ -61,7 +78,7 @@ OverlayWindow {
         width: Math.min(parent.width - 96, 1080)
         // Rows that are there (at least two), up to 62% of the screen.
         readonly property real cellHeight: Math.floor((width - Theme.spacing.lg * 2) / 4) * 0.5625
-        height: Math.min(parent.height * 0.62, Theme.spacing.lg * 2 + Theme.spacing.md * 2 + 76 + Math.max(2, Math.ceil(grid.count / 4)) * cellHeight)
+        height: Math.min(parent.height * 0.62, Theme.spacing.lg * 2 + Theme.spacing.md * 2 + 76 + Math.max(2, Math.ceil(root.activeGrid.count / 4)) * cellHeight)
         radius: Theme.shape.extraLarge
         color: Theme.colors.popup
         GlassRim {
@@ -106,24 +123,32 @@ OverlayWindow {
                     font.pixelSize: Theme.font.title
                     color: Theme.colors.onSurface
                 }
+                Choice {
+                    options: [{ id: "pictures", label: I18n.t("Pictures") }, { id: "live", label: I18n.t("Live") }]
+                    value: root.mode
+                    onPicked: id => root.mode = id
+                }
                 StyledText {
                     Layout.fillWidth: true
-                    text: Config.wallpaper.folder
+                    text: root.mode === "live" ? Config.wallpaper.live.videoFolder + "  ·  Steam Workshop" : Config.wallpaper.folder
                     font.family: Theme.font.mono
                     font.pixelSize: Theme.font.small
                     color: Theme.colors.outline
                     elide: Text.ElideMiddle
                 }
                 StyledText {
+                    visible: root.mode === "pictures"
                     text: I18n.t("Colors from it")
                     font.pixelSize: Theme.font.label
                     color: Theme.colors.onSurfaceVariant
                 }
                 Switch {
+                    visible: root.mode === "pictures"
                     checked: Config.wallpaper.syncColors
                     onClicked: Config.wallpaper.syncColors = !Config.wallpaper.syncColors
                 }
                 TextButton {
+                    visible: root.mode === "pictures"
                     text: I18n.t("Random")
                     enabled: grid.count > 1
                     onClicked: root.random()
@@ -132,6 +157,8 @@ OverlayWindow {
 
             ImageGrid {
                 id: grid
+
+                visible: root.mode === "pictures"
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -152,6 +179,8 @@ OverlayWindow {
                         root.setAt(grid.currentIndex);
                     else if (event.key === Qt.Key_R)
                         root.random();
+                    else if (event.key === Qt.Key_Tab)
+                        root.mode = "live";
                     else
                         return;
                     event.accepted = true;
@@ -185,16 +214,67 @@ OverlayWindow {
                 }
             }
 
+            LiveGrid {
+                id: liveGrid
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.mode === "live"
+                onPicked: index => root.setLive(index)
+
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Escape)
+                        ShellState.wallpaperOpen = false;
+                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)
+                        root.setLive(liveGrid.currentIndex);
+                    else if (event.key === Qt.Key_Tab)
+                        root.mode = "pictures";
+                    else if (event.key === Qt.Key_S && LiveWallpaper.playing)
+                        LiveWallpaper.stop();
+                    else
+                        return;
+                    event.accepted = true;
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    width: parent.width - 96
+                    visible: liveGrid.empty
+                    spacing: Theme.spacing.sm
+
+                    Icon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        icon: "movie"
+                        size: 36
+                        color: Theme.colors.outline
+                    }
+                    StyledText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: I18n.t("No live wallpapers yet")
+                        color: Theme.colors.onSurfaceVariant
+                    }
+                    StyledText {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: I18n.t("Put videos in %1, or subscribe to Wallpaper Engine items on Steam (the workshop folder is read directly)", [Config.wallpaper.live.videoFolder])
+                        font.pixelSize: Theme.font.small
+                        color: Theme.colors.outline
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.lg
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: Wallpaper.error !== "" ? Wallpaper.error : Wallpaper.busy ? I18n.t("Setting") : Config.wallpaper.syncColors && ThemeImport.status !== "" ? ThemeImport.status : Wallpaper.current.replace(Paths.home, "~")
-                    font.family: Wallpaper.error === "" && !Wallpaper.busy ? Theme.font.mono : Theme.font.family
+                    readonly property string error: root.mode === "live" ? LiveWallpaper.error : Wallpaper.error
+                    text: error !== "" ? error : root.mode === "live" ? (LiveWallpaper.playing ? I18n.t("Playing %1", [LiveWallpaper.current.title]) : I18n.t("A still picture is showing")) : Wallpaper.busy ? I18n.t("Setting") : Config.wallpaper.syncColors && ThemeImport.status !== "" ? ThemeImport.status : Wallpaper.current.replace(Paths.home, "~")
+                    font.family: error === "" && !Wallpaper.busy && root.mode !== "live" ? Theme.font.mono : Theme.font.family
                     font.pixelSize: Theme.font.small
-                    color: Wallpaper.error !== "" ? Theme.colors.accent : Theme.colors.outline
+                    color: error !== "" ? Theme.colors.accent : Theme.colors.outline
                     elide: Text.ElideMiddle
                 }
 
@@ -202,7 +282,8 @@ OverlayWindow {
                     model: [
                         { keys: ["←", "→"], label: I18n.t("move") },
                         { keys: ["Enter"], label: I18n.t("set") },
-                        { keys: ["R"], label: I18n.t("random") },
+                        root.mode === "live" ? { keys: ["S"], label: I18n.t("stop") } : { keys: ["R"], label: I18n.t("random") },
+                        { keys: ["Tab"], label: root.mode === "live" ? I18n.t("pictures") : I18n.t("live") },
                         { keys: ["Esc"], label: I18n.t("close") }
                     ]
                     Row {

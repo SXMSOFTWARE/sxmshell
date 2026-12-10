@@ -54,6 +54,7 @@ To install by hand:
 | Lock screen | nothing extra: SxMlock uses PAM through Quickshell |
 | Screenshots | `grim`, `slurp`; `satty` or `swappy` to edit a capture (optional) |
 | Wallpaper picker | `swww` (or a running `hyprpaper`); `matugen` to take colors from it |
+| Live wallpapers (optional) | `mpvpaper` for videos; `linux-wallpaperengine` (AUR: `linux-wallpaperengine-git`) for Wallpaper Engine scenes and web items, which come from your Steam library (Wallpaper Engine is bought and its items subscribed to on Steam; the shell only reads the workshop folder) |
 | Clipboard history | `cliphist`, `wl-clipboard` (the `wl-paste --watch` lines in `sxmshell.conf` feed it) |
 
 Everything except Quickshell and the fonts is optional: a missing service only

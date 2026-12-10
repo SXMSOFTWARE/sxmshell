@@ -28,7 +28,7 @@ QtObject {
         running: true
         onTriggered: {
             root.checked = true;
-            const run = StubDesktop.started.filter(c => c.indexOf("wallpaper.sh") >= 0);
+            const run = StubDesktop.started.filter(c => c.indexOf("/scripts/wallpaper.sh") >= 0);
             if (run.length !== 1 || run[0].indexOf(root.fern + " grow ") < 0)
                 return console.warn("wallpaper.sh runs:", JSON.stringify(run));
             if (/ 0\.500,0\.500$/.test(run[0]))

@@ -1235,4 +1235,87 @@ test("Material.surfaces: unknown material is solid", () => {
     assert.strictEqual(MAT.surfaces(undefined, 0).panel, 1);
 });
 
+// Live wallpapers: a video folder and the Wallpaper Engine workshop.
+const LW = tryLoad("core/LiveWallpaper.js");
+const WS = "/home/sxm/.local/share/Steam/steamapps/workshop/content/431960";
+test("LiveWallpaper.isVideo: by extension, any case", () => {
+    for (const f of ["a.mp4", "b.WEBM", "c.mkv", "d.mov", "e.m4v"])
+        assert.strictEqual(LW.isVideo(f), true, f);
+    for (const f of ["a.jpg", "b.gif", "mp4", "c.mp4.txt"])
+        assert.strictEqual(LW.isVideo(f), false, f);
+});
+test("LiveWallpaper.parseProject: a video item plays its file with mpvpaper", () => {
+    const it = LW.parseProject('{"title":"Rain","type":"Video","file":"rain.mp4","preview":"preview.gif","contentrating":"Everyone"}', WS + "/2001");
+    assert.deepStrictEqual(plain(it), { kind: "video", id: "2001", title: "Rain", path: WS + "/2001/rain.mp4", preview: WS + "/2001/preview.gif", dir: WS + "/2001", type: "video", supported: true, reason: "" });
+});
+test("LiveWallpaper.parseProject: scene and web go to linux-wallpaperengine", () => {
+    const scene = LW.parseProject('{"title":"Koi","type":"scene","file":"scene.json","preview":"preview.jpg"}', WS + "/2002");
+    assert.strictEqual(scene.kind, "we");
+    assert.strictEqual(scene.path, WS + "/2002");
+    assert.strictEqual(scene.supported, true);
+    const web = LW.parseProject('{"title":"Clock","type":"web","file":"index.html"}', WS + "/2003");
+    assert.strictEqual(web.kind, "we");
+    assert.strictEqual(web.preview, "");
+});
+test("LiveWallpaper.parseProject: applications and broken files are listed, not playable", () => {
+    const app = LW.parseProject('{"title":"Game","type":"application","file":"x.exe"}', WS + "/2004");
+    assert.strictEqual(app.supported, false);
+    assert.strictEqual(app.reason, "Windows programs cannot run here");
+    const bad = LW.parseProject("{nope", WS + "/2005");
+    assert.strictEqual(bad.supported, false);
+    assert.strictEqual(bad.title, "2005");
+    assert.strictEqual(bad.reason, "project.json could not be read");
+    const away = LW.parseProject('{"title":"Up","type":"video","file":"../../evil.mp4"}', WS + "/2006");
+    assert.strictEqual(away.supported, false);
+    assert.strictEqual(away.reason, "file is outside the item folder");
+});
+test("LiveWallpaper.parseCatalog: videos, workshop items and the players found", () => {
+    const out = [
+        "#have mpvpaper",
+        "#video /home/sxm/Videos/Wallpapers/sea.webm",
+        "#we " + WS + "/2002",
+        '{"title":"Koi","type":"scene","preview":"preview.jpg"}',
+        "#we " + WS + "/2004",
+        '{"title":"Game",',
+        '"type":"application"}',
+        "#video /home/sxm/Videos/Wallpapers/notes.txt"
+    ].join("\n");
+    const c = LW.parseCatalog(out);
+    assert.deepStrictEqual(plain(c.have), ["mpvpaper"]);
+    assert.deepStrictEqual(plain(c.items.map(i => [i.kind, i.title, i.supported])), [["video", "sea", true], ["we", "Koi", true], ["we", "Game", false]]);
+});
+test("LiveWallpaper.command: mpvpaper for videos, looping and muted", () => {
+    const v = { kind: "video", path: "/v/sea.webm", supported: true };
+    assert.deepStrictEqual(plain(LW.command(v, "DP-1", { fps: 30, mute: true, pauseHidden: true })),
+        ["mpvpaper", "-p", "-o", "no-audio loop-file=inf panscan=1.0 hwdec=auto", "DP-1", "/v/sea.webm"]);
+    assert.deepStrictEqual(plain(LW.command(v, "", { mute: false, pauseHidden: false })),
+        ["mpvpaper", "-o", "loop-file=inf panscan=1.0 hwdec=auto", "*", "/v/sea.webm"]);
+});
+test("LiveWallpaper.command: linux-wallpaperengine for scenes", () => {
+    const s = { kind: "we", path: WS + "/2002", supported: true };
+    assert.deepStrictEqual(plain(LW.command(s, "DP-1", { fps: 24, mute: true, pauseHidden: true })),
+        ["linux-wallpaperengine", "--silent", "--fps", "24", "--screen-root", "DP-1", "--bg", WS + "/2002"]);
+    assert.deepStrictEqual(plain(LW.command(s, "DP-1", { fps: 500, mute: false, pauseHidden: false })),
+        ["linux-wallpaperengine", "--fps", "60", "--no-fullscreen-pause", "--screen-root", "DP-1", "--bg", WS + "/2002"]);
+});
+test("LiveWallpaper.command: nothing for what cannot play", () => {
+    assert.deepStrictEqual(plain(LW.command({ kind: "we", path: "/x", supported: false }, "DP-1", {})), []);
+});
+test("LiveWallpaper.player: which program an item needs", () => {
+    assert.strictEqual(LW.player({ kind: "video" }), "mpvpaper");
+    assert.strictEqual(LW.player({ kind: "we" }), "linux-wallpaperengine");
+});
+
+test("LiveWallpaper.parseProject: a UTF-8 BOM is fine", () => {
+    assert.strictEqual(LW.parseProject('\uFEFF{"title":"Koi","type":"scene"}', WS + "/2002").title, "Koi");
+});
+
+test("LiveWallpaper.command: one linux-wallpaperengine for several screens", () => {
+    const s = { kind: "we", path: "/w/2002", supported: true };
+    assert.deepStrictEqual(plain(LW.command(s, ["DP-1", "HDMI-A-1"], { fps: 30 })),
+        ["linux-wallpaperengine", "--silent", "--fps", "30", "--screen-root", "DP-1", "--bg", "/w/2002", "--screen-root", "HDMI-A-1", "--bg", "/w/2002"]);
+    const v = { kind: "video", path: "/v/sea.webm", supported: true };
+    assert.strictEqual(LW.command(v, ["DP-1", "HDMI-A-1"], {})[4], "*");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

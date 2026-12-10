@@ -22,6 +22,8 @@ Singleton {
     function set(path, pos) {
         if (!path || busy)
             return;
+        // A picture replaces a live wallpaper.
+        LiveWallpaper.stop();
         busy = true;
         error = "";
         _done = false;

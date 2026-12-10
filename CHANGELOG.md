@@ -147,6 +147,20 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **Game mode was always on**, so profiles seemed not to switch (and
+  notifications stayed silent, animations off): the game check's
+  `pgrep -f` found its own command line. The patterns are bracketed now
+  (`[s]teamapps/common/`); `tests/tools_test.py` runs the real check.
+- **Screen recording showed "recording" while the region was still being
+  picked and did not stop on click.** `record.sh` now says `#recording`
+  once `wf-recorder` runs, and stop sends SIGINT to `wf-recorder` itself
+  (a shell's background child ignores it). With two screens the screen to
+  record is picked by click; a sound device `wf-recorder` cannot open no
+  longer ends the recording (it goes on without sound, and says so).
+- **Fewer buttons in the control center**: one row (Silent, Focus, Night,
+  Dark, Awake, power). Recording, colour and text stay in the screenshot
+  bar (Super+Shift+S) and on their keys. Profile opens a page to pick
+  None, Game, Work or Presentation.
 - The dock stayed on the first screen after another one was made primary.
 - On a real desktop every part of the shell failed with "module
   qs.components is not installed": Quickshell only builds modules for

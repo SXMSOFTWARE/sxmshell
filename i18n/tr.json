@@ -9,6 +9,7 @@
     "%1 · cannot be used": "%1 · kullanılamaz",
     "%1 · not allowed": "%1 · izin yok",
     "(skipped %1)": "(atlandı: %1)",
+    "(without sound)": "(sessiz)",
     ".pacnew files": ".pacnew dosyaları",
     "0 keeps panels graphite; higher lets the accent hue in": "0'da paneller grafit kalır; arttıkça vurgu rengi karışır",
     "0 turns animations off": "0 animasyonları kapatır",
@@ -499,6 +500,7 @@
     "Record region": "Bölge kaydet",
     "Record screen": "Ekranı kaydet",
     "Record sound": "Sesi de kaydet",
+    "Recording failed": "Kayıt başarısız",
     "Recording saved": "Kayıt kaydedildi",
     "Recording the screen: click to stop": "Ekran kaydediliyor: durdurmak için tıklayın",
     "Recordings folder": "Kayıt klasörü",
@@ -722,6 +724,7 @@
     "Workspace overview": "Çalışma alanı görünümü",
     "Workspace overview (second key)": "Çalışma alanları (ikinci tuş)",
     "Workspaces": "Çalışma alanları",
+    "Your own settings": "Kendi ayarların",
     "Your shortcuts": "Senin kısayolların",
     "again to shut down": "kapatmak için tekrar",
     "allowed": "izin verildi",
@@ -781,5 +784,6 @@
     "video": "video",
     "we": "ça",
     "web": "web",
-    "wf-recorder is not installed": "wf-recorder kurulu değil"
+    "wf-recorder is not installed": "wf-recorder kurulu değil",
+    "wf-recorder stopped (exit %1)": "wf-recorder durdu (çıkış %1)"
 }

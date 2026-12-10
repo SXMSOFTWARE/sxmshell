@@ -8,6 +8,8 @@ QtObject {
     property QtObject stdout
     property QtObject stderr
     property bool stdinEnabled: false
+    // Like the real one: the pid while it runs (a made-up one here).
+    readonly property int processId: running ? 4242 : 0
     signal exited(int exitCode, int exitStatus)
     signal started
 

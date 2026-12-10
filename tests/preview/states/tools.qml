@@ -14,7 +14,7 @@ QtObject {
 
     property bool checked: false
     property int grabAt: 3400
-    property int finishAt: 4200
+    property int finishAt: 5000
 
     function run() {
     }
@@ -59,6 +59,8 @@ QtObject {
                 console.warn("tailscale up not run");
 
             Recorder.start("region");
+            if (Recorder.recording)
+                console.warn("recording before the script said so");
             ColorPicker.pick();
             Ocr.read();
             Caffeine.toggle();
@@ -88,6 +90,31 @@ QtObject {
             if (GameMode.active || Profiles.active !== "")
                 console.warn("game profile did not end");
             Profiles.set("work");
+            ShellState.toggleControlCenter("profile");
+        }
+    }
+    // The profile page: none and the three profiles, Work picked.
+    property Timer profilePage: Timer {
+        interval: 2600
+        running: true
+        onTriggered: {
+            const cc = StubDesktop.windows.filter(w => w.namespace === "sxmshell-controlcenter" && w.visible);
+            const rows = [];
+            const collect = item => {
+                if (!item)
+                    return;
+                if (item.objectName === "profileRow" && item.visible)
+                    rows.push(item);
+                for (const c of item.children || [])
+                    collect(c);
+            };
+            cc.forEach(w => collect(w.contentItem));
+            if (rows.length !== 4 || rows.filter(r => r.active).length !== 1 || !rows[2].active)
+                console.warn("profile page rows:", rows.length, JSON.stringify(rows.map(r => r.active)));
+            if (rows.length === 4)
+                rows[3].clicked();
+            if (Profiles.active !== "present")
+                console.warn("profile page did not switch:", Profiles.active);
             ShellState.toggleControlCenter("vpn");
         }
     }
@@ -109,8 +136,8 @@ QtObject {
         running: true
         onTriggered: {
             Recorder.stop();
-            if (Recorder.recording)
-                console.warn("recording did not stop");
+            if (root.detached("pkill -INT -P 4242 wf-recorder").length !== 1)
+                console.warn("stop did not interrupt wf-recorder:", JSON.stringify(StubDesktop.detached.filter(c => c.indexOf("pkill") >= 0)));
             Caffeine.toggle();
             Profiles.set("");
             root.checked = true;

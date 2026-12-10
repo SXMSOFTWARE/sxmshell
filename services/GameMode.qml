@@ -49,7 +49,7 @@ Singleton {
     // wine or proton, or a process Feral gamemode registered.
     Process {
         id: scan
-        command: ["sh", "-c", "pgrep -x gamescope >/dev/null || pgrep -f 'steamapps/common/' >/dev/null || pgrep -f 'SteamLaunch AppId=' >/dev/null || pgrep -x wine64-preloader >/dev/null || pgrep -x wine-preloader >/dev/null || pgrep -f 'proton waitforexitandrun' >/dev/null"]
+        command: ["sh", "-c", "pgrep -x gamescope >/dev/null || pgrep -f '[s]teamapps/common/' >/dev/null || pgrep -f '[S]teamLaunch AppId=' >/dev/null || pgrep -x wine64-preloader >/dev/null || pgrep -x wine-preloader >/dev/null || pgrep -f '[p]roton waitforexitandrun' >/dev/null"]
         onExited: code => root.gameRunning = code === 0
     }
     Timer {

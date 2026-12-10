@@ -138,6 +138,14 @@ class Record(unittest.TestCase):
         self.assertIn("failed to open output", saved)
         self.assertIn("-o DP-1", saved)
 
+    def test_area_picked_by_the_shell(self):
+        # The shell draws its own picker and passes "X,Y WxH" (no slurp).
+        self.f.tool("wf-recorder")
+        r, log = self.f.run("record.sh", "area", "1925,41 801x601", "", self.out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("-g 1925,41 800x600", log)
+        self.assertNotIn("slurp", log)
+
     def test_cancelled_region(self):
         self.f.tool("slurp", "exit 1")
         self.f.tool("wf-recorder")

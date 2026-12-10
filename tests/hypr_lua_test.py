@@ -122,7 +122,7 @@ class Integration(unittest.TestCase):
         noanim = {r["match"]["namespace"] for r in rules if r.get("no_anim")}
         self.assertIn("^sxmshell-launcher$", noanim)
         self.assertIn("^sxmshell-overview$", noanim)
-        self.assertEqual(len(noanim), 15)
+        self.assertEqual(len(noanim), 16)
 
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)

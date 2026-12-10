@@ -172,6 +172,12 @@ OverlayWindow {
                     checked: Config.wallpaper.syncColors
                     onClicked: Config.wallpaper.syncColors = !Config.wallpaper.syncColors
                 }
+                // SxMshell's own wallpaper (also ends a live one).
+                TextButton {
+                    objectName: "defaultWallpaper"
+                    text: I18n.t("Default")
+                    onClicked: Wallpaper.set(Wallpaper.defaultPath)
+                }
                 TextButton {
                     visible: root.mode === "pictures"
                     text: I18n.t("Random")

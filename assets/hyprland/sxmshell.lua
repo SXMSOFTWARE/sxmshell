@@ -173,7 +173,7 @@ end)
 
 local instant = {
     "launcher", "controlcenter", "settings", "clipboard", "screenshot",
-    "screenshot-countdown", "screenshot-editor", "wallpaper", "power", "updates",
+    "screenshot-countdown", "screenshot-editor", "record-picker", "wallpaper", "power", "updates",
     "overview", "polkit", "notifications", "menu", "widget-customize",
 }
 for _, ns in ipairs(instant) do

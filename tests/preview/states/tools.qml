@@ -59,8 +59,16 @@ QtObject {
                 console.warn("tailscale up not run");
 
             Recorder.start("region");
-            if (Recorder.recording)
-                console.warn("recording before the script said so");
+            if (Recorder.recording || root.ran("record.sh").length !== 0)
+                console.warn("recording before an area was picked");
+            // The shell's own picker (slurp did not show when the shell ran it).
+            const picker = StubDesktop.windowByNamespace("sxmshell-record-picker");
+            if (!picker || !picker.visible || !Recorder.choosing)
+                console.warn("no area picker");
+            else
+                picker.confirm(Qt.rect(10, 20, 401, 301));
+            if (Recorder.choosing)
+                console.warn("picker still open after an area was picked");
             ColorPicker.pick();
             Ocr.read();
             Caffeine.toggle();
@@ -71,12 +79,10 @@ QtObject {
         running: true
         onTriggered: {
             const rec = root.ran("record.sh");
-            if (rec.length !== 1 || rec[0].indexOf("sh ") !== 0 || rec[0].indexOf(" region ") < 0 || rec[0].indexOf(".monitor") < 0 || rec[0].indexOf("/Videos/Recordings/Recording_") < 0)
+            if (rec.length !== 1 || rec[0].indexOf("sh ") !== 0 || rec[0].indexOf(" area ") < 0 || rec[0].indexOf(" 401x301 ") < 0 || rec[0].indexOf(".monitor") < 0 || rec[0].indexOf("/Videos/Recordings/Recording_") < 0)
                 console.warn("record command:", JSON.stringify(rec));
             if (!Recorder.recording)
                 console.warn("not recording");
-            if (root.detached("Pick the area to record").length !== 1)
-                console.warn("no notice that recording starts");
             if (Config.tools.colors[0] !== "#DC143C")
                 console.warn("colour:", JSON.stringify(Config.tools.colors));
             if (root.detached("wl-copy #DC143C").length !== 1)

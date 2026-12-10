@@ -151,7 +151,9 @@ link_shell() {
     # The terminal cat: sxm-cat, sxm-cat --spin.
     run mkdir -p "$HOME/.local/bin"
     run ln -sfn "$REPO/scripts/sxm-cat.py" "$HOME/.local/bin/sxm-cat"
-    say "Linked ~/.local/bin/sxm-cat"
+    # Speaker silent? sxm-sound-check finds out and fixes it.
+    run ln -sfn "$REPO/scripts/sxm-sound-check.py" "$HOME/.local/bin/sxm-sound-check"
+    say "Linked ~/.local/bin/sxm-cat and sxm-sound-check"
 }
 
 backup_hypr() {

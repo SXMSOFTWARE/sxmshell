@@ -89,6 +89,7 @@ Scope {
         Disks.refresh();
         Shortcuts.start();
         Cursors.start();
+        Sounds.start();
         Session.start();
     }
 }

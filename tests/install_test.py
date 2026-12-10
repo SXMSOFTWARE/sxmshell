@@ -74,6 +74,13 @@ class Lua(unittest.TestCase):
         self.assertEqual(os.path.realpath(link), os.path.join(ROOT, "assets", "hyprland", "sxmshell.lua"))
         self.assertNotIn("source =", self.text())
 
+    def test_links_the_terminal_commands(self):
+        self.install()
+        for name, script in (("sxm-cat", "sxm-cat.py"), ("sxm-sound-check", "sxm-sound-check.py")):
+            link = os.path.join(self.home, ".local", "bin", name)
+            self.assertTrue(os.path.islink(link), name)
+            self.assertTrue(os.path.realpath(link).endswith(os.path.join("scripts", script)), name)
+
     def test_keeps_users_media_keys(self):
         self.install()
         self.assertNotIn("sxmshell-media-keys", self.text())

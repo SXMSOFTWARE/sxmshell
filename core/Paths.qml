@@ -14,6 +14,7 @@ Singleton {
     }
     readonly property string scripts: shellDir + "/scripts"
     readonly property string state: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/sxmshell"
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")
     readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/sxmshell"
     readonly property string userWidgets: (Quickshell.env("XDG_DATA_HOME") || (home + "/.local/share")) + "/sxmshell/widgets"
 

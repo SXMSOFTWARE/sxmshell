@@ -1831,4 +1831,68 @@ test("Disks.toMount: login mounts not mounted yet", () => {
     assert.deepStrictEqual(plain(DK.toMount(l, ["u-games", "u-backup", "u-missing"])), ["/dev/sda1"]);
 });
 
+const KB = tryLoad("core/Keybinds.js");
+
+test("Keybinds: defaults, with Win+M moving the window to the other monitor", () => {
+    assert.ok(!KB.__error, "Keybinds.js did not load: " + KB.__error);
+    const by = {};
+    for (const b of KB.effective({}, []))
+        by[b.id] = b.keys;
+    assert.strictEqual(by.lock, "SUPER + L");
+    assert.strictEqual(by["monitor-next"], "SUPER + M");
+    assert.strictEqual(by.launcher, "SUPER + SPACE");
+});
+
+test("Keybinds.effective: a changed key, a turned-off one and an added one", () => {
+    const l = plain(KB.effective({ launcher: "SUPER + D", power: "" }, [{ keys: "SUPER + B", action: "exec", arg: "zen-browser" }]));
+    assert.strictEqual(l.find(b => b.id === "launcher").keys, "SUPER + D");
+    assert.strictEqual(l.find(b => b.id === "power").keys, "");
+    const extra = l.find(b => b.custom);
+    assert.deepStrictEqual([extra.keys, extra.action, extra.arg], ["SUPER + B", "exec", "zen-browser"]);
+});
+
+test("Keybinds.normalize: one spelling for a key combination", () => {
+    assert.strictEqual(KB.normalize("super+shift+s"), "SUPER + SHIFT + S");
+    assert.strictEqual(KB.normalize(" ctrl +  Super + q "), "SUPER + CTRL + Q");
+    assert.strictEqual(KB.normalize("Print"), "Print");
+    assert.strictEqual(KB.normalize("SUPER + "), "");
+    assert.strictEqual(KB.normalize("SUPER + Q; exit"), "");
+});
+
+test("Keybinds.fromEvent: a key press in the recorder", () => {
+    // Qt: Meta = Super, 0x04000000 Ctrl, 0x02000000 Shift, 0x08000000 Alt.
+    assert.strictEqual(KB.fromEvent(0x4d, 0x10000000), "SUPER + M");
+    assert.strictEqual(KB.fromEvent(0x53, 0x10000000 | 0x02000000), "SUPER + SHIFT + S");
+    assert.strictEqual(KB.fromEvent(0x01000004, 0x10000000), "SUPER + RETURN");
+    assert.strictEqual(KB.fromEvent(0x01000009, 0), "Print");
+    // A modifier alone is not a combination yet.
+    assert.strictEqual(KB.fromEvent(0x01000022, 0x10000000), "");
+});
+
+test("Keybinds.conflicts: two actions on the same keys", () => {
+    const l = KB.effective({ launcher: "SUPER + A" }, []);
+    assert.deepStrictEqual(plain(KB.conflicts(l)), ["SUPER + A"]);
+    assert.deepStrictEqual(plain(KB.conflicts(KB.effective({}, []))), []);
+});
+
+test("Keybinds.luaData: plain data for sxmshell.lua, strings escaped", () => {
+    const t = KB.luaData({ launcher: "SUPER + D", power: "" }, [{ keys: "SUPER + B", action: "exec", arg: 'say "hi"\nrm' }], true);
+    assert.ok(t.startsWith("-- Written by SxMshell"), t);
+    assert.ok(t.includes('["launcher"] = "SUPER + D"'), t);
+    assert.ok(t.includes('["power"] = ""'), t);
+    assert.ok(t.includes('arg = "say \\"hi\\"\\010rm"'), t);
+    assert.ok(t.includes("altgr_right_ctrl = true"), t);
+    // Only known actions and clean keys get through.
+    const bad = KB.luaData({ nope: "SUPER + X", lock: "SUPER + L; os.exit()" }, [{ keys: "SUPER + C", action: "os.exit" }], false);
+    assert.ok(!bad.includes("nope") && !bad.includes("os.exit"), bad);
+});
+
+test("Keybinds.confBatch: the same for a classic config", () => {
+    const b = KB.confBatch({ launcher: "SUPER + D" }, [{ keys: "SUPER + B", action: "exec", arg: "zen-browser" }], true);
+    assert.ok(b.includes("keyword unbind SUPER,SPACE"), b);
+    assert.ok(b.includes("keyword bind SUPER,D,global,sxmshell:launcher"), b);
+    assert.ok(b.includes("keyword bind SUPER,B,exec,zen-browser"), b);
+    assert.ok(b.includes("keyword bind SUPER,M,movewindow,mon:+1"), b);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

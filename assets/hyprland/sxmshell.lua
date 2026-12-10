@@ -28,25 +28,10 @@ try("autostart", function()
     end)
 end)
 
--- Keys, the shell's global shortcut, and the same action over IPC for a
--- Hyprland without global shortcuts in its Lua API.
-local shortcuts = {
-    { "SUPER + SPACE",     "launcher",          "launcher toggle" },
-    { "SUPER + A",         "controlcenter",     "controlcenter toggle" },
-    { "SUPER + SHIFT + N", "dnd",               "notifications toggleDnd" },
-    { "SUPER + SHIFT + F", "focus",             "focus toggle" },
-    { "SUPER + COMMA",     "settings",          "settings toggle" },
-    { "SUPER + L",         "lock",              "lock lock" },
-    { "SUPER + V",         "clipboard",         "clipboard toggle" },
-    { "SUPER + SHIFT + S", "screenshot",        "screenshot edit" },
-    { "SUPER + W",         "wallpaper",         "wallpaper toggle" },
-    { "SUPER + ESCAPE",    "power",             "power toggle" },
-    { "SUPER + TAB",       "overview",          "overview toggle" },
-    { "SUPER + N",         "workspace-new",     "workspaces create" },
-    { "Print",             "screenshot",        "screenshot edit" },
-    { "SHIFT + Print",     "screenshot-screen", "screenshot capture screen" },
-}
-
+-- Keys. Each action has an id; Settings -> Shortcuts writes
+-- sxmshell-binds.lua (data only: ids, keys, an argument) to change keys,
+-- turn some off and add more. Keep the defaults in step with
+-- core/Keybinds.js.
 local function action(name, ipc)
     if type(hl.dsp.global) == "function" then
         local ok, a = pcall(hl.dsp.global, "sxmshell:" .. name)
@@ -57,25 +42,95 @@ local function action(name, ipc)
     return hl.dsp.exec_cmd(shell .. " ipc call " .. ipc)
 end
 
-for _, s in ipairs(shortcuts) do
-    try("bind " .. s[1], function()
-        hl.bind(s[1], action(s[2], s[3]))
+local terminal = "kitty"
+local defaults = {
+    { "launcher",          "SUPER + SPACE",     function() return action("launcher", "launcher toggle") end },
+    { "controlcenter",     "SUPER + A",         function() return action("controlcenter", "controlcenter toggle") end },
+    { "settings",          "SUPER + COMMA",     function() return action("settings", "settings toggle") end },
+    { "lock",              "SUPER + L",         function() return action("lock", "lock lock") end },
+    { "power",             "SUPER + ESCAPE",    function() return action("power", "power toggle") end },
+    { "clipboard",         "SUPER + V",         function() return action("clipboard", "clipboard toggle") end },
+    { "screenshot",        "SUPER + SHIFT + S", function() return action("screenshot", "screenshot edit") end },
+    { "screenshot-print",  "Print",             function() return action("screenshot", "screenshot edit") end },
+    { "screenshot-screen", "SHIFT + Print",     function() return action("screenshot-screen", "screenshot capture screen") end },
+    { "wallpaper",         "SUPER + W",         function() return action("wallpaper", "wallpaper toggle") end },
+    { "overview",          "SUPER + TAB",       function() return action("overview", "overview toggle") end },
+    { "overview-2",        "SUPER + O",         function() return action("overview", "overview toggle") end },
+    { "workspace-new",     "SUPER + N",         function() return action("workspace-new", "workspaces create") end },
+    { "dnd",               "SUPER + SHIFT + N", function() return action("dnd", "notifications toggleDnd") end },
+    { "focus",             "SUPER + SHIFT + F", function() return action("focus", "focus toggle") end },
+    { "close",             "SUPER + Q",         function() return hl.dsp.window.close() end },
+    { "terminal",          "SUPER + RETURN",    function() return hl.dsp.exec_cmd(terminal) end },
+    { "fullscreen",        "SUPER + F",         function() return hl.dsp.window.fullscreen() end },
+    { "float",             "SUPER + T",         function() return hl.dsp.window.float({ action = "toggle" }) end },
+    { "monitor-next",      "SUPER + M",         function() return hl.dsp.window.move({ monitor = "+1" }) end },
+}
+
+-- Actions for keys added in Settings, each taking its argument.
+local extras = {
+    exec = function(arg) return hl.dsp.exec_cmd(arg) end,
+    workspace = function(arg) return hl.dsp.focus({ workspace = tonumber(arg) }) end,
+    ["move-to-workspace"] = function(arg) return hl.dsp.window.move({ workspace = tonumber(arg), follow = false }) end,
+}
+
+local user = { keys = {}, extra = {}, altgr_right_ctrl = true }
+try("shortcuts", function()
+    package.loaded["sxmshell-binds"] = nil
+    local ok, data = pcall(require, "sxmshell-binds")
+    if not ok then
+        if tostring(data):find("module 'sxmshell-binds' not found", 1, true) then
+            return
+        end
+        error(data, 0)
+    end
+    if type(data) == "table" then
+        user.keys = type(data.keys) == "table" and data.keys or {}
+        user.extra = type(data.extra) == "table" and data.extra or {}
+        user.altgr_right_ctrl = data.altgr_right_ctrl ~= false
+    end
+end)
+
+local function bind(keys, make)
+    try("bind " .. keys, function()
+        -- Replace whatever was bound on these keys before (the example
+        -- config's SUPER+M ends the session).
+        if type(hl.unbind) == "function" then
+            pcall(hl.unbind, keys)
+        end
+        hl.bind(keys, make())
     end)
 end
 
--- Window keys. The installer comments out the example config's binds on
--- the same keys (SUPER+Q opened the terminal there).
-local terminal = "kitty"
-local windowKeys = {
-    { "SUPER + Q",      function() return hl.dsp.window.close() end },
-    { "SUPER + O",      function() return action("overview", "overview toggle") end },
-    { "SUPER + RETURN", function() return hl.dsp.exec_cmd(terminal) end },
-    { "SUPER + F",      function() return hl.dsp.window.fullscreen() end },
-    { "SUPER + T",      function() return hl.dsp.window.float({ action = "toggle" }) end },
-}
-for _, k in ipairs(windowKeys) do
-    try("bind " .. k[1], function()
-        hl.bind(k[1], k[2]())
+for _, d in ipairs(defaults) do
+    local keys = d[2]
+    if type(user.keys[d[1]]) == "string" then
+        keys = user.keys[d[1]]
+    end
+    if keys ~= "" then
+        bind(keys, d[3])
+    end
+end
+for _, e in ipairs(user.extra) do
+    if type(e) == "table" and type(e.keys) == "string" and e.keys ~= "" and extras[e.action] then
+        local arg = tostring(e.arg or "")
+        bind(e.keys, function() return extras[e.action](arg) end)
+    end
+end
+
+-- Right Ctrl types what AltGr types (@ with Right Ctrl + Q on a Turkish
+-- keyboard), added to the keyboard options already set.
+if user.altgr_right_ctrl then
+    try("right ctrl as altgr", function()
+        local cur = ""
+        if type(hl.get_config) == "function" then
+            local ok, v = pcall(hl.get_config, "input:kb_options")
+            if ok and type(v) == "string" then
+                cur = v
+            end
+        end
+        if not ("," .. cur .. ","):find(",lv3:switch,", 1, true) then
+            hl.config({ input = { kb_options = cur == "" and "lv3:switch" or cur .. ",lv3:switch" } })
+        end
     end)
 end
 

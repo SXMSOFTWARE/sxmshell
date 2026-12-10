@@ -42,6 +42,7 @@ Singleton {
     readonly property alias mascot: adapter.mascot
     readonly property alias layout: adapter.layout
     readonly property alias locale: adapter.locale
+    readonly property alias keybinds: adapter.keybinds
 
     function save() {
         file.writeAdapter();
@@ -158,6 +159,16 @@ Singleton {
                 property string visualizerLook: "mirror"
                 // Audio levels next to the track in Cat Island.
                 property bool islandVisualizer: true
+            }
+
+            // Settings -> Shortcuts (see core/Keybinds.js).
+            property JsonObject keybinds: JsonObject {
+                // action id -> keys ("SUPER + D"); "" turns the key off.
+                property var keys: ({})
+                // Added keys: [{ keys, action: exec | workspace | move-to-workspace, arg }]
+                property var extra: []
+                // Right Ctrl types what AltGr types (@ with Right Ctrl + Q).
+                property bool altgrRightCtrl: true
             }
 
             property JsonObject workspaces: JsonObject {

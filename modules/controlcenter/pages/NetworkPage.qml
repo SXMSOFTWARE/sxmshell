@@ -78,7 +78,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 icon: net.modelData.signal >= 67 ? "network_wifi" : net.modelData.signal >= 34 ? "network_wifi_2_bar" : "network_wifi_1_bar"
                 title: net.modelData.ssid
-                subtitle: (net.modelData.active ? I18n.t("Connected · ") : net.modelData.saved ? I18n.t("Saved · ") : "") + (net.modelData.secure ? I18n.t("Secured") : I18n.t("Open")) + " · " + net.modelData.signal + "%"
+                subtitle: (net.modelData.active ? I18n.t("Connected · ") : net.modelData.saved ? I18n.t("Saved · ") : "") + (net.modelData.secure ? I18n.t("Secured") : I18n.t("Unsecured")) + " · " + net.modelData.signal + "%"
                 active: net.modelData.active
                 busy: Network.connectingTo === net.modelData.ssid
                 trailingIcon: net.modelData.active ? "link_off" : net.modelData.saved ? "delete" : ""

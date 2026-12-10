@@ -1807,6 +1807,19 @@ test("Disks.parse lists filesystems: system ones flagged, swap and empty skipped
     assert.deepStrictEqual(plain(DK.parse("not json")), []);
 });
 
+test("Disks.parse: a btrfs root listed by a subvolume is still the system disk", () => {
+    const j = JSON.stringify({ blockdevices: [{ name: "nvme0n1", type: "disk", model: "Samsung", children: [
+        { name: "nvme0n1p2", path: "/dev/nvme0n1p2", type: "part", fstype: "btrfs", size: 5e11, mountpoints: ["/var/log", "/home", "/", "/var/cache/pacman/pkg"] },
+        { name: "nvme0n1p3", path: "/dev/nvme0n1p3", type: "part", fstype: "ext4", size: 1e11, mountpoints: ["/var/lib/docker"] },
+        { name: "nvme0n1p4", path: "/dev/nvme0n1p4", type: "part", fstype: "ext4", size: 1e11, mountpoints: ["/mnt/data"] }] }] });
+    const l = plain(DK.parse(j));
+    const root = l.find(d => d.path === "/dev/nvme0n1p2");
+    assert.strictEqual(root.system, true);
+    assert.strictEqual(root.mounted, "/");
+    assert.strictEqual(l.find(d => d.path === "/dev/nvme0n1p3").system, true);
+    assert.strictEqual(l.find(d => d.path === "/dev/nvme0n1p4").system, false);
+});
+
 test("Disks.size reads like a file manager", () => {
     assert.strictEqual(DK.size(1000204886016), "1.0 TB");
     assert.strictEqual(DK.size(500107862016), "500 GB");

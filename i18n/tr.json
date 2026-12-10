@@ -341,7 +341,7 @@
     "On battery now: the players are stopped": "Şu an pilde: oynatıcılar durduruldu",
     "On the desktop": "Masaüstünde",
     "Opacity": "Opaklık",
-    "Open": "Açık",
+    "Open": "Aç",
     "Open a theme file": "Tema dosyası aç",
     "Open folder": "Klasörü aç",
     "Open picker": "Seçiciyi aç",
@@ -624,5 +624,6 @@
     "upgrade in a terminal": "terminalde yükselt",
     "video": "video",
     "we": "ça",
-    "web": "web"
+    "web": "web",
+    "Unsecured": "Şifresiz"
 }

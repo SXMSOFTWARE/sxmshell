@@ -15,9 +15,22 @@ function size(bytes) {
     return (v >= 10 || i === 0 ? String(Math.round(v)) : v.toFixed(1)) + " " + units[i];
 }
 
+// Under these the system keeps its own data (btrfs subvolumes, docker...).
+const SYSTEM_TREES = ["/boot/", "/var/", "/usr/", "/.snapshots", "/srv", "/opt", "/root", "/nix/", "/gnu/"];
+
+function _mounts(dev) {
+    return (dev.mountpoints || [dev.mountpoint]).filter(x => x && x !== "[SWAP]");
+}
+
+// The mountpoint to show: btrfs lists every subvolume, in no fixed order,
+// so take the shortest ("/" over "/var/log").
 function _mount(dev) {
-    const m = (dev.mountpoints || [dev.mountpoint]).filter(x => x && x !== "[SWAP]");
+    const m = _mounts(dev).slice().sort((a, b) => a.length - b.length);
     return m.length ? m[0] : "";
+}
+
+function _isSystem(path) {
+    return SYSTEM.indexOf(path) >= 0 || SYSTEM_TREES.some(t => path === t.replace(/\/$/, "") || path.indexOf(t.endsWith("/") ? t : t + "/") === 0);
 }
 
 function parse(json) {
@@ -47,7 +60,7 @@ function parse(json) {
             disk: disk.model ? String(disk.model).trim() : disk.name,
             removable: !!(disk.rm || dev.rm),
             mounted: mounted,
-            system: SYSTEM.indexOf(mounted) >= 0 || mounted.indexOf("/boot/") === 0
+            system: _mounts(dev).some(_isSystem)
         });
     }
     for (const d of (root && root.blockdevices) || [])

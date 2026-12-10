@@ -120,6 +120,24 @@ class Record(unittest.TestCase):
         with open(self.f.log) as f:
             self.assertIn("got-int", f.read())
 
+    def test_region_size_is_made_even(self):
+        # The H.264 encoder refuses odd widths and heights.
+        self.f.tool("slurp", "echo '11,21 301x199'")
+        self.f.tool("wf-recorder")
+        r, log = self.f.run("record.sh", "region", "", "", self.out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("-g 11,21 300x198", log)
+
+    def test_failure_is_logged_and_shown(self):
+        self.f.tool("wf-recorder", "echo 'failed to open output' >&2; exit 1")
+        r, log = self.f.run("record.sh", "screen", "DP-1", "", self.out)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("failed to open output", r.stderr)
+        with open(os.path.join(self.f.dir, ".cache", "sxmshell", "record.log")) as f:
+            saved = f.read()
+        self.assertIn("failed to open output", saved)
+        self.assertIn("-o DP-1", saved)
+
     def test_cancelled_region(self):
         self.f.tool("slurp", "exit 1")
         self.f.tool("wf-recorder")

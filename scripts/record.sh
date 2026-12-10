@@ -16,10 +16,20 @@ if [ "$mode" = region ] || [ -z "$output" ]; then
     command -v slurp >/dev/null || { echo "slurp is not installed" >&2; exit 3; }
 fi
 mkdir -p "$(dirname "$file")"
+# What wf-recorder says goes to a log (the last lines also to stderr when
+# it fails): ~/.cache/sxmshell/record.log
+log=${XDG_CACHE_HOME:-$HOME/.cache}/sxmshell/record.log
+mkdir -p "$(dirname "$log")"
+: >"$log"
 
 if [ "$mode" = region ]; then
     geom=$(slurp) || exit 2
-    set -- -g "$geom"
+    # "X,Y WxH": the H.264 encoder needs an even width and height.
+    pos=${geom% *} size=${geom#* }
+    w=${size%x*} h=${size#*x}
+    w=$((w / 2 * 2)) h=$((h / 2 * 2))
+    [ "$w" -ge 2 ] && [ "$h" -ge 2 ] || exit 2
+    set -- -g "$pos ${w}x$h"
 else
     [ -n "$output" ] || output=$(slurp -o -f %o) || exit 2
     set -- -o "$output"
@@ -36,7 +46,12 @@ fi
 # with pkill -INT -P <this script> wf-recorder, which finishes the file.
 record() {
     echo "#recording"
-    wf-recorder -f "$file" "$@" </dev/null
+    echo "wf-recorder -f $file $*" >>"$log"
+    wf-recorder -f "$file" "$@" </dev/null 2>>"$log"
+    rc=$?
+    echo "exit $rc" >>"$log"
+    [ "$rc" -eq 0 ] || grep -v '^wf-recorder \|^exit ' "$log" | tail -n 3 >&2
+    return "$rc"
 }
 
 if [ -n "$audio" ]; then

@@ -12,6 +12,8 @@ Rectangle {
 
     property string keys: ""
     property bool recording: false
+    // Shown with no keys: "Off" for a key that was turned off.
+    property string emptyText: I18n.t("Off")
     signal recorded(string keys)
 
     implicitWidth: Math.max(120, row.implicitWidth + 2 * Theme.spacing.md)
@@ -38,9 +40,9 @@ Rectangle {
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.recording || root.keys === ""
-            text: root.recording ? I18n.t("Press keys…") : I18n.t("Off")
+            text: root.recording ? I18n.t("Press keys…") : root.emptyText
             font.pixelSize: Theme.font.label
-            color: root.recording ? Theme.colors.accent : Theme.colors.outline
+            color: root.recording ? Theme.colors.accent : root.enabled ? Theme.colors.onSurfaceVariant : Theme.colors.outline
         }
     }
 

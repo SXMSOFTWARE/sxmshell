@@ -66,6 +66,7 @@ ColumnLayout {
         property string action: "exec"
         property string arg: ""
         property string keys: ""
+        property string problem: ""
         readonly property var current: Shortcuts.extraActions.find(a => a.id === action) ?? Shortcuts.extraActions[0]
 
         Repeater {
@@ -92,48 +93,97 @@ ColumnLayout {
             }
         }
 
-        SettingRow {
-            label: I18n.t("New shortcut")
-            Row {
+        // The label on its own line, the controls across the row under it:
+        // side by side they did not fit and covered the label.
+        Item {
+            width: parent ? parent.width : 0
+            implicitHeight: newCol.implicitHeight + 2 * Theme.spacing.md
+
+            Hairline {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Theme.spacing.lg
+            }
+
+            ColumnLayout {
+                id: newCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: Theme.spacing.lg
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacing.sm
-                Dropdown {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 230
-                    mono: false
-                    options: Shortcuts.extraActions.map(a => a.id)
-                    value: added.action
-                    label: v => I18n.t(Shortcuts.extraActions.find(a => a.id === v)?.label ?? v)
-                    onPicked: v => {
-                        added.action = v;
-                        added.arg = "";
-                    }
+
+                StyledText {
+                    objectName: "newShortcutLabel"
+                    Layout.fillWidth: true
+                    text: I18n.t("New shortcut")
+                    color: Theme.colors.onSurface
                 }
-                Field {
-                    id: argField
-                    anchors.verticalCenter: parent.verticalCenter
-                    implicitWidth: added.current.arg === "number" ? 70 : 180
-                    mono: added.current.arg === "command"
-                    placeholder: added.current.arg === "number" ? "1" : "zen-browser"
-                    text: added.arg
-                    onCommitted: t => added.arg = t
-                }
-                KeyRecorder {
-                    anchors.verticalCenter: parent.verticalCenter
-                    keys: added.keys
-                    onRecorded: k => added.keys = k
-                }
-                TextButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: I18n.t("Add")
-                    primary: true
-                    onClicked: {
-                        const arg = argField.value;
-                        if (added.keys !== "" && arg.trim() !== "" && Shortcuts.addExtra(added.keys, added.action, arg)) {
-                            added.keys = "";
+
+                RowLayout {
+                    objectName: "newShortcutControls"
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.sm
+
+                    Dropdown {
+                        Layout.preferredWidth: 200
+                        mono: false
+                        options: Shortcuts.extraActions.map(a => a.id)
+                        value: added.action
+                        label: v => I18n.t(Shortcuts.extraActions.find(a => a.id === v)?.label ?? v)
+                        onPicked: v => {
+                            added.action = v;
                             added.arg = "";
-                            argField.reset();
+                            added.problem = "";
                         }
                     }
+                    Field {
+                        id: argField
+                        Layout.fillWidth: added.current.arg !== "number"
+                        Layout.preferredWidth: added.current.arg === "number" ? 70 : 160
+                        mono: added.current.arg === "command"
+                        placeholder: added.current.arg === "number" ? "1" : "zen-browser"
+                        text: added.arg
+                        onCommitted: t => added.arg = t
+                    }
+                    KeyRecorder {
+                        objectName: "newShortcutKeys"
+                        keys: added.keys
+                        emptyText: I18n.t("Pick keys")
+                        onRecorded: k => {
+                            added.keys = k;
+                            added.problem = "";
+                        }
+                    }
+                    TextButton {
+                        text: I18n.t("Add")
+                        primary: true
+                        onClicked: {
+                            const arg = argField.value.trim();
+                            if (arg === "")
+                                added.problem = added.current.arg === "number" ? I18n.t("Write the number first.") : I18n.t("Write the command first.");
+                            else if (added.keys === "")
+                                added.problem = I18n.t("Click Pick keys, then press the keys.");
+                            else if (!Shortcuts.addExtra(added.keys, added.action, arg))
+                                added.problem = I18n.t("Those keys need a key besides Super, Ctrl, Alt or Shift.");
+                            else {
+                                added.keys = "";
+                                added.arg = "";
+                                added.problem = "";
+                                argField.reset();
+                            }
+                        }
+                    }
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: added.problem !== ""
+                    text: added.problem
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.font.small
+                    color: Theme.colors.error
                 }
             }
         }

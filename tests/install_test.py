@@ -137,7 +137,7 @@ class Terminal(Lua):
     def test_fish_gets_a_conf_d_snippet(self):
         self.install()
         t = self.read(".config", "fish", "conf.d", "sxmshell.fish")
-        self.assertIn("sxm-cat --greet", t)
+        self.assertIn("sxm-cat --greet --live", t)
         self.assertIn("--hook fish | source", t)
         self.assertIn("status is-interactive", t)
         self.assertIn("set -g fish_greeting", t)

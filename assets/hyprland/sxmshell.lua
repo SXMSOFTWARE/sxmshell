@@ -60,6 +60,22 @@ for _, s in ipairs(shortcuts) do
     end)
 end
 
+-- Window keys. The installer comments out the example config's binds on
+-- the same keys (SUPER+Q opened the terminal there).
+local terminal = "kitty"
+local windowKeys = {
+    { "SUPER + Q",      function() return hl.dsp.window.close() end },
+    { "SUPER + O",      function() return action("overview", "overview toggle") end },
+    { "SUPER + RETURN", function() return hl.dsp.exec_cmd(terminal) end },
+    { "SUPER + F",      function() return hl.dsp.window.fullscreen() end },
+    { "SUPER + T",      function() return hl.dsp.window.float({ action = "toggle" }) end },
+}
+for _, k in ipairs(windowKeys) do
+    try("bind " .. k[1], function()
+        hl.bind(k[1], k[2]())
+    end)
+end
+
 -- hypridle: lock with SxMlock on idle and before sleep, e.g. in hypridle.conf
 --   general { lock_cmd = qs -c sxmshell ipc call lock lock; before_sleep_cmd = loginctl lock-session }
 

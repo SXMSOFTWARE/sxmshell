@@ -26,8 +26,10 @@ LUA_MARK="-- sxmshell"
 LUA_REQUIRE='require("sxmshell")'
 LUA_KEYS='require("sxmshell-media-keys")'
 LUA_OFF="-- disabled by sxmshell: "
-# Example-config binds that clash with SxMshell's keys (SUPER+V, SUPER+SHIFT+S).
-LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ (V|SHIFT \+ S)",'
+# Example-config binds on keys SxMshell uses: SUPER+Q (close), O, F, T,
+# RETURN, V (clipboard) and SUPER+SHIFT+S (screenshot).
+LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ (Q|O|F|T|RETURN|Return|V|SHIFT \+ S)",'
+CONF_CLASH='^bind[[:space:]]*=[[:space:]]*\$mainMod,[[:space:]]*(Q|O|F|T|RETURN|Return|V),|^bind[[:space:]]*=[[:space:]]*\$mainMod SHIFT,[[:space:]]*S,'
 
 YES=0 DRY=0 PACKAGES=1 MODE=install
 for arg in "$@"; do
@@ -251,13 +253,15 @@ configure_hyprland() {
         fi
     fi
 
-    # Only one bar / notification daemon can run: comment out the others.
-    if grep -qE "^[[:space:]]*exec(-once)?[[:space:]]*=.*\b($CONFLICTS)\b" "$HYPR_CONF"; then
+    # Only one bar / notification daemon can run, and the example config's
+    # binds on SxMshell's keys would fire too: comment them out.
+    local off="^[[:space:]]*exec(-once)?[[:space:]]*=.*\b($CONFLICTS)\b|$CONF_CLASH"
+    if grep -qE "$off" "$HYPR_CONF"; then
         [ "$changed" = 1 ] || backup_hypr
         changed=1
-        grep -nE "^[[:space:]]*exec(-once)?[[:space:]]*=.*\b($CONFLICTS)\b" "$HYPR_CONF" | sed 's/^/   disabling: /'
+        grep -nE "$off" "$HYPR_CONF" | sed 's/^/   disabling: /'
         if [ "$DRY" = 0 ]; then
-            sed -i -E "s/^([[:space:]]*exec(-once)?[[:space:]]*=.*\b($CONFLICTS)\b.*)$/# disabled by sxmshell: \1/" "$HYPR_CONF"
+            sed -i -E "/$off/s/^/# disabled by sxmshell: /" "$HYPR_CONF"
         fi
     fi
     if [ "$changed" = 1 ]; then

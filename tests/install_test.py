@@ -94,7 +94,7 @@ class Lua(unittest.TestCase):
         self.assertIn('-- disabled by sxmshell: hl.bind(mainMod .. " + V",', t)
         self.assertIn('-- disabled by sxmshell: hl.bind(mainMod .. " + SHIFT + S",', t)
         self.assertIn('\nhl.bind(mainMod .. " + S",', t)
-        self.assertIn('\nhl.bind(mainMod .. " + Q",', t)
+        self.assertIn('-- disabled by sxmshell: hl.bind(mainMod .. " + Q",', t)
         # Already-commented example lines stay as they were.
         self.assertIn('\n--   hl.exec_cmd("waybar & hyprpaper & firefox")', t)
         self.assertIn("disabling", out)
@@ -135,7 +135,7 @@ class Conf(unittest.TestCase):
             os.makedirs(hypr)
             conf = os.path.join(hypr, "hyprland.conf")
             with open(conf, "w") as f:
-                f.write("exec-once = waybar\n")
+                f.write("exec-once = waybar\nbind = $mainMod, Q, exec, $terminal\nbind = $mainMod, C, killactive,\nbind = $mainMod, V, togglefloating,\nbind = $mainMod SHIFT, S, movetoworkspace, special:magic\nbind = $mainMod, S, togglespecialworkspace, magic\n")
             fb = os.path.join(home, "fakebin")
             os.makedirs(fb)
             for name, body in (("pacman", "exit 0"), ("id", "echo 1000")):
@@ -150,6 +150,11 @@ class Conf(unittest.TestCase):
                 t = f.read()
             self.assertIn("source = " + home + "/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf", t)
             self.assertIn("# disabled by sxmshell: exec-once = waybar", t)
+            self.assertIn("# disabled by sxmshell: bind = $mainMod, Q, exec, $terminal", t)
+            self.assertIn("# disabled by sxmshell: bind = $mainMod, V, togglefloating,", t)
+            self.assertIn("# disabled by sxmshell: bind = $mainMod SHIFT, S, movetoworkspace", t)
+            self.assertIn("\nbind = $mainMod, C, killactive,", t)
+            self.assertIn("\nbind = $mainMod, S, togglespecialworkspace", t)
             self.assertFalse(os.path.exists(os.path.join(hypr, "hyprland.lua")))
 
 

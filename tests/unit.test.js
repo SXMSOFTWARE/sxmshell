@@ -253,7 +253,7 @@ function needL() {
 function readLayout(id) {
     return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "layouts", id + ".json"), "utf8"));
 }
-const KNOWN = ["launcher", "workspaces", "activewindow", "clock", "system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "media", "notifications", "controlcenter"];
+const KNOWN = ["launcher", "workspaces", "activewindow", "clock", "system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "media", "notifications", "privacy", "controlcenter"];
 
 test("layout merge: objects deep-merge, arrays replace", () => {
     needL();
@@ -1023,6 +1023,37 @@ test("Focus.clampMinutes: 5 to 240, whole minutes", () => {
     assert.strictEqual(F.clampMinutes(500), 240);
     assert.strictEqual(F.clampMinutes(12.6), 13);
     assert.strictEqual(F.clampMinutes("x"), 25);
+});
+
+// ---- Privacy (core/Privacy.js) --------------------------------------------
+const PV = tryLoad("core/Privacy.js");
+test("Privacy.js loads", () => assert.ok(!PV.__error, PV.__error));
+{
+    const node = (o) => Object.assign({ isStream: false, isSink: false, audio: true, name: "", props: {} }, o);
+    const nodes = [
+        node({ name: "alsa_input.pci", props: { "media.class": "Audio/Source" } }),
+        node({ isStream: true, isSink: true, name: "Firefox", props: { "media.class": "Stream/Output/Audio", "application.name": "Firefox" } }),
+        node({ isStream: true, name: "Discord", props: { "media.class": "Stream/Input/Audio", "application.name": "Discord" } }),
+        node({ isStream: true, name: "Discord", props: { "media.class": "Stream/Input/Audio", "application.name": "Discord" } }),
+        node({ isStream: true, name: "pavucontrol", props: { "media.class": "Stream/Input/Audio", "application.name": "pavucontrol", "media.name": "Peak detect" } }),
+        node({ isStream: true, name: "cava", props: { "media.class": "Stream/Input/Audio", "application.name": "cava", "stream.monitor": "true" } }),
+        node({ isStream: true, name: "obs", props: { "media.class": "Stream/Input/Audio", "application.process.binary": "obs" } }),
+    ];
+    test("Privacy.micApps: recording streams, named once, meters left out", () => assert.deepStrictEqual(plain(PV.micApps(nodes)), ["Discord", "obs"]));
+    test("Privacy.micApps: nothing recording", () => assert.deepStrictEqual(plain(PV.micApps(nodes.slice(0, 2))), []));
+    test("Privacy.screenShare: an xdph stream means sharing", () => {
+        assert.strictEqual(PV.screenShare(nodes), false);
+        assert.strictEqual(PV.screenShare(nodes.concat([node({ isStream: true, audio: false, name: "xdph-streaming-94", props: { "media.class": "Video/Source" } })])), true);
+    });
+}
+test("Privacy.parseCamera: process names, once each", () => {
+    assert.deepStrictEqual(plain(PV.parseCamera("firefox\nfirefox\nzoom\n\n")), ["firefox", "zoom"]);
+    assert.deepStrictEqual(plain(PV.parseCamera("")), []);
+});
+test("Privacy.summary: what is on and who is using it", () => {
+    assert.strictEqual(PV.summary({ mic: ["Discord"], camera: [], screen: false }), "Microphone: Discord");
+    assert.strictEqual(PV.summary({ mic: ["Discord", "obs"], camera: ["firefox"], screen: true }), "Microphone: Discord, obs\nCamera: firefox\nScreen shared");
+    assert.strictEqual(PV.summary({ mic: [], camera: [], screen: false }), "");
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

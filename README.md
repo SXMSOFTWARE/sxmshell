@@ -43,6 +43,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Workspace overview** | `Super + Tab`. Every workspace as a map of its windows (from `hyprctl`), app icons in place. Arrows and Enter, a number to jump, click a window to focus it. |
 | **Displays** | Settings → Displays: resolution and refresh rate, scale (only values that give whole logical pixels), rotation, position, adaptive sync and on/off per screen, with a map of the arrangement. Apply tries it through `hyprctl keyword monitor` and goes back by itself after 15 s unless you keep it; Save writes `~/.config/hypr/sxmshell-monitors.conf` for `hyprland.conf` to source. |
 | **Power menu** | `Super + Esc`. Lock, sleep, log out, restart, shut down, each on a letter. Log out, restart and shut down want the same key twice within 3 s. |
+| **Privacy indicators** | While an app records the microphone, holds the camera or shares the screen, a mic / camera / screen icon shows in the bar in the accent color; the tooltip names the apps. Microphone and screen sharing come from PipeWire (level meters such as pavucontrol's are left out), the camera from who holds `/dev/video*`, checked every 4 s. |
 | **Focus** | `Super + Shift + F` or the Focus chip: Silent for a set time (25 min by default, Settings → Notifications). The time left shows on the chip and in the island; when it runs out Silent goes back to how it was and a notice says so. Critical notifications still come through. |
 | **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
@@ -178,7 +179,8 @@ ve oturumu yeniden açın. `Super + Space` başlatıcıyı (`=` hesap, `:` emoji
 yerde saklanmaz), `Super + V` pano geçmişini (cliphist; metin ve resim) gösterir, `Super + Shift + S` ekran görüntüsü
 alır (bölge, pencere veya ekran; kopyala, kaydet, düzenle), `Super + W` duvar kağıdı
 seçicisini (swww; istenirse renkler duvar kağıdından alınır), `Super + Esc` güç menüsünü, `Super + Tab` çalışma alanı görünümünü açar, `Super + Shift + F` odak oturumu başlatır (belirli bir süre
-bildirimler susar, süre bitince eski haline döner). Güncelleme sayısına tıklayınca paketler ve
+bildirimler susar, süre bitince eski haline döner). Mikrofon, kamera ya da ekran paylaşımı
+kullanılırken çubukta vurgu renginde bir simge belirir; üzerine gelince hangi uygulama olduğu yazar. Güncelleme sayısına tıklayınca paketler ve
 son güncellemeden beri yayımlanan Arch haberleri görünür; elle müdahale isteyen bir haber
 varsa yükseltme iki kez onay ister. Ayarlar → Sistem'de yetim paketler, paket önbelleği,
 başarısız servisler ve .pacnew dosyaları için bakım bölümü vardır. Ayarlar → Ekranlar'da çözünürlük, ölçek, döndürme,

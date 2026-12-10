@@ -11,7 +11,7 @@
     "bar": {
         "left": ["launcher", "workspaces", "activewindow"],
         "center": ["clock"],
-        "right": ["system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "notifications", "controlcenter"]
+        "right": ["privacy", "system", "gpu", "tray", "network", "bluetooth", "audio", "battery", "notifications", "controlcenter"]
     },
     "notifications": { "popups": true }
 }

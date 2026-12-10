@@ -34,10 +34,38 @@ QtObject {
                 console.warn("menu not moved:", Menus.x, Menus.y);
             if (Menus.stack.length !== 1)
                 console.warn("submenu kept after moving:", Menus.stack.length);
+            // It comes in at the new place with the open animation, not
+            // all at once.
+            const card = root.find(w.contentItem, "menuCard");
+            if (!card)
+                return console.warn("no menu card");
+            if (card.opacity > 0.5)
+                console.warn("moved menu shown at once, opacity", card.opacity);
+            root.cardAfter.start();
         }
     }
+    property Timer cardAfter: Timer {
+        interval: 220
+        onTriggered: {
+            const card = root.find(root.win().contentItem, "menuCard");
+            if (card.opacity < 0.99)
+                console.warn("moved menu not fully shown:", card.opacity);
+        }
+    }
+    function find(item, name) {
+        if (!item)
+            return null;
+        if (item.objectName === name)
+            return item;
+        for (const c of item.children || []) {
+            const f = root.find(c, name);
+            if (f)
+                return f;
+        }
+        return null;
+    }
     property Timer close: Timer {
-        interval: 1000
+        interval: 1100
         running: true
         onTriggered: {
             const w = root.win();

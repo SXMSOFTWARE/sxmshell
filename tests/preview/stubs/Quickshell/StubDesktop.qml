@@ -7,6 +7,10 @@ QtObject {
     property string shellDir: ""
     // The real checkout (fixtures live in tests/, which the build copy omits).
     property string repoDir: ""
+    // Output of scripts/widget-catalog.sh, run by the harness.
+    property string widgetCatalog: ""
+    // Third-party preview widgets that got to run (fixtures record it).
+    property var ranWidgets: []
     property var fixedDate: null
     // Every execDetached command line, newest last (states check these).
     property var detached: []

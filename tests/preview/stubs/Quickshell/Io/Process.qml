@@ -45,7 +45,7 @@ QtObject {
             running = false;
             return;
         }
-        const out = o ? o.out.split("$REPO").join(StubDesktop.repoDir) : "";
+        const out = o ? o.out.split("$REPO").join(StubDesktop.repoDir).split("$CATALOG").join(StubDesktop.widgetCatalog) : "";
         if (stdout) {
             if (("text" in stdout)) {
                 stdout.text = out;

@@ -42,6 +42,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Wallpaper picker** | `Super + W`. The wallpaper folder as a grid; picking one sets it with swww, growing out of the thumbnail (hyprpaper works too). Arrows and Enter, `R` for a random one. Optionally the accent colors follow it (matugen). |
 | **Workspace overview** | `Super + Tab`. Every workspace as a map of its windows (from `hyprctl`), app icons in place. Arrows and Enter, a number to jump, click a window to focus it. |
 | **Displays** | Settings → Displays: resolution and refresh rate, scale (only values that give whole logical pixels), rotation, position, adaptive sync and on/off per screen, with a map of the arrangement. Apply tries it through `hyprctl keyword monitor` and goes back by itself after 15 s unless you keep it; Save writes `~/.config/hypr/sxmshell-monitors.conf` for `hyprland.conf` to source. |
+| **SxMwidgets** | Desktop widgets under your windows: clock, system, now playing and weather are built in, each can be placed many times with its own settings (Settings → Widgets). Arrange mode (`ipc call widgets arrange`) drags and resizes them on an 8 px grid. Third-party widgets in `~/.local/share/sxmshell/widgets/` are listed with their permissions and never run until you allow that exact version. |
 | **Power menu** | `Super + Esc`. Lock, sleep, log out, restart, shut down, each on a letter. Log out, restart and shut down want the same key twice within 3 s. |
 | **Privacy indicators** | While an app records the microphone, holds the camera or shares the screen, a mic / camera / screen icon shows in the bar in the accent color; the tooltip names the apps. Microphone and screen sharing come from PipeWire (level meters such as pavucontrol's are left out), the camera from who holds `/dev/video*`, checked every 4 s. |
 | **Focus** | `Super + Shift + F` or the Focus chip: Silent for a set time (25 min by default, Settings → Notifications). The time left shows on the chip and in the island; when it runs out Silent goes back to how it was and a notice says so. Critical notifications still come through. |
@@ -133,6 +134,7 @@ qs -c sxmshell ipc call controlcenter page network
 qs -c sxmshell ipc call theme preset ocean
 qs -c sxmshell ipc call theme toggleMode
 qs -c sxmshell ipc call notifications toggleDnd
+qs -c sxmshell ipc call widgets arrange              # move and resize desktop widgets
 qs -c sxmshell ipc call focus start 50        # minutes; focus stop / focus toggle
 qs -c sxmshell ipc call settings open appearance
 qs -c sxmshell ipc call lock lock          # hypridle: lock_cmd = this
@@ -162,8 +164,9 @@ qs -c sxmshell ipc call wallpaper set ~/Pictures/Wallpapers/dunes.jpg
 - [x] Calendar popout and weather
 - [x] Pending updates (pacman + AUR) in the control center
 - [x] Colors from the wallpaper (matugen), pywal / wallust and base16
-- [ ] SxMwidgets: desktop widget host, placement, multiple instances
-- [ ] Widget library: install / remove / update with permission prompts
+- [x] SxMwidgets: desktop widget host, placement, multiple instances
+- [x] Widget approval: third-party widgets run only after you allow that version and its permissions
+- [ ] Widget library: install / update from a Git URL or an index
 - [x] Clipboard history (`cliphist`)
 - [x] Screenshots (grim + slurp)
 - [x] Wallpaper picker (swww / hyprpaper, optional color sync)
@@ -188,6 +191,9 @@ başarısız servisler ve .pacnew dosyaları için bakım bölümü vardır. Aya
 konum ve VRR ayarlanır; değişiklik 15 saniye içinde onaylanmazsa kendiliğinden geri alınır. Birden fazla ekranda her ekrana ayrı yerleşim verilebilir. Adası olmayan yerleşimlerde ses ve parlaklık ekranın altında küçük
 bir göstergede belirir. Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
 ön ayardan, duvar kağıdından (matugen), pywal'dan veya bir base16 şemasından alınabilir.
+
+Masaüstü widget'ları (SxMwidgets) Ayarlar → Widget'lar'dan eklenir: saat, sistem, çalan müzik ve hava
+durumu hazır gelir; üçüncü taraf widget'lar izinleri gösterilip o sürüme onay verilmeden çalışmaz.
 
 Arayüz Türkçe kullanılabilir: Ayarlar → Görünüm → Dil (ya da `LANG` Türkçe ise otomatik).
 

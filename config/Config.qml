@@ -307,8 +307,11 @@ Singleton {
 
             // Reserved for the desktop widget system (see WIDGET_DEVELOPMENT.md).
             property JsonObject widgets: JsonObject {
-                property bool enabled: false
+                property bool enabled: true
+                // { id, widget, screen, x, y, width, height, settings }
                 property var instances: []
+                // Third-party widgets the user allowed: id -> "id@version:permissions".
+                property var approvals: ({})
             }
         }
     }

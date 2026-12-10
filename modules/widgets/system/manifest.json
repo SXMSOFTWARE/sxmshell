@@ -1,0 +1,17 @@
+{
+  "id": "org.sxmshell.system",
+  "name": "System",
+  "description": "CPU, memory and swap as bars, with the CPU temperature",
+  "version": "0.1.0",
+  "authors": ["SxMshell contributors"],
+  "icon": "memory",
+  "kind": "native",
+  "entry": "SystemWidget.qml",
+  "sxmshell": ">=0.1.0",
+  "dependencies": { "services": ["SystemUsage"] },
+  "permissions": [],
+  "size": { "defaultWidth": 304, "defaultHeight": 112, "resizable": true },
+  "settings": [
+    { "key": "showSwap", "label": "Show swap", "type": "boolean", "default": true }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "org.example.hello",
+  "name": "Hello",
+  "description": "Third-party test widget: records that it ran",
+  "version": "1.0.0",
+  "authors": ["Deniz Kaya"],
+  "kind": "native",
+  "entry": "Hello.qml",
+  "sxmshell": ">=0.1.0",
+  "permissions": ["network"],
+  "size": { "defaultWidth": 240, "defaultHeight": 120, "resizable": true },
+  "settings": [{ "key": "greeting", "label": "Greeting", "type": "string", "default": "Merhaba" }]
+}

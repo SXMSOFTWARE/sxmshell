@@ -1,0 +1,175 @@
+.pragma library
+
+// SxMwidgets: manifests, approval and placement. Pure, unit tested.
+
+var PERMISSIONS = ["network", "exec", "filesystem-read", "filesystem-write", "notifications", "media-control"];
+var SETTING_TYPES = ["string", "number", "boolean", "color", "enum"];
+
+function parseVersion(v) {
+    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(String(v || ""));
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+function compare(a, b) {
+    for (let i = 0; i < 3; i++)
+        if (a[i] !== b[i])
+            return a[i] < b[i] ? -1 : 1;
+    return 0;
+}
+
+// Ranges like ">=0.1.0 <0.3.0"; every part must hold. Empty means any.
+function satisfies(version, range) {
+    const v = parseVersion(version);
+    if (!v)
+        return false;
+    return String(range || "").trim().split(/\s+/).filter(p => p !== "").every(part => {
+        const m = /^(>=|<=|>|<|=)?(.+)$/.exec(part);
+        const want = parseVersion(m[2]);
+        if (!want)
+            return false;
+        const c = compare(v, want);
+        switch (m[1] || "=") {
+        case ">=": return c >= 0;
+        case "<=": return c <= 0;
+        case ">": return c > 0;
+        case "<": return c < 0;
+        default: return c === 0;
+        }
+    });
+}
+
+function validate(m, shellVersion) {
+    const errors = [];
+    if (!m || typeof m !== "object")
+        return ["manifest is not an object"];
+    if (!/^[a-z0-9]+(\.[a-z0-9-]+)+$/.test(m.id || ""))
+        errors.push("id must look like org.example.name");
+    if (!m.name)
+        errors.push("name is missing");
+    if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(m.version || ""))
+        errors.push("version must be x.y.z");
+    const entry = String(m.entry || "");
+    if (!/\.qml$/.test(entry) || entry.indexOf("..") >= 0 || entry.charAt(0) === "/")
+        errors.push("entry must be a .qml file inside the widget folder");
+    if (!m.sxmshell)
+        errors.push("sxmshell version range is missing");
+    else if (!satisfies(shellVersion || "0.1.0", m.sxmshell))
+        errors.push("needs SxMshell " + m.sxmshell);
+    for (const p of m.permissions || [])
+        if (PERMISSIONS.indexOf(p) < 0)
+            errors.push("unknown permission: " + p);
+    for (const s of m.settings || []) {
+        if (SETTING_TYPES.indexOf(s.type) < 0)
+            errors.push("setting " + s.key + ": unknown type " + s.type);
+        if (!("default" in s))
+            errors.push("setting " + s.key + ": no default");
+    }
+    return errors;
+}
+
+// What the user approves: this id, this version, these permissions.
+function approvalKey(m) {
+    return m.id + "@" + m.version + ":" + (m.permissions || []).slice().sort().join(",");
+}
+
+function mayRun(m, builtIn, approvals) {
+    if (builtIn)
+        return true;
+    return !!approvals && approvals[m.id] === approvalKey(m);
+}
+
+function settingsFor(m, own) {
+    const out = {};
+    for (const s of m.settings || [])
+        out[s.key] = own && s.key in own ? own[s.key] : s.default;
+    return out;
+}
+
+function overlaps(a, b, gap) {
+    return a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height + gap && b.y < a.y + a.height + gap;
+}
+
+// First free spot for a w x h widget: columns from the right edge, top to
+// bottom, clear of the bar (96 px) and the dock, 16 px between widgets.
+function freeSpot(taken, w, h, screenW, screenH) {
+    const gap = 16, top = 96, bottom = screenH - 96;
+    for (let x = screenW - 48 - w; x >= 0; x -= w + gap) {
+        let y = top;
+        while (y + h <= bottom) {
+            const r = { x: x, y: y, width: w, height: h };
+            const hit = taken.find(t => overlaps(r, t, gap - 1));
+            if (!hit)
+                return { x: x, y: y };
+            y = hit.y + hit.height + gap;
+        }
+    }
+    return { x: 48, y: top };
+}
+
+function newInstance(m, existing, screen, screenW, screenH) {
+    let n = 0;
+    for (const i of existing) {
+        const k = /^w(\d+)$/.exec(i.id || "");
+        if (k)
+            n = Math.max(n, Number(k[1]));
+    }
+    const size = m.size || {};
+    const sw = screenW || 1920, sh = screenH || 1080;
+    const p = place({ x: 0, y: 0, width: size.defaultWidth || 240, height: size.defaultHeight || 160 }, sw, sh);
+    const spot = freeSpot(existing.filter(i => i.screen === screen), p.width, p.height, sw, sh);
+    return {
+        id: "w" + (n + 1),
+        widget: m.id,
+        screen: screen,
+        x: spot.x,
+        y: spot.y,
+        width: p.width,
+        height: p.height,
+        settings: {}
+    };
+}
+
+function snap(v) {
+    return Math.round(v / 8) * 8;
+}
+
+// On an 8 px grid, at least 80 px, and inside the screen.
+function place(r, screenW, screenH) {
+    const width = Math.max(80, Math.min(snap(r.width), screenW));
+    const height = Math.max(80, Math.min(snap(r.height), screenH));
+    return {
+        x: Math.max(0, Math.min(snap(r.x), screenW - width)),
+        y: Math.max(0, Math.min(snap(r.y), screenH - height)),
+        width: width,
+        height: height
+    };
+}
+
+// Output of the catalog scan: "#dir <path> builtin|user" then the manifest.
+function parseCatalog(out, shellVersion) {
+    const list = [];
+    const parts = String(out || "").split(/^#dir /m).filter(p => p.trim() !== "");
+    for (const part of parts) {
+        const nl = part.indexOf("\n");
+        const head = (nl < 0 ? part : part.slice(0, nl)).trim();
+        const body = nl < 0 ? "" : part.slice(nl + 1);
+        const sp = head.lastIndexOf(" ");
+        const dir = head.slice(0, sp), origin = head.slice(sp + 1);
+        let manifest = null;
+        try {
+            manifest = JSON.parse(body);
+        } catch (e) {}
+        const errors = manifest ? validate(manifest, shellVersion) : ["manifest.json is not valid JSON"];
+        // Built-in widgets are scanned first, so a copy cannot take their id.
+        if (manifest && manifest.id && list.some(e => e.id === manifest.id))
+            errors.push("id " + manifest.id + " is already used by another widget");
+        list.push({
+            id: manifest && typeof manifest.id === "string" ? manifest.id : "",
+            manifest: manifest,
+            dir: dir,
+            builtIn: origin === "builtin",
+            errors: errors
+        });
+    }
+    return list;
+}

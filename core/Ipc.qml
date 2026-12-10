@@ -157,6 +157,17 @@ Scope {
     }
 
     IpcHandler {
+        target: "widgets"
+
+        function arrange(): void {
+            Widgets.toggleEditing();
+        }
+        function reload(): void {
+            Widgets.refresh();
+        }
+    }
+
+    IpcHandler {
         target: "focus"
 
         function toggle(): void {

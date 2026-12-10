@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import sys
+import subprocess
 import tempfile
 from types import SimpleNamespace
 
@@ -101,6 +102,11 @@ def start(config=""):
         "SXM_TIME_SCALE": os.environ.get("SXM_TIME_SCALE", "1"),
     }
 
+    # The widget catalog comes from the real scan script (built-in widgets
+    # in the copied tree, third-party fixtures from the repository).
+    catalog = subprocess.run(["sh", os.path.join(ROOT, "scripts", "widget-catalog.sh"), os.path.join(qs, "modules", "widgets"),
+                              os.path.join(HERE, "fixtures", "widgets")], capture_output=True, text=True).stdout
+
     engine.load(QUrl.fromLocalFile(os.path.join(HERE, "Preview.qml")))
     if not engine.rootObjects():
         raise RuntimeError("Preview.qml failed to load")
@@ -115,9 +121,10 @@ def start(config=""):
             StubDesktop.env = %s;
             StubDesktop.shellDir = %s;
             StubDesktop.repoDir = %s;
+            StubDesktop.widgetCatalog = %s;
         }
     }
-    """ % (json.dumps(stub_desktop_setup), json.dumps(qs), json.dumps(ROOT))).encode())
+    """ % (json.dumps(stub_desktop_setup), json.dumps(qs), json.dumps(ROOT), json.dumps(catalog))).encode())
 
     shell_url = QUrl.fromLocalFile(os.path.join(qs, "shell.qml"))
     engine.load(shell_url)

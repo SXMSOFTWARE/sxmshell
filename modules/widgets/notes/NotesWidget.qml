@@ -9,8 +9,10 @@ Item {
     id: root
 
     property var settings: ({ title: "Notes", mono: false, text: "" })
-    // Set by WidgetWindow: which instance to save into.
+    // Set by the host: which instance to save into, and whether this is
+    // the lock screen (read-only there).
     property string instanceId: ""
+    property bool locked: false
 
     implicitWidth: 280
     implicitHeight: 200
@@ -34,9 +36,11 @@ Item {
 
         TextEdit {
             id: edit
+            objectName: "noteEdit"
             width: parent.width
             text: root.settings.text ?? ""
             wrapMode: TextEdit.Wrap
+            readOnly: root.locked
             color: Theme.colors.onSurface
             selectionColor: Theme.alpha(Theme.colors.accent, 0.35)
             font.family: root.settings.mono ? Theme.font.mono : Theme.font.family
@@ -51,7 +55,7 @@ Item {
     }
 
     function commit() {
-        if (root.instanceId !== "" && edit.text !== (root.settings.text ?? ""))
+        if (!root.locked && root.instanceId !== "" && edit.text !== (root.settings.text ?? ""))
             Widgets.setSetting(root.instanceId, "text", edit.text);
     }
 

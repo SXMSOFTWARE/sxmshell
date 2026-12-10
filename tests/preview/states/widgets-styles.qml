@@ -69,7 +69,12 @@ QtObject {
             const n = root.find(root.windowOf(root.notes)?.contentItem, "widgetCard");
             if (Math.abs(n.color.a - 0.6) > 0.01)
                 console.warn("card at 0.7:", n.color.a);
-            Widgets.setSetting(root.notes, "text", "pick up bread\ncall Deniz");
+            // Typing in the note saves it with the instance.
+            const ed = root.find(root.windowOf(root.notes)?.contentItem, "noteEdit");
+            if (!ed)
+                return console.warn("no note editor");
+            ed.forceActiveFocus();
+            ed.text = "pick up bread\ncall Deniz";
         }
     }
     property Timer gone: Timer {
@@ -86,7 +91,10 @@ QtObject {
             root.checked = true;
             if (Cava.users !== 0)
                 console.warn("cava still held after the visualizer left:", Cava.users);
-            const s = Widgets.styleOf(Config.widgets.instances.find(i => i.id === root.notes));
+            const ni = Config.widgets.instances.find(i => i.id === root.notes);
+            if (ni.settings.text !== "pick up bread\ncall Deniz")
+                console.warn("note not saved:", JSON.stringify(ni.settings));
+            const s = Widgets.styleOf(ni);
             if (s.style !== "card" || s.opacity !== 0.7)
                 console.warn("notes style:", JSON.stringify(s));
         }

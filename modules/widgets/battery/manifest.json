@@ -10,6 +10,7 @@
   "sxmshell": ">=0.1.0",
   "dependencies": { "services": ["Power"] },
   "permissions": [],
+  "lockScreen": true,
   "size": { "defaultWidth": 248, "defaultHeight": 112, "resizable": true },
   "settings": [
     { "key": "showProfile", "label": "Show power profile", "type": "boolean", "default": true }

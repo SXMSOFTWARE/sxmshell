@@ -10,6 +10,7 @@
   "sxmshell": ">=0.1.0",
   "dependencies": { "services": ["SystemUsage"] },
   "permissions": [],
+  "lockScreen": true,
   "size": { "defaultWidth": 304, "defaultHeight": 112, "resizable": true },
   "settings": [
     { "key": "showSwap", "label": "Show swap", "type": "boolean", "default": true }

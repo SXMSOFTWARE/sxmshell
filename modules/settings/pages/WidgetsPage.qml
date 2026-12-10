@@ -23,6 +23,14 @@ ColumnLayout {
     // Instance or catalog id whose details are open; armed = asked once.
     property string open: ""
     property string armed: ""
+    readonly property var slotNames: ({
+            "top-left": I18n.t("top left"),
+            "top-right": I18n.t("top right"),
+            "left": I18n.t("left"),
+            "right": I18n.t("right"),
+            "bottom-left": I18n.t("bottom left"),
+            "bottom-right": I18n.t("bottom right")
+        })
 
     readonly property var permissionText: ({
             "network": I18n.t("Talk to the internet"),
@@ -172,6 +180,64 @@ ColumnLayout {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Lock screen")
+        note: I18n.t("Built-in widgets only: nothing third-party runs while the screen is locked. Notes are read-only there.")
+
+
+        Repeater {
+            model: Widgets.lockInstances
+
+            SettingRow {
+                id: lockRow
+                required property var modelData
+                readonly property var entry: Widgets.entry(modelData.widget)
+                readonly property var style: Widgets.styleOf(modelData)
+                objectName: "lockRow"
+                label: entry?.manifest?.name ?? modelData.widget
+                description: Widgets.lockAllowed(entry) ? "" : I18n.t("Not shown: only built-in widgets made for the lock screen")
+
+                Row {
+                    spacing: Theme.spacing.sm
+                    Dropdown {
+                        width: 150
+                        mono: false
+                        options: ["top-left", "top-right", "left", "right", "bottom-left", "bottom-right"]
+                        value: lockRow.modelData.slot
+                        label: v => page.slotNames[v] ?? v
+                        onPicked: v => Widgets.setLockSlot(lockRow.modelData.id, v)
+                    }
+                    Choice {
+                        options: [{ id: "card", label: I18n.t("Card") }, { id: "glass", label: I18n.t("Glass") }, { id: "bare", label: I18n.t("Bare") }]
+                        value: lockRow.style.style
+                        onPicked: id => Widgets.setLockStyle(lockRow.modelData.id, id, lockRow.style.opacity)
+                    }
+                    TextButton {
+                        text: page.armed === lockRow.modelData.id ? I18n.t("Again to remove") : I18n.t("Remove")
+                        onClicked: {
+                            if (page.armed === lockRow.modelData.id)
+                                Widgets.removeLock(lockRow.modelData.id);
+                            else
+                                page.armed = lockRow.modelData.id;
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            label: I18n.t("Add to the lock screen")
+            Dropdown {
+                width: 220
+                mono: false
+                options: Widgets.lockCatalog.map(e => e.id)
+                value: ""
+                label: v => v === "" ? I18n.t("Choose a widget") : (Widgets.entry(v)?.manifest?.name ?? v)
+                onPicked: v => Widgets.addLock(v, "right")
             }
         }
     }

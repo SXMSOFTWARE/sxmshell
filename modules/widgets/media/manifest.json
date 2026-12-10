@@ -10,6 +10,7 @@
   "sxmshell": ">=0.1.0",
   "dependencies": { "services": ["Media"] },
   "permissions": ["media-control"],
+  "lockScreen": true,
   "size": { "defaultWidth": 336, "defaultHeight": 112, "resizable": true },
   "settings": []
 }

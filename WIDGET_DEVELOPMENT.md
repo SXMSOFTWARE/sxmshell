@@ -147,6 +147,11 @@ Item {
   so the same widget can be placed many times with different settings. The settings form in
   Settings → Widgets is built from the manifest's `settings`; a setting with `"hidden": true`
   is kept but not shown (the notes widget stores its text that way).
+- `"lockScreen": true` in a manifest lets a widget go on the lock screen (`widgets.lock` in
+  `config.json`: `{ id, widget, slot, style, opacity, settings }`, slot one of top-left,
+  top-right, left, right, bottom-left, bottom-right). This is honoured for built-in widgets
+  only; a third-party widget never runs while the session is locked, approved or not. A
+  widget that declares `property bool locked` is told it is on the lock screen.
 - The host draws the card, not the widget: `style` is `card`, `glass` or `bare`, `opacity`
   0.2–1. Draw only the content and leave the background transparent.
 - Each instance is its own `WlrLayer.Bottom` surface (under windows, above the wallpaper), so

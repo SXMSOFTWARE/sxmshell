@@ -17,6 +17,10 @@ OverlayWindow {
     open: Menus.open
     exclusiveKeyboard: true
     onDismissed: Menus.close()
+    // Quick in and out: the window goes as soon as the card has faded.
+    hideAfter: Theme.anim.fast + 20
+    rightClickMoves: true
+    onRightClicked: (x, y) => Menus.moveTo(x, y)
 
     readonly property var level: Menus.level
     readonly property bool fromApp: !!(level && level.handle)
@@ -83,6 +87,13 @@ OverlayWindow {
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
 
         scale: root.open ? 1 : 0.96
+        opacity: root.open ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.anim.fast
+                easing.type: Easing.OutCubic
+            }
+        }
         Behavior on scale {
             NumberAnimation {
                 duration: Theme.anim.fast

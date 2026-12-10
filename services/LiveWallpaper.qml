@@ -140,13 +140,37 @@ Singleton {
         restartTimer.restart()
     onPausedChanged: if (_ready && playing)
         restartTimer.restart()
-    onOutputsChanged: if (_ready && playing && Object.keys(screens).length > 0)
+    // A screen came or went: its players change too.
+    onOutputsChanged: if (_started && playing)
         restartTimer.restart()
+
+    // At login the settings file and the screens may come after this
+    // service: what is remembered starts once both are there.
+    property bool _started: false
+    readonly property bool _canStart: _ready && Config.ready && outputs.length > 0
+    function _startOnce() {
+        if (_started || !_canStart)
+            return;
+        _started = true;
+        if (playing)
+            restartTimer.restart();
+    }
+    function start() {
+        _startOnce();
+    }
+    on_CanStartChanged: _startOnce()
+    // Set later (the settings file read again…): it starts. set() and
+    // apply() stop this timer themselves, so nothing starts twice.
+    onPlayingChanged: {
+        if (!_started)
+            _startOnce();
+        else if (playing)
+            restartTimer.restart();
+    }
 
     Component.onCompleted: {
         _ready = true;
-        if (playing)
-            Qt.callLater(root.apply);
+        _startOnce();
     }
 
     Timer {

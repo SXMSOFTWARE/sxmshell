@@ -25,9 +25,9 @@ Scope {
             layer: WlrLayer.Background
             exclusionMode: ExclusionMode.Ignore
             keyboardFocus: WlrKeyboardFocus.None
-            // A live wallpaper (mpvpaper / linux-wallpaperengine) draws here
-            // instead.
-            visible: !LiveWallpaper.playing
+            // A live wallpaper (mpvpaper / linux-wallpaperengine) starts later
+            // and lies above this; the picture stays under it (its still),
+            // so a player that fails or is slow leaves no empty screen.
             color: Theme.colors.surface
 
             anchors {

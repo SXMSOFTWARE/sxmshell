@@ -149,6 +149,12 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **The wallpaper was gone after a restart** with a live wallpaper: the
+  player was only started if the settings and the screens were already
+  there when the service came up, and the shell's picture was hidden as
+  soon as a live wallpaper was chosen, so nothing showed. It now starts
+  once both are there (and when the setting changes later), and the
+  picture (the item's still) stays drawn under the player.
 - **Settings → Displays when the graphics driver did not load** (after a
   kernel or driver update the only screen is "Unknown-1" at 1024x768):
   the page says so and applies or saves nothing, so the real screens'

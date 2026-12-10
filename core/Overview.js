@@ -91,9 +91,11 @@ function step(id, dir, count, columns) {
 
 // SUPER+N: the lowest workspace number not in use, or -1 when all of
 // 1..limit are taken.
+// limit 0: no limit.
 function firstEmpty(usedIds, limit) {
     const used = new Set((usedIds || []).filter(id => id > 0));
-    for (let id = 1; id <= limit; id++)
+    const last = limit > 0 ? limit : used.size + 1;
+    for (let id = 1; id <= last; id++)
         if (!used.has(id))
             return id;
     return -1;

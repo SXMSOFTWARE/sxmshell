@@ -20,7 +20,7 @@ QtObject {
             Compositor.switchWorkspace(3);
             Compositor.cycleWorkspace(1);
             Compositor.focusWindow("0x2");
-            const want = ['hl.dsp.focus({ workspace = 3 })', 'hl.dsp.focus({ workspace = "e+1" })', 'hl.dsp.focus({ window = "address:0x2" })'];
+            const want = ['hl.dsp.focus({ workspace = 3 })', 'hl.dsp.focus({ workspace = "r+1" })', 'hl.dsp.focus({ window = "address:0x2" })'];
             for (const w of want)
                 if (StubDesktop.dispatched.indexOf(w) < 0)
                     console.warn("missing Lua dispatch", w, JSON.stringify(StubDesktop.dispatched));

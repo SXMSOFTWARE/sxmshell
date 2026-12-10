@@ -61,7 +61,8 @@ local defaults = {
     { "focus",             "SUPER + SHIFT + F", function() return action("focus", "focus toggle") end },
     { "close",             "SUPER + Q",         function() return hl.dsp.window.close() end },
     { "terminal",          "SUPER + RETURN",    function() return hl.dsp.exec_cmd(terminal) end },
-    { "fullscreen",        "SUPER + F",         function() return hl.dsp.window.fullscreen() end },
+    { "fullscreen",        "SUPER + F",         function() return hl.dsp.window.fullscreen({ mode = "maximized" }) end },
+    { "fullscreen-full",   "SUPER + CTRL + F",  function() return hl.dsp.window.fullscreen({ mode = "fullscreen" }) end },
     { "float",             "SUPER + T",         function() return hl.dsp.window.float({ action = "toggle" }) end },
     { "monitor-next",      "SUPER + M",         function() return hl.dsp.window.move({ monitor = "+1" }) end },
 }
@@ -69,11 +70,11 @@ local defaults = {
 -- Actions for keys added in Settings, each taking its argument.
 local extras = {
     exec = function(arg) return hl.dsp.exec_cmd(arg) end,
-    workspace = function(arg) return hl.dsp.focus({ workspace = tonumber(arg) }) end,
+    workspace = function(arg) return hl.dsp.focus({ workspace = tonumber(arg), on_current_monitor = true }) end,
     ["move-to-workspace"] = function(arg) return hl.dsp.window.move({ workspace = tonumber(arg), follow = false }) end,
 }
 
-local user = { keys = {}, extra = {}, altgr_right_ctrl = true }
+local user = { keys = {}, extra = {}, altgr_right_ctrl = true, workspace_keys = true }
 try("shortcuts", function()
     package.loaded["sxmshell-binds"] = nil
     local ok, data = pcall(require, "sxmshell-binds")
@@ -87,6 +88,7 @@ try("shortcuts", function()
         user.keys = type(data.keys) == "table" and data.keys or {}
         user.extra = type(data.extra) == "table" and data.extra or {}
         user.altgr_right_ctrl = data.altgr_right_ctrl ~= false
+        user.workspace_keys = data.workspace_keys ~= false
     end
 end)
 
@@ -99,6 +101,21 @@ local function bind(keys, make)
         end
         hl.bind(keys, make())
     end)
+end
+
+-- Workspaces: Super+1..9 and 0 (10) show that workspace on this monitor,
+-- empty or not; Super+Shift+number sends the window there. Next/previous
+-- (Super+Ctrl+arrows, Super+scroll) count empty ones too, so going on past
+-- the last opens a new one. Replaces the example config's binds.
+if user.workspace_keys then
+    for i = 1, 10 do
+        local key = tostring(i % 10)
+        bind("SUPER + " .. key, function() return hl.dsp.focus({ workspace = i, on_current_monitor = true }) end)
+        bind("SUPER + SHIFT + " .. key, function() return hl.dsp.window.move({ workspace = i }) end)
+    end
+    for _, k in ipairs({ { "SUPER + CTRL + RIGHT", "r+1" }, { "SUPER + CTRL + LEFT", "r-1" }, { "SUPER + mouse_down", "r+1" }, { "SUPER + mouse_up", "r-1" } }) do
+        bind(k[1], function() return hl.dsp.focus({ workspace = k[2] }) end)
+    end
 end
 
 for _, d in ipairs(defaults) do

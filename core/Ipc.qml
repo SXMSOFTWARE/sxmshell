@@ -130,7 +130,7 @@ Scope {
     IpcHandler {
         target: "workspaces"
 
-        // The first unused workspace (up to workspaces.limit, 10).
+        // The first unused workspace (no limit unless workspaces.limit is set).
         function create(): void {
             Compositor.newWorkspace();
         }

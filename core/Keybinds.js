@@ -27,7 +27,8 @@ const ACTIONS = [
     { id: "focus", keys: "SUPER + SHIFT + F", label: "Focus session", conf: "global,sxmshell:focus" },
     { id: "close", keys: "SUPER + Q", label: "Close the window", conf: "killactive," },
     { id: "terminal", keys: "SUPER + RETURN", label: "Terminal", conf: "exec,kitty" },
-    { id: "fullscreen", keys: "SUPER + F", label: "Fullscreen", conf: "fullscreen," },
+    { id: "fullscreen", keys: "SUPER + F", label: "Fit to the screen", conf: "fullscreen, 1" },
+    { id: "fullscreen-full", keys: "SUPER + CTRL + F", label: "Fullscreen", conf: "fullscreen, 0" },
     { id: "float", keys: "SUPER + T", label: "Floating window", conf: "togglefloating," },
     { id: "monitor-next", keys: "SUPER + M", label: "Move the window to the other monitor", conf: "movewindow,mon:+1" }
 ];

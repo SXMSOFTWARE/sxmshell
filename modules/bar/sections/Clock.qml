@@ -10,8 +10,8 @@ BarButton {
     spacing: Theme.spacing.sm
 
     onClicked: ShellState.toggleCalendar()
-    // Resting on the clock opens the notification center (no click needed).
-    onHoveredChanged: ShellState.hoverNotifications(hovered, LayoutManager.sections("right").indexOf("clock") >= 0 ? "right" : LayoutManager.sections("left").indexOf("clock") >= 0 ? "left" : "center")
+    // Resting on the clock opens the clock menu (time, calendar, weather).
+    onHoveredChanged: ShellState.hoverTrigger("calendar", hovered)
     highlighted: ShellState.calendarOpen
 
     Text {

@@ -26,23 +26,13 @@ OverlayWindow {
     open: ShellState.notificationsOpen
     onDismissed: ShellState.notificationsOpen = false
 
-    // Hover-opened: the strip between the bar's edge and the panel counts as
-    // "still over it", so moving from the clock down into the panel keeps
-    // it open. A click there is the clock's own click (the calendar).
-    Item {
-        id: bridge
-        visible: ShellState.notificationsByHover
-        x: panel.x
-        width: panel.width
-        y: root.barBottom ? panel.y + panel.height : 0
-        height: root.barBottom ? root.height - y : panel.y
-        HoverHandler {
-            onHoveredChanged: ShellState.hoverNotifications(hovered, root.side)
-        }
-        TapHandler {
-            onTapped: ShellState.toggleCalendar()
-        }
-    }
+    // Hover-opened (resting on the idle island): the panel and the strip
+    // between it and the bar keep it open.
+    hoverName: "notifications"
+    hoverZones: [
+        { x: panel.x, y: panel.y, width: panel.width, height: panel.height },
+        root.barBottom ? { x: panel.x, y: panel.y + panel.height, width: panel.width, height: root.height - panel.y - panel.height } : { x: panel.x, y: 0, width: panel.width, height: panel.y }
+    ]
 
     Elevation {
         target: panel
@@ -86,9 +76,6 @@ OverlayWindow {
         // Swallow clicks so they don't reach the dismiss area underneath.
         MouseArea {
             anchors.fill: parent
-        }
-        HoverHandler {
-            onHoveredChanged: ShellState.hoverNotifications(hovered, root.side)
         }
 
         Flickable {

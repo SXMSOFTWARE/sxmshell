@@ -22,6 +22,35 @@ OverlayWindow {
     rightClickMoves: true
     onRightClicked: (x, y) => Menus.moveTo(x, y)
 
+    // 0..1: how far the card has come in. Opening and moving run it up
+    // from 0 (moving shows the menu coming in at the new place), closing
+    // runs it down.
+    property real pop: 0
+    onOpenChanged: open ? popIn.restart() : popOut.restart()
+    Connections {
+        target: Menus
+        function onMoved() {
+            root.pop = 0;
+            popIn.restart();
+        }
+    }
+    NumberAnimation {
+        id: popIn
+        target: root
+        property: "pop"
+        to: 1
+        duration: Theme.anim.fast
+        easing.type: Easing.OutCubic
+    }
+    NumberAnimation {
+        id: popOut
+        target: root
+        property: "pop"
+        to: 0
+        duration: Theme.anim.fast
+        easing.type: Easing.OutCubic
+    }
+
     readonly property var level: Menus.level
     readonly property bool fromApp: !!(level && level.handle)
     // Rows of this level: the shell's items, or the app's entries.
@@ -86,20 +115,9 @@ OverlayWindow {
         border.width: 1
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
 
-        scale: root.open ? 1 : 0.96
-        opacity: root.open ? 1 : 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.anim.fast
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.anim.fast
-                easing.type: Easing.OutCubic
-            }
-        }
+        objectName: "menuCard"
+        scale: 0.96 + 0.04 * root.pop
+        opacity: root.pop
 
         // Clicks inside don't reach the window's "click outside" area.
         MouseArea {

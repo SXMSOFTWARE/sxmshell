@@ -79,6 +79,14 @@ needs a run on Hyprland.
 - **Brightness per monitor** in Settings → Displays: external monitors over
   DDC/CI (ddcutil; the installer adds it and loads `i2c-dev`), the laptop
   panel through its backlight.
+- **Clock menu.** Resting on the bar's clock opens the time with seconds,
+  the calendar and the weather (it used to open the notification center).
+- **Workspace keys.** `Super+1`…`0` show that workspace on this monitor,
+  empty or not (`Shift` sends the window there); `Super+Ctrl+←/→` and
+  `Super+scroll` go to the previous / next one and open a new one past the
+  last. `Super+N` and the overview's "+" have no workspace limit.
+- **`Super+F` fits the window to the screen** (bar and gaps stay);
+  `Ctrl+Super+F` is real fullscreen.
 - **Middle-click scrolling** in Firefox and Zen (also as flatpaks): the
   installer sets `general.autoScroll` in each profile's `user.js`.
 
@@ -111,6 +119,10 @@ needs a run on Hyprland.
 - Right-click menus closed late and then vanished; they now close on the
   press with a short fade, and a right click elsewhere moves the menu there.
 - Notification center: do not disturb is an icon button in the header.
+- A panel opened by hover closed after a moment even with the pointer on
+  it; it now stays until the pointer moves away.
+- A right-click menu moved to another right click comes in with its
+  animation instead of jumping there.
 
 ### Changed
 

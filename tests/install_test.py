@@ -311,7 +311,7 @@ class Conf(unittest.TestCase):
             os.makedirs(hypr)
             conf = os.path.join(hypr, "hyprland.conf")
             with open(conf, "w") as f:
-                f.write("exec-once = waybar\nbind = $mainMod, Q, exec, $terminal\nbind = $mainMod, C, killactive,\nbind = $mainMod, V, togglefloating,\nbind = $mainMod SHIFT, S, movetoworkspace, special:magic\nbind = $mainMod, S, togglespecialworkspace, magic\n")
+                f.write("exec-once = waybar\nbind = $mainMod, Q, exec, $terminal\nbind = $mainMod, C, killactive,\nbind = $mainMod, V, togglefloating,\nbind = $mainMod SHIFT, S, movetoworkspace, special:magic\nbind = $mainMod, S, togglespecialworkspace, magic\nbind = $mainMod, 1, workspace, 1\nbind = $mainMod SHIFT, 0, movetoworkspace, 10\nbind = $mainMod, mouse_down, workspace, e+1\n")
             fb = os.path.join(home, "fakebin")
             os.makedirs(fb)
             for name, body in (("pacman", "exit 0"), ("id", "echo 1000")):
@@ -330,6 +330,10 @@ class Conf(unittest.TestCase):
             self.assertIn("# disabled by sxmshell: bind = $mainMod, V, togglefloating,", t)
             self.assertIn("# disabled by sxmshell: bind = $mainMod SHIFT, S, movetoworkspace", t)
             self.assertIn("\nbind = $mainMod, C, killactive,", t)
+            # Workspace keys: ours go to empty ones too, on this monitor.
+            self.assertIn("# disabled by sxmshell: bind = $mainMod, 1, workspace, 1", t)
+            self.assertIn("# disabled by sxmshell: bind = $mainMod SHIFT, 0, movetoworkspace, 10", t)
+            self.assertIn("# disabled by sxmshell: bind = $mainMod, mouse_down, workspace, e+1", t)
             self.assertIn("\nbind = $mainMod, S, togglespecialworkspace", t)
             self.assertFalse(os.path.exists(os.path.join(hypr, "hyprland.lua")))
 

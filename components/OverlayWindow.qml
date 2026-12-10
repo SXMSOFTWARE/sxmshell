@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.core
 import qs.integrations
 import qs.themes
 
@@ -25,6 +26,46 @@ WlrLayershell {
     // A right click outside the content reports where it was (a context
     // menu moves there) instead of closing.
     property bool rightClickMoves: false
+
+    // Opened by resting the pointer on something (ShellState.hoverPopup):
+    // it stays while the pointer is in one of hoverZones ({x, y, width,
+    // height} in the window) and closes a moment after it moves elsewhere.
+    // No pointer movement at all keeps it open.
+    property string hoverName: ""
+    property var hoverZones: []
+    // The pointer's own hover events (the preview turns them off and calls
+    // hoverAt itself).
+    property bool hoverTracking: true
+    readonly property bool byHover: hoverName !== "" && open && ShellState.hoverPopup === hoverName
+
+    // Where the pointer was when it opened: nothing is decided until it
+    // moves away from there (opening puts this window under a pointer that
+    // is still resting on the trigger).
+    property point _hoverStart: Qt.point(-1, -1)
+    property bool _hoverMoved: false
+    onByHoverChanged: {
+        _hoverStart = Qt.point(-1, -1);
+        _hoverMoved = false;
+    }
+
+    function hoverAt(x, y) {
+        if (!byHover)
+            return;
+        if (!_hoverMoved) {
+            if (_hoverStart.x < 0) {
+                _hoverStart = Qt.point(x, y);
+                return;
+            }
+            if (Math.abs(x - _hoverStart.x) + Math.abs(y - _hoverStart.y) < 6)
+                return;
+            _hoverMoved = true;
+        }
+        ShellState.hoverInside(hoverName, hoverZones.some(r => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height));
+    }
+    function hoverLeft() {
+        if (byHover && _hoverMoved)
+            ShellState.hoverInside(hoverName, false);
+    }
 
     signal dismissed
     signal rightClicked(real x, real y)
@@ -84,5 +125,13 @@ WlrLayershell {
     Item {
         id: contentLayer
         anchors.fill: parent
+
+        HoverHandler {
+            enabled: root.byHover && root.hoverTracking
+            onPointChanged: if (hovered)
+                root.hoverAt(point.position.x, point.position.y)
+            onHoveredChanged: if (!hovered)
+                root.hoverLeft()
+        }
     }
 }

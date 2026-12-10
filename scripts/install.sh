@@ -31,7 +31,7 @@ LUA_OFF="-- disabled by sxmshell: "
 # also M (the example's "exit", which ended the session) and L. A Lua
 # config needs no edit for those: sxmshell.lua unbinds its keys first.
 LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ (Q|O|F|T|N|RETURN|Return|V|SHIFT \+ S)",'
-CONF_CLASH='^bind[[:space:]]*=[[:space:]]*\$mainMod,[[:space:]]*(Q|O|F|T|N|M|L|RETURN|Return|V),|^bind[[:space:]]*=[[:space:]]*\$mainMod SHIFT,[[:space:]]*S,'
+CONF_CLASH='^bind[[:space:]]*=[[:space:]]*\$mainMod,[[:space:]]*(Q|O|F|T|N|M|L|RETURN|Return|V|[0-9]|mouse_down|mouse_up),|^bind[[:space:]]*=[[:space:]]*\$mainMod SHIFT,[[:space:]]*(S|[0-9]),'
 
 YES=0 DRY=0 PACKAGES=1 MODE=install
 for arg in "$@"; do

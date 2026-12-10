@@ -42,9 +42,12 @@ Singleton {
 
     // A right click elsewhere while open: the menu moves there, back at its
     // first level.
+    signal moved
+
     function moveTo(x, y) {
         root.x = x;
         root.y = y;
+        moved();
         if (stack.length > 1)
             stack = [stack[0]];
     }

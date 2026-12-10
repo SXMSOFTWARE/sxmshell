@@ -495,7 +495,17 @@ def main(argv=None):
     ap.add_argument("--long", type=float, default=float(os.environ.get("SXM_CAT_LONG", 30)),
                     help="seconds that count as a long command (default 30, or $SXM_CAT_LONG)")
     ap.add_argument("--hook", choices=sorted(HOOKS), help="print the shell code that runs --react")
+    ap.add_argument("--greet", action="store_true",
+                    help="a small still cat for a new terminal ($SXM_CAT_GREET=0 turns it off)")
     args = ap.parse_args(argv)
+
+    if args.greet:
+        if os.environ.get("SXM_CAT_GREET") == "0":
+            return 0
+        args.once = True
+        if not args.size:
+            term = shutil.get_terminal_size((80, 24))
+            args.size = "%dx%d" % (min(28, term.columns - 1), min(12, max(6, term.lines - 4)))
 
     if args.hook:
         sys.stdout.write(hook(args.hook))

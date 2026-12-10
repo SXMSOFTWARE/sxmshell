@@ -45,6 +45,9 @@ QtObject {
             const last = w[w.length - 1];
             if (last.indexOf(want) < 0 || last.indexOf("hyprctl reload") < 0)
                 console.warn("theme file without", want, "or reload:", last);
+            const kitty = root.sent("sxmshell-theme.conf");
+            if (kitty.length < 2 || kitty[kitty.length - 1].indexOf("color1 #" + String(root.color(Theme.colors.primary)).slice(5, 11)) < 0)
+                console.warn("kitty theme not rewritten:", JSON.stringify(kitty.map(k => k.slice(-120))));
             if (Config.theme.preset !== "ocean")
                 console.warn("preset did not change");
         }

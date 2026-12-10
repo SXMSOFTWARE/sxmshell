@@ -1631,4 +1631,26 @@ test("Wallpaper.startupPick: nothing showing at login brings back the last pictu
     assert.strictEqual(WP.startupPick("", "/p/dunes.jpg", true, D), "");
 });
 
+const TM = tryLoad("core/Terminal.js");
+
+test("Terminal.kittyTheme writes kitty colours from theme roles", () => {
+    const k = TM.kittyTheme({ surface: "#140c0e", onSurface: "#e8e6e3", onSurfaceVariant: "#b8a9ac", primary: "#dc143c", onPrimary: "#ffffff", accent: "#ff2d55", primaryContainer: "#5a1424", onPrimaryContainer: "#ffd9de", outlineVariant: "#3a2a2e", surfaceContainerHigh: "#2a1f21" });
+    const line = name => k.split("\n").find(l => l.split(/\s+/)[0] === name) || "";
+    assert.strictEqual(line("background"), "background #140c0e");
+    assert.strictEqual(line("foreground"), "foreground #e8e6e3");
+    assert.strictEqual(line("cursor"), "cursor #dc143c");
+    assert.strictEqual(line("selection_background"), "selection_background #5a1424");
+    assert.strictEqual(line("url_color"), "url_color #ff2d55");
+    assert.strictEqual(line("active_tab_background"), "active_tab_background #dc143c");
+    assert.strictEqual(line("color1"), "color1 #dc143c");
+    assert.strictEqual(line("color9"), "color9 #ff2d55");
+});
+
+test("Terminal.kittyTheme leaves out what is not a colour", () => {
+    const k = TM.kittyTheme({ surface: "#140c0e\ninclude /etc/passwd", onSurface: "#e8e6e3" });
+    assert.ok(!k.includes("passwd"), k);
+    assert.ok(!/^background/m.test(k), k);
+    assert.ok(/^foreground #e8e6e3$/m.test(k), k);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

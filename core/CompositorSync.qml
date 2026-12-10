@@ -5,6 +5,7 @@ import qs.config
 import qs.integrations
 import qs.themes
 import "Hypr.js" as Hypr
+import "Terminal.js" as Terminal
 
 // Pushes theme settings that live in the compositor (blur) to Hyprland when
 // theme.applyCompositorBlur is enabled. The glass material brings its own
@@ -60,6 +61,30 @@ Scope {
     }
     Process {
         id: hyprWriter
+    }
+
+    // kitty: the theme's colours in ~/.config/kitty/sxmshell-theme.conf
+    // (only when kitty's config folder exists), then kitty reloads.
+    readonly property string kittyTheme: {
+        const r = {};
+        for (const k of ["surface", "onSurface", "onSurfaceVariant", "primary", "onPrimary", "accent", "primaryContainer", "onPrimaryContainer", "outlineVariant", "surfaceContainerHigh"])
+            r[k] = hex(Theme.colors[k]);
+        return Terminal.kittyTheme(r);
+    }
+    onKittyThemeChanged: if (Config.ready && Config.theme.terminalColors)
+        kittyWrite.restart()
+    Timer {
+        id: kittyWrite
+        interval: 450
+        running: Config.ready && Config.theme.terminalColors
+        onTriggered: {
+            kittyWriter.running = false;
+            kittyWriter.command = ["sh", "-c", "d=$1; f=$d/sxmshell-theme.conf; [ -d \"$d\" ] || exit 0; printf '%s' \"$2\" > \"$f.tmp\" && if cmp -s \"$f.tmp\" \"$f\"; then rm -f \"$f.tmp\"; else mv \"$f.tmp\" \"$f\" && pkill -USR1 -x kitty; fi; exit 0", "sh", Paths.configHome + "/kitty", root.kittyTheme];
+            kittyWriter.running = true;
+        }
+    }
+    Process {
+        id: kittyWriter
     }
 
     readonly property var blurState: [Config.theme.applyCompositorBlur, Config.theme.blur, Config.theme.blurSize, Config.theme.blurPasses, Theme.material]

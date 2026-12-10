@@ -65,6 +65,9 @@ Scope {
         source: Qt.resolvedUrl("modules/menu/ContextMenu.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/notifcenter/NotificationCenter.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/updates/UpdatesWindow.qml")
     }
     SafeModule {

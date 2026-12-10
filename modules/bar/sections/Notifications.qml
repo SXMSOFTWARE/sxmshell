@@ -6,8 +6,11 @@ import qs.services
 import qs.themes
 import qs.modules.bar
 
-// Bell with unread count; shows a "do not disturb" icon while DND is on.
+// Bell with an unread dot; opens the notification center. Right click
+// toggles do not disturb.
 BarButton {
+    objectName: "notificationsButton"
+    highlighted: ShellState.notificationsOpen && !ShellState.notificationsByHover
     horizontalPadding: Theme.spacing.sm
     tooltip: Notifications.dnd ? I18n.t("Do not disturb") : (Notifications.count === 1 ? I18n.t("1 notification") : I18n.t("%1 notifications", [Notifications.count]))
 
@@ -15,7 +18,7 @@ BarButton {
         if (mouse.button === Qt.RightButton)
             Notifications.toggleDnd();
         else
-            ShellState.toggleControlCenter("main");
+            ShellState.toggleNotifications(LayoutManager.sections("left").indexOf("notifications") >= 0 ? "left" : LayoutManager.sections("center").indexOf("notifications") >= 0 ? "center" : "right");
     }
 
     Item {

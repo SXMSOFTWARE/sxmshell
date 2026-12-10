@@ -147,7 +147,7 @@ ColumnLayout {
                     required property int index
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: -Theme.spacing.xs - 2
-                    Layout.preferredWidth: parent.width - 16 * (index + 1)
+                    Layout.preferredWidth: (parent ? parent.width : 0) - 16 * (index + 1)
                     Layout.preferredHeight: 6
                     z: -1 - index
                     radius: Theme.shape.small

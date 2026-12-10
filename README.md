@@ -94,6 +94,7 @@ Hyprland:
 | `Super + Enter` | terminal (kitty) |
 | `Super + F` / `Super + T` | fullscreen / floating window |
 | `Super + Shift + S` | screenshot editor (`Print` too; `Shift + Print`: whole screen) |
+| `Super + N` | the first unused workspace (up to 10) |
 | `Super + Shift + N` | Silent mode |
 
 ```sh

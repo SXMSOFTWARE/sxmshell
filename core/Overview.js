@@ -88,3 +88,30 @@ function step(id, dir, count, columns) {
     }
     return id;
 }
+
+// SUPER+N: the lowest workspace number not in use, or -1 when all of
+// 1..limit are taken.
+function firstEmpty(usedIds, limit) {
+    const used = new Set((usedIds || []).filter(id => id > 0));
+    for (let id = 1; id <= limit; id++)
+        if (!used.has(id))
+            return id;
+    return -1;
+}
+
+// A window dropped on another workspace, before hyprctl confirms it: a new
+// model (the old one stays as it was), grown when the target is past the end.
+function moveLocal(data, address, target) {
+    let from = null;
+    for (const ws of data.workspaces)
+        if (ws.windows.some(w => w.address === address))
+            from = ws;
+    if (!from || from.id === target)
+        return data;
+    const win = from.windows.find(w => w.address === address);
+    const list = data.workspaces.map(ws => ({ id: ws.id, windows: ws.windows.filter(w => w.address !== address) }));
+    for (let id = list.length + 1; id <= target; id++)
+        list.push({ id: id, windows: [] });
+    list[target - 1].windows.push(win);
+    return { workspaces: list, active: data.active, aspect: data.aspect };
+}

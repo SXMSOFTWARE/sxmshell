@@ -23,6 +23,18 @@ function luaDispatch(cmd) {
     return "";
 }
 
+// Move a window to another workspace without following it. A Lua config
+// has no address argument on its move: focus the window, then move it.
+function moveWindow(address, workspace, lua) {
+    const a = String(address || "");
+    const w = typeof workspace === "number" ? workspace : (/^\d+$/.test(String(workspace)) ? Number(workspace) : 0);
+    if (!/^0x[0-9a-fA-F]+$/.test(a) || !(w >= 1 && w <= 99))
+        return [];
+    if (lua)
+        return ['hl.dsp.focus({ window = "address:' + a + '" })', "hl.dsp.window.move({ workspace = " + w + " })"];
+    return ["movetoworkspacesilent " + w + ",address:" + a];
+}
+
 function dispatchText(cmd, lua) {
     return lua ? luaDispatch(cmd) : String(cmd);
 }

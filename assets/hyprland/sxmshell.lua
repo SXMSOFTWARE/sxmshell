@@ -40,6 +40,7 @@ local shortcuts = {
     { "SUPER + W",         "wallpaper",         "wallpaper toggle" },
     { "SUPER + ESCAPE",    "power",             "power toggle" },
     { "SUPER + TAB",       "overview",          "overview toggle" },
+    { "SUPER + N",         "workspace-new",     "workspaces create" },
     { "Print",             "screenshot",        "screenshot edit" },
     { "SHIFT + Print",     "screenshot-screen", "screenshot capture screen" },
 }

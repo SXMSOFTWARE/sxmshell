@@ -7,6 +7,7 @@ import qs.config
 import Quickshell.Io
 import Quickshell.Wayland
 import "../core/Hypr.js" as Hypr
+import "../core/Overview.js" as OV
 
 // Compositor abstraction. Modules talk to this singleton instead of a specific
 // compositor so another backend (niri, sway, ...) can be added later by
@@ -65,6 +66,28 @@ Singleton {
     function switchWorkspace(id) {
         if (isHyprland)
             root.dispatch("workspace " + id);
+    }
+
+    // Overview drag and drop: the window goes, the view stays (classic
+    // config; a Lua config focuses it first, see Hypr.moveWindow).
+    function moveWindowTo(address, workspace) {
+        if (!isHyprland)
+            return;
+        for (const t of Hypr.moveWindow(address, workspace, luaConfig))
+            Hyprland.dispatch(t);
+    }
+
+    // Super+N: the first unused workspace (1..workspaces.limit). Returns its
+    // number, or -1 when all are in use.
+    function newWorkspace() {
+        if (!isHyprland)
+            return -1;
+        const id = OV.firstEmpty(workspaces.map(w => w.id), Math.max(1, Config.workspaces.limit));
+        if (id > 0)
+            switchWorkspace(id);
+        else
+            Quickshell.execDetached(["notify-send", "-a", "Workspaces", "-u", "low", "Workspaces", "All " + Config.workspaces.limit + " workspaces are in use"]);
+        return id;
     }
 
     function focusWindow(address) {

@@ -12,8 +12,8 @@ QtObject {
     id: root
 
     property bool checked: false
-    property int grabAt: 1500
-    property int finishAt: 2300
+    property int grabAt: 2100
+    property int finishAt: 2700
 
     function find(item, name) {
         if (!item)
@@ -48,7 +48,7 @@ QtObject {
         }
     }
     property Timer written: Timer {
-        interval: 1450
+        interval: 2000
         running: true
         onTriggered: {
             root.checked = true;

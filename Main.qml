@@ -103,5 +103,8 @@ Scope {
         AutoMode.start();
         Keyboard.refresh();
         Session.start();
+        // The remembered live wallpaper plays again (once settings and
+        // screens are there).
+        LiveWallpaper.start();
     }
 }

@@ -159,12 +159,16 @@ function parseCatalog(out, shellVersion) {
         try {
             manifest = JSON.parse(body);
         } catch (e) {}
+        const errors = manifest ? validate(manifest, shellVersion) : ["manifest.json is not valid JSON"];
+        // Built-in widgets are scanned first, so a copy cannot take their id.
+        if (manifest && manifest.id && list.some(e => e.id === manifest.id))
+            errors.push("id " + manifest.id + " is already used by another widget");
         list.push({
             id: manifest && typeof manifest.id === "string" ? manifest.id : "",
             manifest: manifest,
             dir: dir,
             builtIn: origin === "builtin",
-            errors: manifest ? validate(manifest, shellVersion) : ["manifest.json is not valid JSON"]
+            errors: errors
         });
     }
     return list;

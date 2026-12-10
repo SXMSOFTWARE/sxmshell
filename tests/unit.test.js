@@ -1158,4 +1158,11 @@ test("Widgets.js loads", () => assert.ok(!WG.__error, WG.__error));
     });
 }
 
+test("Widgets.parseCatalog: a third-party widget cannot take a built-in id", () => {
+    const m = JSON.stringify({ id: "org.sxmshell.clock", name: "Clock", version: "0.1.0", entry: "Clock.qml", sxmshell: ">=0.1.0" });
+    const c = plain(WG.parseCatalog("#dir /shell/clock builtin\n" + m + "\n#dir /home/u/w/fake user\n" + m + "\n", "0.1.0"));
+    assert.deepStrictEqual(c[0].errors, []);
+    assert.deepStrictEqual(c[1].errors, ["id org.sxmshell.clock is already used by another widget"]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

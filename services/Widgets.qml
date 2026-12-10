@@ -26,8 +26,9 @@ Singleton {
         scan.running = true;
     }
 
+    // The usable entry for an id (a duplicate further down has errors).
     function entry(widgetId) {
-        return catalog.find(c => c.id === widgetId) ?? null;
+        return catalog.find(c => c.id === widgetId && c.errors.length === 0) ?? catalog.find(c => c.id === widgetId) ?? null;
     }
     // May this catalog entry's code run?
     function mayRun(e) {

@@ -60,6 +60,16 @@ QtObject {
                 console.warn("no reload after writing");
             if (Config.keybinds.extra.length !== 1)
                 console.warn("extra:", JSON.stringify(Config.keybinds.extra));
+            // The new-shortcut controls stay clear of their label.
+            const w2 = StubDesktop.windowByNamespace("sxmshell-settings");
+            const label = root.find(w2.contentItem, "newShortcutLabel");
+            const controls = root.find(w2.contentItem, "newShortcutControls");
+            if (!label || !controls)
+                return console.warn("no new-shortcut row");
+            const l = label.mapToItem(null, 0, 0), c = controls.mapToItem(null, 0, 0);
+            const apart = c.y >= l.y + label.height || c.x >= l.x + label.implicitWidth;
+            if (!apart)
+                console.warn("new-shortcut controls cover their label:", JSON.stringify([l.x, l.y, label.implicitWidth, label.height, c.x, c.y]));
         }
     }
 

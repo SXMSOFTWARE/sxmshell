@@ -129,9 +129,9 @@ Singleton {
                 Quickshell.execDetached(["notify-send", "-a", "Recorder", I18n.t("Cannot record"), root.error + " (sudo pacman -S wf-recorder slurp)"]);
                 return;
             }
-            if (code !== 0 && root.seconds < 2) {
+            if (code !== 0) {
                 root.error = err.text.trim().split("\n").pop() || I18n.t("wf-recorder stopped (exit %1)", [code]);
-                Quickshell.execDetached(["notify-send", "-a", "Recorder", I18n.t("Recording failed"), root.error]);
+                Quickshell.execDetached(["notify-send", "-a", "Recorder", I18n.t("Recording failed"), root.error + "\n" + I18n.t("Details: %1", ["~/.cache/sxmshell/record.log"])]);
                 return;
             }
             Quickshell.execDetached(["notify-send", "-a", "Recorder", "-u", "low", I18n.t("Recording saved") + (root.noAudio ? " " + I18n.t("(without sound)") : ""), root.file.replace(Paths.home, "~")]);

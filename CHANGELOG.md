@@ -147,6 +147,14 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **Recording a region with an odd width or height never started**: the
+  H.264 encoder refuses odd sizes, so the region is rounded down to even.
+  What `wf-recorder` says now goes to `~/.cache/sxmshell/record.log`, and
+  a failed recording says why (it used to say "saved" after 2 seconds).
+- **Settings → Shortcuts → New shortcut**: the controls did not fit beside
+  the label and covered it. They are on their own line now; the empty key
+  box says "Pick keys" (not "Off", which looked disabled), and Add says
+  what is missing instead of doing nothing.
 - **Game mode was always on**, so profiles seemed not to switch (and
   notifications stayed silent, animations off): the game check's
   `pgrep -f` found its own command line. The patterns are bracketed now

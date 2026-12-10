@@ -28,6 +28,10 @@ OverlayWindow {
     readonly property var activeGrid: mode === "live" ? liveGrid : grid
     // Where a live item goes: "" every screen, else one screen's name.
     property string liveTarget: ""
+    // With wallpaper.perWorkspace: a picked picture goes to the workspace
+    // on this screen instead of every workspace.
+    property bool forWorkspace: false
+    readonly property int workspace: Compositor.activeWorkspaceOn(screen)
     readonly property var liveTargets: [""].concat(LiveWallpaper.outputs.length > 1 ? LiveWallpaper.outputs : [])
     onLiveTargetsChanged: if (liveTargets.indexOf(liveTarget) < 0)
         liveTarget = ""
@@ -134,6 +138,13 @@ OverlayWindow {
                     onPicked: id => root.mode = id
                 }
                 Choice {
+                    objectName: "pictureTarget"
+                    visible: root.mode === "pictures" && Config.wallpaper.perWorkspace
+                    options: [{ id: "all", label: I18n.t("Every workspace") }, { id: "ws", label: I18n.t("Workspace %1", [root.workspace]) }]
+                    value: root.forWorkspace ? "ws" : "all"
+                    onPicked: id => root.forWorkspace = id === "ws"
+                }
+                Choice {
                     objectName: "liveTarget"
                     visible: root.mode === "live" && root.liveTargets.length > 1
                     options: root.liveTargets.map(t => ({ id: t, label: t === "" ? I18n.t("Every screen") : t }))
@@ -182,7 +193,13 @@ OverlayWindow {
                 selected: Wallpaper.current
                 focus: true
                 highlightFollowsCurrentItem: false
-                onPicked: path => Wallpaper.set(path, W.transitionPos(pickedPoint.x, pickedPoint.y, root.width, root.height))
+                onPicked: path => {
+                    const pos = W.transitionPos(pickedPoint.x, pickedPoint.y, root.width, root.height);
+                    if (root.forWorkspace && Config.wallpaper.perWorkspace)
+                        Wallpaper.setForWorkspace(path, root.screen, pos);
+                    else
+                        Wallpaper.set(path, pos);
+                }
 
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape)

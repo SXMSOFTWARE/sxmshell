@@ -152,6 +152,29 @@ ColumnLayout {
                 onClicked: Config.wallpaper.syncColors = !Config.wallpaper.syncColors
             }
         }
+        SettingRow {
+            objectName: "perWorkspace"
+            label: I18n.t("A picture per workspace")
+            description: I18n.t("In the picker choose \"Workspace N\" to give the workspace on screen its own picture; the others keep the shared one")
+            Switch {
+                checked: Config.wallpaper.perWorkspace
+                onClicked: Config.wallpaper.perWorkspace = !Config.wallpaper.perWorkspace
+            }
+        }
+        Repeater {
+            model: Config.wallpaper.perWorkspace ? Object.keys(Config.wallpaper.workspaces ?? {}).sort((a, b) => Number(a) - Number(b)) : []
+            SettingRow {
+                id: wsRow
+                required property string modelData
+                objectName: "workspacePicture"
+                label: I18n.t("Workspace %1", [modelData])
+                description: String((Config.wallpaper.workspaces ?? {})[modelData] ?? "").replace(Paths.home, "~")
+                TextButton {
+                    text: I18n.t("Use the shared one")
+                    onClicked: Wallpaper.clearWorkspace(wsRow.modelData)
+                }
+            }
+        }
     }
 
     Section {

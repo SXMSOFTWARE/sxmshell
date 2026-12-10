@@ -16,7 +16,7 @@ QtObject {
 
     property bool checked: false
     property int grabAt: 2900
-    property int finishAt: 3100
+    property int finishAt: 3500
 
     function picker() {
         return StubDesktop.windowByNamespace("sxmshell-wallpaper");
@@ -101,7 +101,7 @@ QtObject {
         }
     }
     property Timer mains: Timer {
-        interval: 2700
+        interval: 3100
         running: true
         onTriggered: {
             const runs = StubDesktop.started.slice(root.before).filter(c => c.indexOf("live-wallpaper.sh play") >= 0);

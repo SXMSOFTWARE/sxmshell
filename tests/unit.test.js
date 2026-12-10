@@ -1497,4 +1497,26 @@ test("Widgets.sourceUrl: what the install field accepts", () => {
         assert.strictEqual(WG.sourceUrl(bad), "", bad);
 });
 
+test("Wallpaper.workspaceChanges: each screen gets its workspace's picture, else the shared one", () => {
+    const map = { "1": "/p/sea.jpg", "3": "/p/fern.jpg" };
+    const screens = [{ name: "DP-1", workspace: 1 }, { name: "HDMI-A-1", workspace: 2 }];
+    assert.deepStrictEqual(plain(WP.workspaceChanges(screens, map, "/p/dunes.jpg", {})), [
+        { output: "DP-1", path: "/p/sea.jpg" },
+        { output: "HDMI-A-1", path: "/p/dunes.jpg" }
+    ]);
+});
+test("Wallpaper.workspaceChanges: only screens whose picture changes; nothing without a picture", () => {
+    const map = { "1": "/p/sea.jpg", "3": "/p/fern.jpg" };
+    const shown = { "DP-1": "/p/sea.jpg", "HDMI-A-1": "/p/dunes.jpg" };
+    assert.deepStrictEqual(plain(WP.workspaceChanges([{ name: "DP-1", workspace: 1 }, { name: "HDMI-A-1", workspace: 3 }], map, "/p/dunes.jpg", shown)),
+        [{ output: "HDMI-A-1", path: "/p/fern.jpg" }]);
+    assert.deepStrictEqual(plain(WP.workspaceChanges([{ name: "DP-1", workspace: 2 }], {}, "", {})), []);
+    // A workspace id given as a number or a string finds the same entry.
+    assert.deepStrictEqual(plain(WP.workspaceChanges([{ name: "DP-1", workspace: "3" }], map, "", {})), [{ output: "DP-1", path: "/p/fern.jpg" }]);
+});
+test("Wallpaper.groupByPath: one wallpaper.sh run per picture", () => {
+    assert.deepStrictEqual(plain(WP.groupByPath([{ output: "DP-1", path: "/a" }, { output: "DP-2", path: "/b" }, { output: "DP-3", path: "/a" }])),
+        [{ path: "/a", outputs: ["DP-1", "DP-3"] }, { path: "/b", outputs: ["DP-2"] }]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

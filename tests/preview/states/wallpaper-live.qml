@@ -66,7 +66,7 @@ QtObject {
         interval: 2000
         running: true
         onTriggered: {
-            Wallpaper.set("/home/sxm/Pictures/dunes.jpg", "0.5,0.5");
+            Wallpaper.set(StubDesktop.repoDir + "/tests/preview/fixtures/pictures/dunes.jpg", "0.5,0.5");
             if (root.lastLive().indexOf("live-wallpaper.sh stop") < 0)
                 console.warn("a picture did not stop the live wallpaper:", root.lastLive());
             if (LiveWallpaper.current.path !== undefined || Config.wallpaper.live.current.path !== undefined)

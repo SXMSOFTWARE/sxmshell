@@ -134,6 +134,7 @@ Validated against [`plugins/widget.schema.json`](plugins/widget.schema.json). Re
 ```qml
 Item {
     property var settings     // values for this instance, from manifest defaults + user config
+    property string instanceId // optional: set by the host, for Widgets.setSetting(instanceId, key, value)
     implicitWidth: 320
     implicitHeight: 180
     // Use Theme.* and services; no hard-coded colours.
@@ -142,9 +143,12 @@ Item {
 
 ### How the host works
 
-- Instances live in `config.json → widgets.instances` (`{ id, widget, screen, x, y, width, height, settings }`),
+- Instances live in `config.json → widgets.instances` (`{ id, widget, screen, x, y, width, height, style, opacity, settings }`),
   so the same widget can be placed many times with different settings. The settings form in
-  Settings → Widgets is built from the manifest's `settings`.
+  Settings → Widgets is built from the manifest's `settings`; a setting with `"hidden": true`
+  is kept but not shown (the notes widget stores its text that way).
+- The host draws the card, not the widget: `style` is `card`, `glass` or `bare`, `opacity`
+  0.2–1. Draw only the content and leave the background transparent.
 - Each instance is its own `WlrLayer.Bottom` surface (under windows, above the wallpaper), so
   clicks anywhere else still reach the desktop, and its own `Loader`: a widget that fails only
   breaks its own card.

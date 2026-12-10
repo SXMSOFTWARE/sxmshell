@@ -23,7 +23,7 @@ QtObject {
         running: true
         onTriggered: {
             const ids = Widgets.catalog.map(c => c.id).sort();
-            if (JSON.stringify(ids) !== JSON.stringify(["org.example.broken", "org.example.hello", "org.sxmshell.clock", "org.sxmshell.media", "org.sxmshell.system", "org.sxmshell.weather"]))
+            if (JSON.stringify(ids) !== JSON.stringify(["org.example.broken", "org.example.hello", "org.sxmshell.battery", "org.sxmshell.calendar", "org.sxmshell.clock", "org.sxmshell.media", "org.sxmshell.notes", "org.sxmshell.system", "org.sxmshell.visualizer", "org.sxmshell.weather"]))
                 console.warn("catalog:", JSON.stringify(ids));
             const broken = Widgets.entry("org.example.broken");
             if (!broken || broken.errors.length === 0)

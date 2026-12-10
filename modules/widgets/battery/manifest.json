@@ -1,0 +1,17 @@
+{
+  "id": "org.sxmshell.battery",
+  "name": "Battery",
+  "description": "Charge as a ring, with time left and the power profile",
+  "version": "0.1.0",
+  "authors": ["SxMshell contributors"],
+  "icon": "battery_full",
+  "kind": "native",
+  "entry": "BatteryWidget.qml",
+  "sxmshell": ">=0.1.0",
+  "dependencies": { "services": ["Power"] },
+  "permissions": [],
+  "size": { "defaultWidth": 248, "defaultHeight": 112, "resizable": true },
+  "settings": [
+    { "key": "showProfile", "label": "Show power profile", "type": "boolean", "default": true }
+  ]
+}

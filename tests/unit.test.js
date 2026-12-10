@@ -1731,4 +1731,81 @@ test("Overview.moveLocal moves a window between workspaces in the model", () => 
     assert.deepStrictEqual(plain(grown.workspaces.map(w => w.id)), [1, 2, 3, 4]);
 });
 
+const GTK = tryLoad("core/Gtk.js");
+const DK = tryLoad("core/Disks.js");
+const gtkColors = { surface: "#141414", onSurface: "#e8e6e3", surfaceContainer: "#1e1e1e", surfaceContainerHigh: "#262626", accent: "#e5484d", onPrimary: "#ffffff", outlineVariant: "#3a3a3a" };
+
+test("Gtk.css4 sets libadwaita's named colours from the theme", () => {
+    assert.ok(!GTK.__error, "Gtk.js did not load: " + GTK.__error);
+    const c = GTK.css4(gtkColors);
+    assert.ok(c.includes("@define-color accent_bg_color #e5484d;"));
+    assert.ok(c.includes("@define-color accent_color #e5484d;"));
+    assert.ok(c.includes("@define-color window_bg_color #141414;"));
+    assert.ok(c.includes("@define-color window_fg_color #e8e6e3;"));
+    assert.ok(c.includes("@define-color headerbar_bg_color #1e1e1e;"));
+});
+
+test("Gtk.css3 colours selections and Adwaita's theme colours", () => {
+    const c = GTK.css3(gtkColors);
+    assert.ok(c.includes("@define-color theme_selected_bg_color #e5484d;"));
+    assert.ok(c.includes("@define-color theme_bg_color #141414;"));
+    assert.ok(/selection[^}]*background-color: #e5484d/.test(c));
+});
+
+test("Gtk.css refuses values that are not colours", () => {
+    const c = GTK.css4(Object.assign({}, gtkColors, { accent: "red; } * { color: x" }));
+    assert.ok(!c.includes("red;"));
+    assert.ok(!c.includes("accent_bg_color"));
+});
+
+test("Gtk.settingsIni sets the dark preference and keeps the rest", () => {
+    assert.strictEqual(GTK.settingsIni("", true), "[Settings]\ngtk-application-prefer-dark-theme=1\n");
+    assert.strictEqual(GTK.settingsIni("[Settings]\ngtk-font-name=Inter 11\n", false), "[Settings]\ngtk-application-prefer-dark-theme=0\ngtk-font-name=Inter 11\n");
+    assert.strictEqual(GTK.settingsIni("[Settings]\ngtk-application-prefer-dark-theme=0\ngtk-icon-theme-name=Papirus\n", true), "[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-icon-theme-name=Papirus\n");
+    assert.strictEqual(GTK.settingsIni("gtk-font-name=Inter\n", true), "[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-font-name=Inter\n");
+});
+
+const lsblk = JSON.stringify({ blockdevices: [
+    { name: "nvme0n1", path: "/dev/nvme0n1", type: "disk", size: 512110190592, model: "Samsung SSD 980", rm: false, children: [
+        { name: "nvme0n1p1", path: "/dev/nvme0n1p1", type: "part", size: 1073741824, fstype: "vfat", label: null, uuid: "AAAA-1111", mountpoints: ["/boot"] },
+        { name: "nvme0n1p2", path: "/dev/nvme0n1p2", type: "part", size: 510000000000, fstype: "ext4", label: null, uuid: "u-root", mountpoints: ["/"] }
+    ] },
+    { name: "sda", path: "/dev/sda", type: "disk", size: 1000204886016, model: "ST1000DM010", rm: false, children: [
+        { name: "sda1", path: "/dev/sda1", type: "part", size: 1000203837440, fstype: "ntfs", label: "Oyunlar", uuid: "u-games", mountpoints: [null] }
+    ] },
+    { name: "sdb", path: "/dev/sdb", type: "disk", size: 500107862016, model: "WDC WD5000", rm: false, fstype: "ext4", label: "Yedek", uuid: "u-backup", mountpoints: ["/run/media/deniz/Yedek"] },
+    { name: "sdc", path: "/dev/sdc", type: "disk", size: 240000000000, model: "SSD", rm: false, children: [
+        { name: "sdc1", path: "/dev/sdc1", type: "part", size: 16000000, fstype: null, uuid: null, mountpoints: [null] },
+        { name: "sdc2", path: "/dev/sdc2", type: "part", size: 8000000000, fstype: "swap", uuid: "u-swap", mountpoints: ["[SWAP]"] }
+    ] },
+    { name: "zram0", path: "/dev/zram0", type: "disk", size: 4000000000, fstype: "swap", mountpoints: ["[SWAP]"] }
+] });
+
+test("Disks.parse lists filesystems: system ones flagged, swap and empty skipped", () => {
+    assert.ok(!DK.__error, "Disks.js did not load: " + DK.__error);
+    const l = plain(DK.parse(lsblk));
+    assert.deepStrictEqual(l.map(d => d.path), ["/dev/nvme0n1p1", "/dev/nvme0n1p2", "/dev/sda1", "/dev/sdb"]);
+    const games = l.find(d => d.path === "/dev/sda1");
+    assert.strictEqual(games.name, "Oyunlar");
+    assert.strictEqual(games.mounted, "");
+    assert.strictEqual(games.system, false);
+    assert.strictEqual(games.disk, "ST1000DM010");
+    assert.strictEqual(games.uuid, "u-games");
+    assert.strictEqual(l.find(d => d.path === "/dev/nvme0n1p2").system, true);
+    assert.strictEqual(l.find(d => d.path === "/dev/nvme0n1p1").system, true);
+    assert.strictEqual(l.find(d => d.path === "/dev/sdb").mounted, "/run/media/deniz/Yedek");
+    assert.deepStrictEqual(plain(DK.parse("not json")), []);
+});
+
+test("Disks.size reads like a file manager", () => {
+    assert.strictEqual(DK.size(1000204886016), "1.0 TB");
+    assert.strictEqual(DK.size(500107862016), "500 GB");
+    assert.strictEqual(DK.size(16000000), "16 MB");
+});
+
+test("Disks.toMount: login mounts not mounted yet", () => {
+    const l = DK.parse(lsblk);
+    assert.deepStrictEqual(plain(DK.toMount(l, ["u-games", "u-backup", "u-missing"])), ["/dev/sda1"]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

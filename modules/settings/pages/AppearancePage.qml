@@ -428,6 +428,14 @@ ColumnLayout {
             }
         }
         SettingRow {
+            label: I18n.t("Apps in theme colours")
+            description: I18n.t("GTK apps such as Thunar follow dark and light mode and take the accent (gtk.css imports sxmshell-colors.css). Restart an app that was already open.")
+            Switch {
+                checked: Config.theme.gtkColors
+                onClicked: Config.theme.gtkColors = !Config.theme.gtkColors
+            }
+        }
+        SettingRow {
             label: I18n.t("Panel transparency")
             description: I18n.t("Blur comes from Hyprland's layerrule")
             NumberSlider {

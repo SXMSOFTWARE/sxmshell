@@ -59,6 +59,8 @@ PACMAN_PKGS=(
     cliphist wl-clipboard          # clipboard history (Super+V)
     grim slurp                     # screenshots (Super+Shift+S)
     swww                           # wallpaper picker (Super+W)
+    udisks2 gvfs ntfs-3g exfatprogs  # other disks: Thunar and Settings -> Disks
+    dconf gnome-themes-extra       # GTK apps in dark mode (gsettings, Adwaita-dark)
 )
 AUR_PKGS=(ttf-material-symbols-variable-git matugen)
 # Installed from the official repos when available, otherwise from the AUR.
@@ -354,6 +356,13 @@ unsetup_terminal() {
         sed -i "\|^$MARK\$|d; \|^$KITTY_LINE\$|d" "$KITTY_CONF"
     fi
     rm -f "$KITTY_THEME"
+    # GTK: the colours the shell wrote and gtk.css's import of them.
+    local v
+    for v in gtk-3.0 gtk-4.0; do
+        rm -f "$CONFIG_HOME/$v/sxmshell-colors.css"
+        [ -f "$CONFIG_HOME/$v/gtk.css" ] && sed -i '/^@import url("sxmshell-colors.css");$/d' "$CONFIG_HOME/$v/gtk.css"
+    done
+    return 0
 }
 
 unconfigure_hyprland() {

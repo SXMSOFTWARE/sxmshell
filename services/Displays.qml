@@ -28,6 +28,9 @@ Singleton {
     property string status: ""
     readonly property bool lua: Compositor.luaConfig
     readonly property bool dirty: primary !== appliedPrimary || JSON.stringify(monitors.map(D.monitorLine)) !== JSON.stringify(applied.map(D.monitorLine))
+    // The graphics driver did not load (a screen is "Unknown-1"): nothing
+    // is applied or saved, so the real screens' settings stay.
+    readonly property bool noDriver: D.noDriver(monitors)
     readonly property string configFile: Paths.configHome + "/hypr/sxmshell-monitors.conf"
     readonly property string luaFile: Paths.configHome + "/hypr/sxmshell-monitors.lua"
 
@@ -89,7 +92,7 @@ Singleton {
     }
 
     function apply() {
-        if (!dirty || confirming)
+        if (!dirty || confirming || noDriver)
             return;
         _previous = applied;
         _previousPrimary = appliedPrimary;
@@ -124,6 +127,8 @@ Singleton {
     }
 
     function save() {
+        if (noDriver)
+            return;
         Config.displays.primary = appliedPrimary;
         const file = lua ? luaFile : configFile;
         writer.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"", "sh", file, lua ? D.luaText(applied, appliedPrimary) : D.configText(applied, appliedPrimary)];

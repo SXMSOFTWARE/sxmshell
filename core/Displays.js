@@ -214,3 +214,11 @@ function arrangement(monitors, width, height) {
     const k = Math.min(width / (maxX - minX), height / (maxY - minY));
     return boxes.map(b => ({ name: b.name, x: (b.x - minX) * k, y: (b.y - minY) * k, w: b.w * k, h: b.h * k }));
 }
+
+// Hyprland names a screen "Unknown-1" when it is driven by the firmware's
+// framebuffer (simpledrm): the graphics card's driver did not load, only one
+// low mode is offered and other screens are missing. Nothing is applied then,
+// so the saved settings of the real screens (DP-1…) stay.
+function noDriver(monitors) {
+    return (monitors || []).some(m => /^Unknown-\d+$/.test(String(m.name || "")));
+}

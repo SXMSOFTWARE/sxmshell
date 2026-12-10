@@ -947,6 +947,11 @@ const monitorsJson = JSON.stringify([
       availableModes: ["3840x2160@60.00Hz", "2560x1440@59.95Hz"] }
 ]);
 
+test("a screen named Unknown-N means the graphics driver did not load", () => {
+    assert.strictEqual(DP.noDriver([{ name: "Unknown-1" }]), true);
+    assert.strictEqual(DP.noDriver([{ name: "DP-1" }, { name: "HDMI-A-1" }]), false);
+    assert.strictEqual(DP.noDriver([]), false);
+});
 test("parseMonitors reads monitors with their modes, biggest and fastest first", () => {
     assert.ok(!DP.__error, "Displays.js did not load: " + DP.__error);
     const m = DP.parseMonitors(monitorsJson);

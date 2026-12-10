@@ -34,6 +34,40 @@ ColumnLayout {
         return (Math.round(s * 100) / 100).toString() + "×";
     }
 
+    // The firmware's framebuffer instead of the graphics driver.
+    Rectangle {
+        objectName: "noDriverWarning"
+        visible: Displays.noDriver
+        Layout.fillWidth: true
+        implicitHeight: warnCol.implicitHeight + 2 * Theme.spacing.lg
+        radius: Theme.shape.large
+        color: Theme.alpha(Theme.colors.error, 0.12)
+        border.width: 1
+        border.color: Theme.alpha(Theme.colors.error, 0.4)
+
+        ColumnLayout {
+            id: warnCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: Theme.spacing.lg
+            spacing: Theme.spacing.xs
+
+            StyledText {
+                Layout.fillWidth: true
+                text: I18n.t("The graphics card's driver did not load")
+                font.weight: Font.DemiBold
+                color: Theme.colors.error
+            }
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: I18n.t("The screen is \"Unknown\", has one low resolution and other screens are missing: the system's basic picture driver runs instead of the card's. This is not a setting; after a kernel or driver update the driver often does not match the kernel. Nothing is applied here until it is fixed, so your screens' settings stay. Check with: lspci -k | grep -A3 VGA")
+                color: Theme.colors.onSurfaceVariant
+            }
+        }
+    }
+
     // Arrangement: each screen at its logical size and position.
     Rectangle {
         Layout.fillWidth: true
@@ -272,8 +306,8 @@ ColumnLayout {
                 }
                 TextButton {
                     visible: !Displays.confirming
-                    primary: Displays.dirty
-                    busy: !Displays.dirty
+                    primary: Displays.dirty && !Displays.noDriver
+                    busy: !Displays.dirty || Displays.noDriver
                     text: I18n.t("Apply")
                     onClicked: Displays.apply()
                 }

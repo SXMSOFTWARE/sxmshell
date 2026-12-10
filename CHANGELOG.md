@@ -149,6 +149,10 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **Settings → Displays when the graphics driver did not load** (after a
+  kernel or driver update the only screen is "Unknown-1" at 1024x768):
+  the page says so and applies or saves nothing, so the real screens'
+  settings in `sxmshell-monitors.lua` are not overwritten.
 - **Recording never asked for the area**: `slurp`, run by the shell, did
   not show. The shell now draws its own picker (drag an area, click for the
   whole screen, Esc cancels) and passes the area to `record.sh` (`area`

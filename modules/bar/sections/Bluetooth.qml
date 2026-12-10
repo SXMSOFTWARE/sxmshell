@@ -9,7 +9,7 @@ import qs.modules.bar
 BarButton {
     shown: BluetoothStatus.available
     horizontalPadding: Theme.spacing.sm
-    tooltip: !BluetoothStatus.enabled ? "Bluetooth off" : BluetoothStatus.connectedDevices.length > 0 ? "Connected: " + BluetoothStatus.connectedDevices.map(d => d.name).join(", ") : "Bluetooth on"
+    tooltip: !BluetoothStatus.enabled ? I18n.t("Bluetooth off") : BluetoothStatus.connectedDevices.length > 0 ? I18n.t("Connected: %1", [BluetoothStatus.connectedDevices.map(d => d.name).join(", ")]) : I18n.t("Bluetooth on")
 
     onClicked: ShellState.toggleControlCenter("bluetooth")
 

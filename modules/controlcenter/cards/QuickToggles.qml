@@ -18,8 +18,8 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             icon: Network.type === "ethernet" ? "lan" : Network.wifiEnabled ? "wifi" : "wifi_off"
-            title: Network.type === "ethernet" ? "Ethernet" : "Wi-Fi"
-            subtitle: !Network.available ? "Unavailable" : Network.connected ? Network.connection : Network.wifiEnabled ? "Not connected" : "Off"
+            title: Network.type === "ethernet" ? I18n.t("Ethernet") : I18n.t("Wi-Fi")
+            subtitle: !Network.available ? I18n.t("Unavailable") : Network.connected ? Network.connection : Network.wifiEnabled ? I18n.t("Not connected") : I18n.t("Off")
             active: Network.connected || Network.wifiEnabled
             unavailable: !Network.available
             hasDetails: true
@@ -43,8 +43,8 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             icon: "do_not_disturb_on"
-            label: "Silent"
-            tooltip: "Do not disturb"
+            label: I18n.t("Silent")
+            tooltip: I18n.t("Do not disturb")
             active: Notifications.dnd
             onToggled: Notifications.toggleDnd()
         }
@@ -52,8 +52,8 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             icon: "timer"
-            label: Focus.active ? Focus.label : "Focus"
-            tooltip: Focus.active ? "Focus: ends in " + Focus.label + " (click to end)" : "Focus: Silent for " + Config.focus.minutes + " min"
+            label: Focus.active ? Focus.label : I18n.t("Focus")
+            tooltip: Focus.active ? I18n.t("Focus: ends in %1 (click to end)", [Focus.label]) : I18n.t("Focus: Silent for %1 min", [Config.focus.minutes])
             active: Focus.active
             onToggled: Focus.toggle()
         }
@@ -61,8 +61,8 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             icon: "nightlight"
-            label: NightLight.enabled ? Config.nightLight.temperature + "K" : "Night"
-            tooltip: NightLight.failed ? "Night light: hyprsunset is not installed" : "Night light"
+            label: NightLight.enabled ? Config.nightLight.temperature + "K" : I18n.t("Night")
+            tooltip: NightLight.failed ? I18n.t("Night light: hyprsunset is not installed") : I18n.t("Night light")
             active: NightLight.enabled
             onToggled: NightLight.toggle()
         }
@@ -70,8 +70,8 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             icon: Theme.dark ? "dark_mode" : "light_mode"
-            label: Theme.dark ? "Dark" : "Light"
-            tooltip: "Color mode"
+            label: Theme.dark ? I18n.t("Dark") : I18n.t("Light")
+            tooltip: I18n.t("Color mode")
             active: Theme.dark
             onToggled: Config.theme.mode = Theme.dark ? "light" : "dark"
         }
@@ -79,8 +79,8 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             icon: Power.profileIcon
-            label: Power.profileName === "Power saver" ? "Saver" : Power.profileName === "Performance" ? "Perf" : "Balanced"
-            tooltip: "Power profile: " + Power.profileName + " (click to cycle)"
+            label: Power.profileName === "Power saver" ? I18n.t("Saver") : Power.profileName === "Performance" ? I18n.t("Perf") : I18n.t("Balanced")
+            tooltip: I18n.t("Power profile: %1 (click to cycle)", [Power.profileName])
             active: Power.profileName !== "Balanced"
             onToggled: Power.cycleProfile()
         }

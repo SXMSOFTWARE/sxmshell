@@ -6,8 +6,8 @@ import qs.services.bluetooth
 
 ToggleTile {
     icon: BluetoothStatus.icon
-    title: "Bluetooth"
-    subtitle: !BluetoothStatus.available ? "No adapter" : !BluetoothStatus.enabled ? "Off" : BluetoothStatus.connectedDevices.length > 0 ? BluetoothStatus.connectedDevices[0].name : "On"
+    title: I18n.t("Bluetooth")
+    subtitle: !BluetoothStatus.available ? I18n.t("No adapter") : !BluetoothStatus.enabled ? I18n.t("Off") : BluetoothStatus.connectedDevices.length > 0 ? BluetoothStatus.connectedDevices[0].name : I18n.t("On")
     active: BluetoothStatus.enabled
     unavailable: !BluetoothStatus.available
     hasDetails: true

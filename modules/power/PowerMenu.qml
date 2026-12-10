@@ -24,11 +24,11 @@ OverlayWindow {
     property bool hoverArmed: false
 
     readonly property var actions: [
-        { id: "lock", key: "L", icon: "lock", label: "Lock", confirm: false },
-        { id: "suspend", key: "S", icon: "bedtime", label: "Sleep", confirm: false },
-        { id: "logout", key: "E", icon: "logout", label: "Log out", confirm: true },
-        { id: "reboot", key: "R", icon: "restart_alt", label: "Restart", confirm: true },
-        { id: "poweroff", key: "P", icon: "power_settings_new", label: "Shut down", confirm: true }
+        { id: "lock", key: "L", icon: "lock", label: I18n.t("Lock"), confirm: false },
+        { id: "suspend", key: "S", icon: "bedtime", label: I18n.t("Sleep"), confirm: false },
+        { id: "logout", key: "E", icon: "logout", label: I18n.t("Log out"), confirm: true },
+        { id: "reboot", key: "R", icon: "restart_alt", label: I18n.t("Restart"), confirm: true },
+        { id: "poweroff", key: "P", icon: "power_settings_new", label: I18n.t("Shut down"), confirm: true }
     ]
 
     screen: Compositor.focusedScreen
@@ -183,7 +183,7 @@ OverlayWindow {
                         }
                         StyledText {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: tile.isArmed ? "Again" : tile.modelData.label
+                            text: tile.isArmed ? I18n.t("Again") : tile.modelData.label
                             font.pixelSize: Theme.font.label
                             color: tile.isArmed ? Theme.colors.onErrorContainer : tile.selected ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
                         }
@@ -214,7 +214,7 @@ OverlayWindow {
 
         StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.armed !== "" ? "Press " + root.actions.find(a => a.id === root.armed).key + " again to " + root.actions.find(a => a.id === root.armed).label.toLowerCase() : "Esc to cancel"
+            text: root.armed !== "" ? I18n.t("Press %1 again to %2", [root.actions.find(a => a.id === root.armed).key, root.actions.find(a => a.id === root.armed).label.toLowerCase()]) : I18n.t("Esc to cancel")
             font.pixelSize: Theme.font.small
             color: root.armed !== "" ? Theme.colors.onSurface : Theme.colors.outline
         }

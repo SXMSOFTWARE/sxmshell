@@ -9,7 +9,7 @@ import qs.modules.bar
 
 BarButton {
     highlighted: ShellState.launcherOpen
-    tooltip: "Applications"
+    tooltip: I18n.t("Applications")
     horizontalPadding: Theme.spacing.sm
 
     onClicked: ShellState.toggleLauncher()

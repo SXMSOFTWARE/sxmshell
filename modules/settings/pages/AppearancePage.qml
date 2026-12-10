@@ -13,19 +13,33 @@ ColumnLayout {
     spacing: Theme.spacing.xl
 
     Section {
-        title: "Color"
+        title: I18n.t("Language")
+        note: I18n.t("Auto follows LANG. Missing translations stay in English.")
 
         SettingRow {
-            label: "Mode"
+            label: I18n.t("Interface language")
             Choice {
-                options: [{ id: "dark", label: "Dark" }, { id: "light", label: "Light" }]
+                options: [{ id: "auto", label: I18n.t("Auto") }, { id: "en", label: "English" }, { id: "tr", label: "Türkçe" }]
+                value: Config.locale.language
+                onPicked: id => Config.locale.language = id
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Color")
+
+        SettingRow {
+            label: I18n.t("Mode")
+            Choice {
+                options: [{ id: "dark", label: I18n.t("Dark") }, { id: "light", label: I18n.t("Light") }]
                 value: Theme.dark ? "dark" : "light"
                 onPicked: id => Config.theme.mode = id
             }
         }
         SettingRow {
-            label: "Accent"
-            description: Config.theme.preset === "custom" && Config.theme.source !== "" ? "From " + Config.theme.source : Theme.preset.name
+            label: I18n.t("Accent")
+            description: Config.theme.preset === "custom" && Config.theme.source !== "" ? I18n.t("From %1", [Config.theme.source]) : Theme.preset.name
             Row {
                 spacing: Theme.spacing.sm
                 Repeater {
@@ -63,13 +77,13 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Accent color"
-            description: "A #rrggbb value overrides the preset; empty goes back to it"
+            label: I18n.t("Accent color")
+            description: I18n.t("A #rrggbb value overrides the preset; empty goes back to it")
             Field {
                 id: accentField
                 implicitWidth: 120
                 mono: true
-                placeholder: "#dc143c"
+                placeholder: I18n.t("#dc143c")
                 text: Config.theme.colors.accent
                 // Empty clears the override; anything that is not #rrggbb is
                 // ignored and the field shows the current value again.
@@ -83,8 +97,8 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Surface tint"
-            description: "0 keeps panels graphite; higher lets the accent hue in"
+            label: I18n.t("Surface tint")
+            description: I18n.t("0 keeps panels graphite; higher lets the accent hue in")
             NumberSlider {
                 from: 0
                 to: 1
@@ -97,11 +111,11 @@ ColumnLayout {
     }
 
     Section {
-        title: "Wallpaper"
-        note: "Super+W opens the picker. It sets the wallpaper with swww, or with hyprpaper when that is what runs."
+        title: I18n.t("Wallpaper")
+        note: I18n.t("Super+W opens the picker. It sets the wallpaper with swww, or with hyprpaper when that is what runs.")
 
         SettingRow {
-            label: "Folder"
+            label: I18n.t("Folder")
             Row {
                 spacing: Theme.spacing.sm
                 Field {
@@ -114,7 +128,7 @@ ColumnLayout {
                     }
                 }
                 TextButton {
-                    text: "Open picker"
+                    text: I18n.t("Open picker")
                     onClicked: {
                         ShellState.settingsOpen = false;
                         ShellState.toggleWallpaper();
@@ -123,16 +137,16 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Transition"
+            label: I18n.t("Transition")
             Choice {
-                options: [{ id: "grow", label: "Grow" }, { id: "fade", label: "Fade" }, { id: "wipe", label: "Wipe" }, { id: "none", label: "None" }]
+                options: [{ id: "grow", label: I18n.t("Grow") }, { id: "fade", label: I18n.t("Fade") }, { id: "wipe", label: I18n.t("Wipe") }, { id: "none", label: I18n.t("None") }]
                 value: Config.wallpaper.transition
                 onPicked: id => Config.wallpaper.transition = id
             }
         }
         SettingRow {
-            label: "Colors follow the wallpaper"
-            description: "Each new wallpaper sets the accent colors with matugen"
+            label: I18n.t("Colors follow the wallpaper")
+            description: I18n.t("Each new wallpaper sets the accent colors with matugen")
             Switch {
                 checked: Config.wallpaper.syncColors
                 onClicked: Config.wallpaper.syncColors = !Config.wallpaper.syncColors
@@ -141,49 +155,49 @@ ColumnLayout {
     }
 
     Section {
-        title: "Colors from elsewhere"
+        title: I18n.t("Colors from elsewhere")
         note: ThemeImport.status
 
         SettingRow {
-            label: "Wallpaper"
-            description: "Material colors from the current wallpaper, with matugen"
+            label: I18n.t("Wallpaper")
+            description: I18n.t("Material colors from the current wallpaper, with matugen")
             Row {
                 spacing: Theme.spacing.sm
                 Field {
                     implicitWidth: 220
                     mono: true
-                    placeholder: "auto (swww / hyprpaper)"
+                    placeholder: I18n.t("auto (swww / hyprpaper)")
                     text: Config.theme.wallpaper
                     onCommitted: t => Config.theme.wallpaper = t.trim()
                 }
                 TextButton {
-                    text: "Apply"
+                    text: I18n.t("Apply")
                     busy: ThemeImport.busy
                     onClicked: ThemeImport.fromWallpaper()
                 }
             }
         }
         SettingRow {
-            label: "pywal / wallust"
-            description: "~/.cache/wal/colors.json"
+            label: I18n.t("pywal / wallust")
+            description: I18n.t("~/.cache/wal/colors.json")
             TextButton {
-                text: "Apply"
+                text: I18n.t("Apply")
                 onClicked: ThemeImport.fromPywal()
             }
         }
         SettingRow {
-            label: "base16 scheme"
-            description: "A .yaml file from tinted-theming"
+            label: I18n.t("base16 scheme")
+            description: I18n.t("A .yaml file from tinted-theming")
             Row {
                 spacing: Theme.spacing.sm
                 Field {
                     id: schemePath
                     implicitWidth: 220
                     mono: true
-                    placeholder: "~/schemes/gruvbox-dark.yaml"
+                    placeholder: I18n.t("~/schemes/gruvbox-dark.yaml")
                 }
                 TextButton {
-                    text: "Apply"
+                    text: I18n.t("Apply")
                     onClicked: ThemeImport.fromBase16(schemePath.value.trim())
                 }
             }
@@ -191,10 +205,10 @@ ColumnLayout {
     }
 
     Section {
-        title: "Shape and type"
+        title: I18n.t("Shape and type")
 
         SettingRow {
-            label: "Corner radius"
+            label: I18n.t("Corner radius")
             NumberSlider {
                 from: 0
                 to: 20
@@ -205,8 +219,8 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Panel transparency"
-            description: "Blur comes from Hyprland's layerrule"
+            label: I18n.t("Panel transparency")
+            description: I18n.t("Blur comes from Hyprland's layerrule")
             NumberSlider {
                 from: 0
                 to: 0.6
@@ -217,7 +231,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Text size"
+            label: I18n.t("Text size")
             NumberSlider {
                 from: 0.8
                 to: 1.4
@@ -228,15 +242,15 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Interface font"
+            label: I18n.t("Interface font")
             Field {
                 text: Config.theme.fontFamily
                 onCommitted: t => Config.theme.fontFamily = t.trim() || "Inter"
             }
         }
         SettingRow {
-            label: "Mono font"
-            description: "Figures, the fetch block, keycaps"
+            label: I18n.t("Mono font")
+            description: I18n.t("Figures, the fetch block, keycaps")
             Field {
                 mono: true
                 text: Config.theme.monoFamily
@@ -246,11 +260,11 @@ ColumnLayout {
     }
 
     Section {
-        title: "Motion and character"
+        title: I18n.t("Motion and character")
 
         SettingRow {
-            label: "Animation speed"
-            description: "0 turns animations off"
+            label: I18n.t("Animation speed")
+            description: I18n.t("0 turns animations off")
             NumberSlider {
                 from: 0
                 to: 2
@@ -261,7 +275,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Shadows"
+            label: I18n.t("Shadows")
             NumberSlider {
                 from: 0
                 to: 1
@@ -272,10 +286,10 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "SxM identity"
-            description: "Full: cat icons, drips and the ink launcher"
+            label: I18n.t("SxM identity")
+            description: I18n.t("Full: cat icons, drips and the ink launcher")
             Choice {
-                options: [{ id: "off", label: "Off" }, { id: "subtle", label: "Subtle" }, { id: "full", label: "Full" }]
+                options: [{ id: "off", label: I18n.t("Off") }, { id: "subtle", label: I18n.t("Subtle") }, { id: "full", label: I18n.t("Full") }]
                 value: Config.identity.intensity
                 onPicked: id => Config.identity.intensity = id
             }

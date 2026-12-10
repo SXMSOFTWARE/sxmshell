@@ -7,6 +7,7 @@ import qs.components.identity
 import qs.services
 import qs.themes
 import qs.modules.controlcenter
+import qs.core
 
 ColumnLayout {
     id: root
@@ -19,7 +20,7 @@ ColumnLayout {
 
     PageHeader {
         Layout.fillWidth: true
-        title: "Wi-Fi"
+        title: I18n.t("Wi-Fi")
         showSwitch: true
         checked: Network.wifiEnabled
         onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
@@ -34,14 +35,14 @@ ColumnLayout {
         }
         StyledText {
             Layout.fillWidth: true
-            text: Network.type === "ethernet" ? "Connected via Ethernet (" + Network.connection + ")" : Network.scanning ? "Scanning…" : Network.networks.length + " networks"
+            text: Network.type === "ethernet" ? I18n.t("Connected via Ethernet (%1)", [Network.connection]) : Network.scanning ? I18n.t("Scanning…") : I18n.t("%1 networks", [Network.networks.length])
             font.pixelSize: Theme.font.small
             color: Theme.colors.onSurfaceVariant
         }
         IconButton {
             icon: "refresh"
             size: 30
-            tooltip: "Scan"
+            tooltip: I18n.t("Scan")
             onClicked: Network.rescan()
         }
     }
@@ -58,7 +59,7 @@ ColumnLayout {
     StyledText {
         Layout.fillWidth: true
         visible: !Network.available
-        text: "NetworkManager (nmcli) is not available."
+        text: I18n.t("NetworkManager (nmcli) is not available.")
         color: Theme.colors.onSurfaceVariant
     }
 
@@ -77,7 +78,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 icon: net.modelData.signal >= 67 ? "network_wifi" : net.modelData.signal >= 34 ? "network_wifi_2_bar" : "network_wifi_1_bar"
                 title: net.modelData.ssid
-                subtitle: (net.modelData.active ? "Connected · " : net.modelData.saved ? "Saved · " : "") + (net.modelData.secure ? "Secured" : "Open") + " · " + net.modelData.signal + "%"
+                subtitle: (net.modelData.active ? I18n.t("Connected · ") : net.modelData.saved ? I18n.t("Saved · ") : "") + (net.modelData.secure ? I18n.t("Secured") : I18n.t("Open")) + " · " + net.modelData.signal + "%"
                 active: net.modelData.active
                 busy: Network.connectingTo === net.modelData.ssid
                 trailingIcon: net.modelData.active ? "link_off" : net.modelData.saved ? "delete" : ""
@@ -122,7 +123,7 @@ ColumnLayout {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: password.text === ""
-                        text: "Password"
+                        text: I18n.t("Password")
                         color: Theme.colors.onSurfaceVariant
                     }
                 }

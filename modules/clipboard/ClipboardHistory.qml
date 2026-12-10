@@ -193,7 +193,7 @@ OverlayWindow {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: search.text === ""
-                        text: "Clipboard"
+                        text: I18n.t("Clipboard")
                         font.pixelSize: Theme.font.title
                         color: Theme.colors.outline
                     }
@@ -305,7 +305,7 @@ OverlayWindow {
 
                             StyledText {
                                 Layout.fillWidth: true
-                                text: entry.modelData.image ? "Picture" : (entry.modelData.text === "" ? "(whitespace)" : entry.modelData.text)
+                                text: entry.modelData.image ? I18n.t("Picture") : (entry.modelData.text === "" ? "(whitespace)" : entry.modelData.text)
                                 font.family: entry.modelData.image ? Theme.font.family : Theme.font.mono
                                 font.pixelSize: entry.modelData.image ? Theme.font.body : Theme.font.label
                                 color: entry.modelData.text === "" && !entry.modelData.image ? Theme.colors.outline : Theme.colors.onSurface
@@ -326,7 +326,7 @@ OverlayWindow {
                             visible: rowMouse.containsMouse || hovered
                             size: 28
                             icon: "close"
-                            tooltip: "Forget"
+                            tooltip: I18n.t("Forget")
                             onClicked: {
                                 list.currentIndex = entry.index;
                                 root.removeCurrent();
@@ -366,14 +366,14 @@ OverlayWindow {
                     }
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: !Clipboard.available ? "cliphist is not installed" : Clipboard.entries.length === 0 ? "Nothing copied yet" : "No matches"
+                        text: !Clipboard.available ? "cliphist is not installed" : Clipboard.entries.length === 0 ? I18n.t("Nothing copied yet") : I18n.t("No matches")
                         color: Theme.colors.onSurfaceVariant
                     }
                     StyledText {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         visible: Clipboard.entries.length === 0
-                        text: !Clipboard.available ? "sudo pacman -S cliphist wl-clipboard" : "History comes from wl-paste --watch cliphist store"
+                        text: !Clipboard.available ? "sudo pacman -S cliphist wl-clipboard" : I18n.t("History comes from wl-paste --watch cliphist store")
                         font.family: Theme.font.mono
                         font.pixelSize: Theme.font.small
                         color: Theme.colors.outline
@@ -388,11 +388,11 @@ OverlayWindow {
 
                 Repeater {
                     model: [
-                        { keys: ["↑", "↓"], label: "move" },
-                        { keys: ["Enter"], label: "copy" },
-                        { keys: ["Del"], label: "forget" },
+                        { keys: ["↑", "↓"], label: I18n.t("move") },
+                        { keys: ["Enter"], label: I18n.t("copy") },
+                        { keys: ["Del"], label: I18n.t("forget") },
                         { keys: ["Ctrl", "Shift", "Del"], label: root.wipeArmed ? "again to clear all" : "clear all" },
-                        { keys: ["Esc"], label: "close" }
+                        { keys: ["Esc"], label: I18n.t("close") }
                     ]
                     Row {
                         required property var modelData

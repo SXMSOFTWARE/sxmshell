@@ -9,6 +9,7 @@ import qs.components.identity
 import qs.config
 import qs.services
 import qs.themes
+import qs.core
 
 // One notification. Used for popups and in the control-center history.
 Rectangle {
@@ -230,7 +231,7 @@ Rectangle {
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: replyInput.text === ""
-                    text: root.notification?.inlineReplyPlaceholder || "Reply"
+                    text: root.notification?.inlineReplyPlaceholder || I18n.t("Reply")
                     font.pixelSize: Theme.font.label
                     color: Theme.colors.outline
                 }

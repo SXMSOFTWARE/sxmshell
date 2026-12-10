@@ -135,7 +135,7 @@ OverlayWindow {
                 spacing: Theme.spacing.md
 
                 StyledText {
-                    text: Updates.count > 0 ? Updates.count + (Updates.count === 1 ? " update" : " updates") : Updates.checking ? "Checking" : Updates.label
+                    text: Updates.count > 0 ? Updates.count + (Updates.count === 1 ? " update" : " updates") : Updates.checking ? I18n.t("Checking") : Updates.label
                     font.pixelSize: Theme.font.title
                     color: Theme.colors.onSurface
                 }
@@ -156,14 +156,14 @@ OverlayWindow {
                     color: Theme.colors.outline
                 }
                 TextButton {
-                    text: Updates.checking ? "Checking" : "Check"
+                    text: Updates.checking ? I18n.t("Checking") : I18n.t("Check")
                     busy: Updates.checking
                     onClicked: Updates.check()
                 }
                 TextButton {
                     visible: Updates.count > 0
                     primary: true
-                    text: root.upgradeArmed ? "Upgrade anyway" : "Upgrade"
+                    text: root.upgradeArmed ? I18n.t("Upgrade anyway") : I18n.t("Upgrade")
                     onClicked: root.upgrade()
                 }
             }
@@ -186,7 +186,7 @@ OverlayWindow {
                     spacing: Theme.spacing.sm
 
                     StyledText {
-                        text: "Arch news since your last upgrade (" + root.day(Updates.lastUpgradeAt) + ")"
+                        text: I18n.t("Arch news since your last upgrade (%1)", [root.day(Updates.lastUpgradeAt)])
                         font.pixelSize: Theme.font.small
                         color: Theme.colors.onSurfaceVariant
                     }
@@ -235,7 +235,7 @@ OverlayWindow {
 
                     StyledText {
                         visible: root.upgradeArmed
-                        text: "A post asks for manual intervention. Read it, then press Upgrade again."
+                        text: I18n.t("A post asks for manual intervention. Read it, then press Upgrade again.")
                         font.pixelSize: Theme.font.small
                         color: Theme.colors.accent
                     }
@@ -318,7 +318,7 @@ OverlayWindow {
             StyledText {
                 Layout.fillWidth: true
                 visible: Maintenance.checked && Maintenance.summary !== "nothing to do"
-                text: "Maintenance: " + Maintenance.summary
+                text: I18n.t("Maintenance: %1", [Maintenance.summary])
                 font.pixelSize: Theme.font.small
                 font.underline: maintLink.containsMouse
                 color: Theme.colors.onSurfaceVariant
@@ -339,9 +339,9 @@ OverlayWindow {
 
                 Repeater {
                     model: [
-                        { keys: ["Enter"], label: "upgrade in a terminal" },
-                        { keys: ["R"], label: "check again" },
-                        { keys: ["Esc"], label: "close" }
+                        { keys: ["Enter"], label: I18n.t("upgrade in a terminal") },
+                        { keys: ["R"], label: I18n.t("check again") },
+                        { keys: ["Esc"], label: I18n.t("close") }
                     ]
                     Row {
                         required property var modelData

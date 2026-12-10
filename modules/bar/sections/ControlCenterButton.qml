@@ -7,7 +7,7 @@ import qs.modules.bar
 BarButton {
     highlighted: ShellState.controlCenterOpen
     horizontalPadding: Theme.spacing.sm
-    tooltip: "Quick settings"
+    tooltip: I18n.t("Quick settings")
 
     onClicked: ShellState.toggleControlCenter()
 

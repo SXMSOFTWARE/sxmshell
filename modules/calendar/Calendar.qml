@@ -121,7 +121,7 @@ OverlayWindow {
                 }
                 Text {
                     visible: !root.showingToday
-                    text: "today"
+                    text: I18n.t("today")
                     color: Theme.colors.onSurfaceVariant
                     font.family: Theme.font.mono
                     font.pixelSize: 12
@@ -257,13 +257,13 @@ OverlayWindow {
                     }
                     StyledText {
                         Layout.fillWidth: true
-                        text: !Weather.configured ? "Weather: set a city" : Weather.error !== "" ? "Weather " + Weather.error : "Loading weather"
+                        text: !Weather.configured ? I18n.t("Weather: set a city") : Weather.error !== "" ? I18n.t("Weather: %1", [Weather.error]) : I18n.t("Loading weather")
                         color: Theme.colors.onSurfaceVariant
                         font.pixelSize: Theme.font.small
                     }
                     Text {
                         visible: !Weather.configured
-                        text: "Settings"
+                        text: I18n.t("Settings")
                         color: Theme.colors.onSurface
                         font.family: Theme.font.mono
                         font.pixelSize: 12

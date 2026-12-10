@@ -9,7 +9,7 @@ import qs.modules.bar
 BarButton {
     horizontalPadding: Theme.spacing.sm
     spacing: 4
-    tooltip: Audio.ready ? `${Audio.nodeName(Audio.sink)}\nVolume ${Math.round(Audio.volume * 100)}%` + (Audio.muted ? " (muted)" : "") : "No audio output"
+    tooltip: Audio.ready ? `${Audio.nodeName(Audio.sink)}\nVolume ${Math.round(Audio.volume * 100)}%` + (Audio.muted ? " (muted)" : "") : I18n.t("No audio output")
 
     onClicked: mouse => {
         if (mouse.button === Qt.MiddleButton)

@@ -110,14 +110,14 @@ ColumnLayout {
                 icon: "lock"
                 size: 28
                 iconSize: 18
-                tooltip: "Lock"
+                tooltip: I18n.t("Lock")
                 onClicked: Session.lock()
             }
             IconButton {
                 icon: "power_settings_new"
                 size: 28
                 iconSize: 18
-                tooltip: "Power"
+                tooltip: I18n.t("Power")
                 toggled: root.powerOpen
                 onClicked: root.powerOpen = !root.powerOpen
             }
@@ -131,10 +131,10 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { id: "suspend", icon: "bedtime", label: "Sleep" },
-                { id: "logout", icon: "logout", label: "Log out" },
-                { id: "reboot", icon: "restart_alt", label: "Restart" },
-                { id: "poweroff", icon: "power_settings_new", label: "Shut down" }
+                { id: "suspend", icon: "bedtime", label: I18n.t("Sleep") },
+                { id: "logout", icon: "logout", label: I18n.t("Log out") },
+                { id: "reboot", icon: "restart_alt", label: I18n.t("Restart") },
+                { id: "poweroff", icon: "power_settings_new", label: I18n.t("Shut down") }
             ]
 
             Rectangle {
@@ -168,7 +168,7 @@ ColumnLayout {
                     }
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: action.confirming ? "Again to confirm" : action.modelData.label
+                        text: action.confirming ? I18n.t("Again to confirm") : action.modelData.label
                         font.pixelSize: Theme.font.small
                         color: action.confirming ? Theme.colors.onErrorContainer : Theme.colors.onSurfaceVariant
                     }

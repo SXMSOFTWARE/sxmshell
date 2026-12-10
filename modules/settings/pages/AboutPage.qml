@@ -36,16 +36,16 @@ ColumnLayout {
         ColumnLayout {
             spacing: 2
             StyledText {
-                text: "SxMshell"
+                text: I18n.t("SxMshell")
                 font.pixelSize: Theme.font.headline
                 font.weight: Font.Medium
             }
             StyledText {
-                text: "A Quickshell desktop for Arch and Hyprland"
+                text: I18n.t("A Quickshell desktop for Arch and Hyprland")
                 color: Theme.colors.onSurfaceVariant
             }
             Text {
-                text: (root.revision || "unknown revision") + "  ·  " + (SystemInfo.distro || "Linux") + "  ·  " + SystemInfo.kernel
+                text: (root.revision || "unknown revision") + "  ·  " + (SystemInfo.distro || I18n.t("Linux")) + "  ·  " + SystemInfo.kernel
                 color: Theme.colors.outline
                 font.family: Theme.font.mono
                 font.pixelSize: 12
@@ -54,50 +54,50 @@ ColumnLayout {
     }
 
     Section {
-        title: "Files"
+        title: I18n.t("Files")
 
         SettingRow {
-            label: "Configuration"
+            label: I18n.t("Configuration")
             description: Config.path
             Row {
                 spacing: Theme.spacing.sm
                 TextButton {
-                    text: "Copy path"
+                    text: I18n.t("Copy path")
                     onClicked: Quickshell.clipboardText = Config.path
                 }
                 TextButton {
-                    text: "Open"
+                    text: I18n.t("Open")
                     onClicked: Quickshell.execDetached(["xdg-open", Config.path])
                 }
             }
         }
         SettingRow {
-            label: "Shell"
+            label: I18n.t("Shell")
             description: Paths.shellDir
             TextButton {
-                text: "Open folder"
+                text: I18n.t("Open folder")
                 onClicked: Quickshell.execDetached(["xdg-open", Paths.shellDir])
             }
         }
         SettingRow {
-            label: "Reload the shell"
-            description: "Quickshell reloads QML on save; this forces it"
+            label: I18n.t("Reload the shell")
+            description: I18n.t("Quickshell reloads QML on save; this forces it")
             TextButton {
-                text: "Reload"
+                text: I18n.t("Reload")
                 onClicked: Quickshell.reload(false)
             }
         }
     }
 
     Section {
-        title: "Reset"
-        note: "Settings apply the moment you change them and are saved to config.json."
+        title: I18n.t("Reset")
+        note: I18n.t("Settings apply the moment you change them and are saved to config.json.")
 
         SettingRow {
-            label: "Colors"
-            description: "Back to Crimson, graphite surfaces"
+            label: I18n.t("Colors")
+            description: I18n.t("Back to Crimson, graphite surfaces")
             TextButton {
-                text: "Reset colors"
+                text: I18n.t("Reset colors")
                 onClicked: {
                     ThemeImport.reset("crimson");
                     Config.theme.surfaceTint = 0.08;

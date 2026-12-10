@@ -7,40 +7,41 @@ import qs.components
 import qs.services
 import qs.themes
 import qs.modules.settings.parts
+import qs.core
 
 ColumnLayout {
     spacing: Theme.spacing.xl
 
     Section {
-        title: "Behavior"
+        title: I18n.t("Behavior")
 
         SettingRow {
-            label: "Silent mode"
-            description: "Nothing pops up; the history still fills"
+            label: I18n.t("Silent mode")
+            description: I18n.t("Nothing pops up; the history still fills")
             Switch {
                 checked: Notifications.dnd
                 onClicked: Notifications.toggleDnd()
             }
         }
         SettingRow {
-            label: "Popups"
-            description: "Auto: the layout decides (Cat Island shows them in the island)"
+            label: I18n.t("Popups")
+            description: I18n.t("Auto: the layout decides (Cat Island shows them in the island)")
             Choice {
-                options: [{ id: "auto", label: "Auto" }, { id: "on", label: "On" }, { id: "off", label: "Off" }]
+                options: [{ id: "auto", label: I18n.t("Auto") }, { id: "on", label: I18n.t("On") }, { id: "off", label: I18n.t("Off") }]
                 value: Config.notifications.popups
                 onPicked: id => Config.notifications.popups = id
             }
         }
         SettingRow {
-            label: "Popup position"
+            label: I18n.t("Popup position")
             Choice {
-                options: [{ id: "top-right", label: "Top right" }, { id: "top-center", label: "Top" }, { id: "bottom-right", label: "Bottom right" }]
+                options: [{ id: "top-right", label: I18n.t("Top right") }, { id: "top-center", label: I18n.t("Top") }, { id: "bottom-right", label: I18n.t("Bottom right") }]
                 value: Config.notifications.position
                 onPicked: id => Config.notifications.position = id
             }
         }
         SettingRow {
-            label: "Time on screen"
+            label: I18n.t("Time on screen")
             NumberSlider {
                 from: 2000
                 to: 15000
@@ -51,7 +52,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "History"
+            label: I18n.t("History")
             NumberSlider {
                 from: 10
                 to: 200
@@ -63,12 +64,12 @@ ColumnLayout {
     }
 
     Section {
-        title: "Focus"
-        note: "A focus session turns on Silent for a set time, then puts it back as it was and tells you it is over. Super+Shift+F or the Focus chip in the control center."
+        title: I18n.t("Focus")
+        note: I18n.t("A focus session turns on Silent for a set time, then puts it back as it was and tells you it is over. Super+Shift+F or the Focus chip in the control center.")
 
         SettingRow {
-            label: "Length"
-            description: Focus.active ? "Running: " + Focus.label + " left" : ""
+            label: I18n.t("Length")
+            description: Focus.active ? I18n.t("Running: %1 left", [Focus.label]) : ""
             Row {
                 spacing: Theme.spacing.sm
                 NumberSlider {
@@ -81,7 +82,7 @@ ColumnLayout {
                 }
                 TextButton {
                     primary: !Focus.active
-                    text: Focus.active ? "End" : "Start"
+                    text: Focus.active ? I18n.t("End") : I18n.t("Start")
                     onClicked: Focus.toggle()
                 }
             }
@@ -89,8 +90,8 @@ ColumnLayout {
     }
 
     Section {
-        title: "Muted apps"
-        note: Config.notifications.mutedApps.length === 0 ? "No muted apps. Apps you mute from a notification appear here." : ""
+        title: I18n.t("Muted apps")
+        note: Config.notifications.mutedApps.length === 0 ? I18n.t("No muted apps. Apps you mute from a notification appear here.") : ""
 
         Repeater {
             model: Config.notifications.mutedApps
@@ -99,7 +100,7 @@ ColumnLayout {
                 required property string modelData
                 label: modelData
                 TextButton {
-                    text: "Unmute"
+                    text: I18n.t("Unmute")
                     onClicked: Notifications.toggleMuted(muted.modelData)
                 }
             }

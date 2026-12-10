@@ -132,5 +132,71 @@ class Timeline(unittest.TestCase):
         self.assertGreater(sum(1 for p in poses if p.blink == 0 and p.earL == 0 and p.earR == 0) / len(poses), 0.5)
 
 
+class Moods(unittest.TestCase):
+    def test_reaction_to_a_command(self):
+        self.assertEqual(cat.reaction(1, 2), ("sad", "exit 1"))
+        self.assertEqual(cat.reaction(127, 0.1), ("sad", "exit 127"))
+        self.assertIsNone(cat.reaction(130, 40), "Ctrl+C is not a failure")
+        self.assertIsNone(cat.reaction(0, 5))
+        self.assertEqual(cat.reaction(0, 45), ("happy", "done in 45s"))
+        self.assertEqual(cat.reaction(0, 75), ("happy", "done in 1m 15s"))
+        self.assertEqual(cat.reaction(0, 3725), ("happy", "done in 1h 2m"))
+        self.assertIsNone(cat.reaction(0, 45, long=60))
+
+    def test_sad_droops_and_happy_perks(self):
+        sad = [cat.mood_pose("sad", t / 10.0) for t in range(20)]
+        late = sad[-1]
+        self.assertLessEqual(late.earL, -20)
+        self.assertGreaterEqual(late.earR, 20)
+        self.assertTrue(all(0.3 <= p.blink <= 0.6 for p in sad[5:]), [p.blink for p in sad])
+        happy = [cat.mood_pose("happy", t / 10.0) for t in range(20)]
+        self.assertTrue(any(p.blink >= 0.85 for p in happy), "a happy squint")
+        self.assertTrue(any(abs(p.earL) > 5 for p in happy), "ears wiggle")
+
+    def test_react_prints_the_cat_and_the_caption(self):
+        import io
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cat.main(["--react", "1", "3", "--size", "20x6", "--no-color", "--once"])
+        lines = buf.getvalue().splitlines()
+        self.assertEqual(len(lines), 7)
+        self.assertIn("exit 1", lines[-1])
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cat.main(["--react", "0", "1", "--once"])
+        self.assertEqual(buf.getvalue(), "")
+
+    def test_shell_hooks(self):
+        self.assertIn("PROMPT_COMMAND", cat.hook("bash"))
+        self.assertIn("sxm-cat --react", cat.hook("bash"))
+        z = cat.hook("zsh")
+        self.assertIn("add-zsh-hook precmd", z)
+        self.assertIn("add-zsh-hook preexec", z)
+        self.assertIn("fish_postexec", cat.hook("fish"))
+        self.assertIn("CMD_DURATION", cat.hook("fish"))
+        with self.assertRaises(ValueError):
+            cat.hook("tcsh")
+
+    def test_bash_hook_runs(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            # A stand-in sxm-cat that records how it was called.
+            with open(d + "/sxm-cat", "w") as f:
+                f.write('#!/bin/sh\necho "$*" >> "%s/calls"\n' % d)
+            os.chmod(d + "/sxm-cat", 0o755)
+            # Like an interactive shell: PS0 is expanded before a command,
+            # PROMPT_COMMAND after it; an empty line expands only the latter.
+            step = ': "${PS0@P}"\n%s\neval "$PROMPT_COMMAND"\n'
+            script = cat.hook("bash") + "\n" + step % "false" + 'eval "$PROMPT_COMMAND"\n' + step % "true"
+            env = dict(os.environ, PATH=d + ":/usr/bin:/bin")
+            subprocess.run(["bash", "-c", script], env=env, check=False)
+            with open(d + "/calls") as f:
+                calls = f.read().splitlines()
+            self.assertEqual(calls[0].split()[:2], ["--react", "1"])
+            self.assertEqual(calls[1].split()[:2], ["--react", "0"])
+            self.assertEqual(len(calls), 2, "an empty line does not react again")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

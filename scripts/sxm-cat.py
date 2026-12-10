@@ -395,6 +395,80 @@ def idle_pose(t):
     return Pose(blink=blink, earL=earL, earR=earR, look=look)
 
 
+# ---------------------------------------------------------------- moods
+
+def reaction(status, seconds, long=30):
+    """What the cat does after a command: ("sad", caption) when it failed
+    (not Ctrl+C), ("happy", caption) when a long one succeeded, else None."""
+    status = int(status)
+    if status == 130:
+        return None
+    if status != 0:
+        return ("sad", "exit %d" % status)
+    seconds = int(float(seconds))
+    if seconds < long:
+        return None
+    h, rest = divmod(seconds, 3600)
+    m, s = divmod(rest, 60)
+    took = "%dh %dm" % (h, m) if h else "%dm %ds" % (m, s) if m else "%ds" % s
+    return ("happy", "done in " + took)
+
+
+def mood_pose(mood, t):
+    """sad: the ears droop and the eyes half close; happy: a squint and an
+    ear wiggle."""
+    if mood == "sad":
+        k = min(1.0, t / 0.4)
+        return Pose(blink=0.45 * k + 0.05 * math.sin(t * 3.0) * k, earL=-26.0 * k, earR=26.0 * k, look=0.0)
+    squint = 1.0 if 0.2 <= (t % 1.2) <= 0.6 else 0.0
+    wiggle = 12.0 * math.sin(t * 14.0) * max(0.0, 1.0 - t / 1.5)
+    return Pose(blink=squint, earL=wiggle, earR=-wiggle, look=0.0)
+
+
+HOOKS = {
+    "bash": r"""# sxm-cat: the cat reacts to commands (eval "$(sxm-cat --hook bash)")
+__sxm_cat_prompt() {
+    local s=$?
+    if [ -n "${__sxm_cat_start-}" ] && [ "${SXM_CAT_REACT:-1}" != 0 ]; then
+        sxm-cat --react "$s" "$((SECONDS - __sxm_cat_start))"
+    fi
+    unset __sxm_cat_start
+    return $s
+}
+PS0="${PS0-}\${__sxm_cat_none[__sxm_cat_start=SECONDS]}"
+PROMPT_COMMAND="__sxm_cat_prompt${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+""",
+    "zsh": r"""# sxm-cat: the cat reacts to commands (eval "$(sxm-cat --hook zsh)")
+autoload -Uz add-zsh-hook
+__sxm_cat_preexec() { __sxm_cat_start=$SECONDS }
+__sxm_cat_precmd() {
+    local s=$?
+    if [[ -n ${__sxm_cat_start-} && ${SXM_CAT_REACT:-1} != 0 ]]; then
+        sxm-cat --react $s $(( SECONDS - __sxm_cat_start ))
+    fi
+    unset __sxm_cat_start
+}
+add-zsh-hook preexec __sxm_cat_preexec
+add-zsh-hook precmd __sxm_cat_precmd
+""",
+    "fish": r"""# sxm-cat: the cat reacts to commands (sxm-cat --hook fish | source)
+function __sxm_cat_react --on-event fish_postexec
+    set -l s $status
+    # An empty line fires the event too.
+    if test -n (string trim -- "$argv[1]"); and test "$SXM_CAT_REACT" != 0
+        sxm-cat --react $s (math --scale=0 "$CMD_DURATION / 1000")
+    end
+end
+""",
+}
+
+
+def hook(shell):
+    if shell not in HOOKS:
+        raise ValueError("no hook for " + shell)
+    return HOOKS[shell]
+
+
 # ---------------------------------------------------------------- main
 
 def _size(arg, spin):
@@ -416,7 +490,30 @@ def main(argv=None):
     ap.add_argument("--speed", type=float, default=90, help="spin: degrees per second")
     ap.add_argument("--seconds", type=float, default=0, help="stop after this long (default: until Ctrl+C)")
     ap.add_argument("--no-color", action="store_true", help="plain characters")
+    ap.add_argument("--react", nargs=2, metavar=("STATUS", "SECONDS"),
+                    help="after a command: sad on failure, happy after a long success (see --hook)")
+    ap.add_argument("--long", type=float, default=float(os.environ.get("SXM_CAT_LONG", 30)),
+                    help="seconds that count as a long command (default 30, or $SXM_CAT_LONG)")
+    ap.add_argument("--hook", choices=sorted(HOOKS), help="print the shell code that runs --react")
     args = ap.parse_args(argv)
+
+    if args.hook:
+        sys.stdout.write(hook(args.hook))
+        return 0
+    caption = ""
+    mood = None
+    if args.react:
+        try:
+            r = reaction(args.react[0], args.react[1], args.long)
+        except ValueError:
+            return 2
+        if r is None:
+            return 0
+        mood, caption = r
+        if not args.size:
+            args.size = "22x8"
+        if not args.seconds:
+            args.seconds = 1.2
 
     cols, rows = _size(args.size, args.spin)
     pal = load_palette()
@@ -425,10 +522,13 @@ def main(argv=None):
     def frame(t):
         if args.spin:
             return spin_frame((t * args.speed + 25) % 360, cols, rows, pal, color)
+        if mood:
+            return render(mood_pose(mood, t), cols, rows, pal, color) + [caption.center(cols).rstrip()]
         return render(idle_pose(t), cols, rows, pal, color)
 
     if args.once:
-        sys.stdout.write("\n".join(frame(0)) + "\n")
+        # A mood's still shows how it ends (drooped ears, the squint).
+        sys.stdout.write("\n".join(frame(0.5 if mood == "happy" else 1.0 if mood else 0)) + "\n")
         return 0
 
     fps = args.fps or (15 if args.spin else 12)
@@ -445,7 +545,7 @@ def main(argv=None):
                 break
             lines = frame(t)
             if not first:
-                out.write("\x1b[%dA\r" % rows)
+                out.write("\x1b[%dA\r" % len(lines))
             out.write("\n".join(lines) + "\n")
             out.flush()
             first = False

@@ -33,8 +33,34 @@ needs a run on Hyprland.
   each other); pick the primary screen (0x0, workspace 1, X11 primary,
   where shell windows go when no screen has focus).
 
+- **Wallpaper drawn by the shell.** The shell paints the wallpaper on each
+  screen's background layer, so no swww/awww daemon is needed (swww and
+  hyprpaper stay available in Settings → Appearance; `awww` is accepted).
+- **Right-click menus.** The desktop has its own menu (wallpaper, terminal,
+  widgets, displays, settings, lock), and tray apps' menus open in the
+  shell's look with checks and submenus instead of the toolkit's.
+- **Notification center.** The bar's bell opens it (now in every layout);
+  resting the pointer on the clock or the idle island opens it without a
+  click. Time, do not disturb, and the history grouped by app.
+- **Screenshot editor.** `Super+Shift+S` and `Print` freeze the screen:
+  drag a region, draw with pen, arrow, box, marker or text, `Ctrl+Z` to
+  undo. `Ctrl+C` puts the edited region on the clipboard, `Ctrl+S` saves
+  it. `Shift+Print` takes the whole screen.
+- **Overview.** Drag windows onto another workspace (or the + tile);
+  workspaces show their number big and faint. `Super+N` opens the first
+  unused workspace, up to 10.
+- **Terminal greeting.** The 3D cat turns once and stops face-on, with
+  system info beside it (OS, kernel, uptime, WM, shell, terminal, CPU,
+  memory, packages). kitty opens fish when fish is installed.
+- **GTK apps in the theme.** Thunar and other GTK apps follow dark/light
+  mode and take the accent (gtk.css imports `sxmshell-colors.css`).
+- **Disks.** Settings → Disks lists the other drives, mounts them with
+  udisks (the password box asks when needed) and can mount them at login.
+  The installer adds udisks2, gvfs, ntfs-3g and exfatprogs.
+
 ### Fixed
 
+- The dock stayed on the first screen after another one was made primary.
 - On a real desktop every part of the shell failed with "module
   qs.components is not installed": Quickshell only builds modules for
   folders reached through `import qs.…` lines, and the shell's parts are
@@ -103,3 +129,8 @@ per-screen layouts, the Turkish interface and SxMwidgets.
 - The polkit box needs a Quickshell built with `Quickshell.Services.Polkit`.
 - mpvpaper, cava, ffmpegthumbnailer and Hyprland's blur were exercised with
   stand-ins only.
+- With a Lua config, moving a window from the overview focuses it and then
+  runs `hl.dsp.window.move({ workspace = N })`; Hyprland's Lua API has no
+  documented way to move another window silently, so the view may follow.
+- Tray menus are read with `QsMenuOpener`; menus that only build their
+  entries when shown (some Electron apps) may come up empty the first time.

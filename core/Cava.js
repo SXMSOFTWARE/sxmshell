@@ -61,3 +61,10 @@ function resample(levels, n) {
     }
     return out;
 }
+
+// Whether the bar's visualizer shows (and holds cava): bar.visualizer
+// "always", or while something plays ("playing", and "off" when a layout
+// lists the section itself).
+function barVisible(mode, playing) {
+    return mode === "always" || !!playing;
+}

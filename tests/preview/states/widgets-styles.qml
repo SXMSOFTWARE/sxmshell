@@ -15,6 +15,7 @@ QtObject {
     property int finishAt: 2600
     property string viz: ""
     property string notes: ""
+    property int before: 0
 
     function windowOf(id) {
         return StubDesktop.windows.find(w => w.namespace === "sxmshell-widget" && w.visible && w.instance && w.instance.id === id) ?? null;
@@ -36,8 +37,10 @@ QtObject {
         interval: 600
         running: true
         onTriggered: {
-            if (StubDesktop.started.some(c => c.indexOf("exec cava") >= 0))
-                console.warn("cava ran with no visualizer on screen");
+            // The bar and island visualizers are off here (run()).
+            if (Cava.users !== 0)
+                console.warn("cava held with no visualizer on screen:", Cava.users);
+            root.before = StubDesktop.started.length;
             root.viz = Widgets.add("org.sxmshell.visualizer", "DP-1");
             Widgets.setStyle(root.viz, "glass", 1);
             Widgets.setSetting(root.viz, "look", "mirror");
@@ -53,7 +56,7 @@ QtObject {
         interval: 1100
         running: true
         onTriggered: {
-            if (!StubDesktop.started.some(c => c.indexOf("exec cava") >= 0))
+            if (!StubDesktop.started.slice(root.before).some(c => c.indexOf("exec cava") >= 0))
                 console.warn("visualizer did not start cava");
             if (Cava.silent)
                 console.warn("no levels from cava");
@@ -101,5 +104,7 @@ QtObject {
     }
 
     function run() {
+        Config.bar.visualizer = "off";
+        Config.bar.islandVisualizer = false;
     }
 }

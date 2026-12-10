@@ -128,6 +128,15 @@ Singleton {
                 property string dateFormat: "ddd d MMM"
                 property bool showSeconds: false
                 property int activeWindowMaxWidth: 320
+                // Audio levels (cava) in the bar: off | playing | always.
+                // On, it goes next to "media" or first on the right unless
+                // the layout places "visualizer" itself.
+                property string visualizer: "playing"
+                property int visualizerBars: 10
+                // bars | mirror | dots
+                property string visualizerLook: "mirror"
+                // Audio levels next to the track in Cat Island.
+                property bool islandVisualizer: true
             }
 
             property JsonObject workspaces: JsonObject {

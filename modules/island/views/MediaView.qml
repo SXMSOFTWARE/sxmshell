@@ -1,10 +1,14 @@
 import QtQuick
+import qs.config
 import qs.components
+import qs.core
 import qs.services
 import qs.themes
 
 // Now playing. Compact: art + title + play/pause. Expanded: large art,
-// title/artist, progress and controls.
+// title/artist, progress and controls. With bar.islandVisualizer, audio
+// levels sit before the play button (compact) and along the bottom of
+// the cover (expanded); cava runs only while they show.
 Item {
     id: root
 
@@ -14,6 +18,21 @@ Item {
 
     implicitWidth: (expanded ? 420 : 380) - 2 * Theme.spacing.lg
     implicitHeight: expanded ? 120 : 26
+
+    readonly property bool levelsShown: Config.bar.islandVisualizer && Media.playing && visible && Cava.available
+    property bool holding: false
+    function hold(on) {
+        if (on === holding)
+            return;
+        holding = on;
+        if (on)
+            Cava.acquire();
+        else
+            Cava.release();
+    }
+    onLevelsShownChanged: hold(levelsShown)
+    Component.onCompleted: hold(levelsShown)
+    Component.onDestruction: hold(false)
 
     // Mpris position does not notify on its own: poll while visible+expanded.
     Timer {
@@ -48,6 +67,25 @@ Item {
             asynchronous: true
             visible: status === Image.Ready
         }
+        // Expanded: levels along the bottom of the cover, on a shade.
+        Rectangle {
+            visible: root.expanded && root.levelsShown
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 30
+            color: Theme.alpha(Theme.colors.surface, 0.55)
+
+            Spectrum {
+                objectName: "islandSpectrumLarge"
+                anchors.fill: parent
+                anchors.margins: 6
+                levels: Cava.levels
+                count: 14
+                look: "bars"
+                tint: Theme.colors.onSurface
+            }
+        }
     }
 
     // Compact
@@ -55,7 +93,7 @@ Item {
         visible: !root.expanded
         anchors.left: art.right
         anchors.leftMargin: Theme.spacing.sm
-        anchors.right: playSmall.left
+        anchors.right: levelsSmall.visible ? levelsSmall.left : playSmall.left
         anchors.rightMargin: Theme.spacing.sm
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spacing.xs
@@ -75,6 +113,21 @@ Item {
             color: Theme.colors.onSurfaceVariant
             elide: Text.ElideRight
         }
+    }
+
+    Spectrum {
+        id: levelsSmall
+        objectName: "islandSpectrum"
+        visible: !root.expanded && root.levelsShown
+        anchors.right: playSmall.left
+        anchors.rightMargin: Theme.spacing.xs
+        anchors.verticalCenter: parent.verticalCenter
+        width: 26
+        height: 16
+        levels: Cava.levels
+        count: 6
+        look: "mirror"
+        tint: Theme.colors.onSurfaceVariant
     }
 
     IconButton {

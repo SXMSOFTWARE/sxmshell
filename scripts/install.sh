@@ -330,6 +330,14 @@ FISH
             printf '%s\n%s\n' "$MARK" "$KITTY_LINE" >>"$KITTY_CONF"
         fi
         say "kitty follows the shell theme"
+        # kitty opens the login shell (often bash); with fish installed it
+        # opens fish, unless kitty.conf already names a shell.
+        local fish
+        fish=$(command -v fish 2>/dev/null || true)
+        if [ -n "$fish" ] && ! grep -qE '^[[:space:]]*shell[[:space:]]' "$KITTY_CONF"; then
+            printf '%s\nshell %s\n' "$MARK" "$fish" >>"$KITTY_CONF"
+            say "kitty opens fish ($fish). To make fish your login shell too: chsh -s $fish"
+        fi
     fi
 }
 
@@ -341,6 +349,8 @@ unsetup_terminal() {
         [ -f "$rc" ] && sed -i "\|^$RC_BEGIN\$|,\|^$RC_END\$|d" "$rc"
     done
     if [ -f "$KITTY_CONF" ]; then
+        # Our "shell …fish" line follows a "# sxmshell" mark.
+        sed -i "\|^$MARK\$|{N; s|^$MARK\nshell [^\n]*/fish\$|$MARK|}" "$KITTY_CONF"
         sed -i "\|^$MARK\$|d; \|^$KITTY_LINE\$|d" "$KITTY_CONF"
     fi
     rm -f "$KITTY_THEME"

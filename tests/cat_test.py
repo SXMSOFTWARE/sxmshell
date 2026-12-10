@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import shutil
 import re
 import sys
 import tempfile
@@ -167,16 +168,72 @@ class Moods(unittest.TestCase):
             cat.main(["--react", "0", "1", "--once"])
         self.assertEqual(buf.getvalue(), "")
 
-    def test_greet_prints_a_small_still_cat(self):
+    def fake_root(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        def put(path, text):
+            full = os.path.join(d, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w") as f:
+                f.write(text)
+        put("etc/os-release", 'NAME="Arch Linux"\nPRETTY_NAME="Arch Linux"\nID=arch\n')
+        put("proc/uptime", "7530.12 20000.0\n")
+        put("proc/meminfo", "MemTotal:       16303032 kB\nMemFree:         1000000 kB\nMemAvailable:   12000000 kB\n")
+        put("proc/cpuinfo", "processor\t: 0\nmodel name\t: AMD Ryzen 7 5800X 8-Core Processor\nprocessor\t: 1\nmodel name\t: AMD Ryzen 7 5800X 8-Core Processor\n")
+        put("proc/sys/kernel/osrelease", "6.12.1-arch1-1\n")
+        for pkg in ("bash-5.2-1", "fish-3.7-1", "kitty-0.36-1"):
+            os.makedirs(os.path.join(d, "var/lib/pacman/local", pkg))
+        return d
+
+    def test_sysinfo_reads_the_system(self):
+        env = {"HYPRLAND_INSTANCE_SIGNATURE": "x", "KITTY_WINDOW_ID": "1", "TERM": "xterm-kitty"}
+        info = dict(cat.sysinfo(self.fake_root(), env, shell="fish"))
+        self.assertEqual(info["OS"], "Arch Linux")
+        self.assertEqual(info["Kernel"], "6.12.1-arch1-1")
+        self.assertEqual(info["Uptime"], "2h 5m")
+        self.assertEqual(info["WM"], "Hyprland")
+        self.assertEqual(info["Shell"], "fish")
+        self.assertEqual(info["Terminal"], "kitty")
+        self.assertEqual(info["CPU"], "AMD Ryzen 7 5800X (2)")
+        self.assertEqual(info["Memory"], "4.1 GiB / 15.5 GiB")
+        self.assertEqual(info["Packages"], "3 (pacman)")
+
+    def test_sysinfo_leaves_out_what_it_cannot_read(self):
+        import tempfile
+        info = dict(cat.sysinfo(tempfile.mkdtemp(), {}, shell=""))
+        self.assertNotIn("OS", info)
+        self.assertNotIn("Packages", info)
+        self.assertNotIn("Shell", info)
+
+    def greet(self, cols, rows=30):
         import io
         import contextlib
         buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            self.assertEqual(cat.main(["--greet", "--no-color"]), 0)
-        lines = buf.getvalue().splitlines()
-        self.assertTrue(4 <= len(lines) <= 12, len(lines))
-        self.assertTrue(all(len(l) <= 28 for l in lines), [len(l) for l in lines])
-        self.assertTrue(any(l.strip() for l in lines))
+        old = shutil.get_terminal_size
+        shutil.get_terminal_size = lambda fallback=(80, 24): os.terminal_size((cols, rows))
+        try:
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(cat.main(["--greet", "--no-color"]), 0)
+        finally:
+            shutil.get_terminal_size = old
+        return buf.getvalue().splitlines()
+
+    def test_greet_shows_the_3d_cat_with_system_info_beside_it(self):
+        lines = self.greet(100)
+        self.assertTrue(8 <= len(lines) <= 16, len(lines))
+        self.assertTrue(all(len(l) < 100 for l in lines), max(len(l) for l in lines))
+        text = "\n".join(lines)
+        self.assertIn("@", text)
+        self.assertTrue(any("OS" in l and l.index("OS") > 20 for l in lines), text)
+        # The shaded 3D logo, not the flat half-block picture.
+        self.assertTrue(any(c in text for c in "%#*@"))
+        self.assertNotIn("\u2580", text)
+
+    def test_greet_stacks_info_under_the_cat_when_narrow(self):
+        lines = self.greet(44)
+        self.assertTrue(all(len(l) < 44 for l in lines), max(len(l) for l in lines))
+        i = next(i for i, l in enumerate(lines) if "Kernel" in l)
+        self.assertGreater(i, 6)
 
     def test_greet_can_be_turned_off(self):
         import io

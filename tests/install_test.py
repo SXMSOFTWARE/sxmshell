@@ -174,6 +174,35 @@ class Terminal(Lua):
         self.install()
         self.assertIn("include sxmshell-theme.conf", self.read(".config", "kitty", "kitty.conf"))
 
+    def fake_fish(self):
+        p = os.path.join(self.bin, "fish")
+        with open(p, "w") as f:
+            f.write("#!/bin/sh\nexit 0\n")
+        os.chmod(p, 0o755)
+        return p
+
+    def test_kitty_opens_fish_when_installed(self):
+        fish = self.fake_fish()
+        self.install()
+        self.install()
+        k = self.read(".config", "kitty", "kitty.conf")
+        self.assertEqual(k.count("shell " + fish + "\n"), 1)
+
+    def test_kitty_shell_line_of_the_user_is_kept(self):
+        self.fake_fish()
+        os.makedirs(os.path.join(self.home, ".config", "kitty"))
+        with open(os.path.join(self.home, ".config", "kitty", "kitty.conf"), "w") as f:
+            f.write("shell /bin/zsh\n")
+        self.install()
+        k = self.read(".config", "kitty", "kitty.conf")
+        self.assertEqual([l for l in k.splitlines() if l.startswith("shell ")], ["shell /bin/zsh"])
+
+    def test_uninstall_removes_the_kitty_shell_line(self):
+        fish = self.fake_fish()
+        self.install()
+        self.install("--uninstall")
+        self.assertNotIn("shell " + fish, self.read(".config", "kitty", "kitty.conf"))
+
     def test_uninstall_removes_terminal_setup(self):
         with open(os.path.join(self.home, ".bashrc"), "w") as f:
             f.write("alias ll='ls -l'\n")

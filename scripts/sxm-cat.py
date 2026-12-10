@@ -3,7 +3,8 @@
 
     sxm-cat              idle: blinks, twitches an ear, glances around
     sxm-cat --spin       the logo turns in 3D, shaded with ASCII
-    sxm-cat --once       one still frame (for a shell greeting)
+    sxm-cat --once       one still frame
+    sxm-cat --greet      new terminal: the 3D cat turns once, with system info
 
 The shape comes from components/mascot/CatPaths.js, the same paths the shell
 draws, and the colours from the shell's palette (~/.cache/sxmshell/palette.json,
@@ -17,6 +18,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import sys
 import time
 
@@ -349,6 +351,166 @@ def spin_frame(deg, cols, rows, palette, color=True):
     return lines
 
 
+# ---------------------------------------------------------------- greeting
+
+def _read(root, path):
+    try:
+        with open(os.path.join(root, path), encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _uptime(seconds):
+    m = int(seconds) // 60
+    d, h, m = m // 1440, m // 60 % 24, m % 60
+    parts = (["%dd" % d] if d else []) + (["%dh" % h] if d or h else []) + ["%dm" % m]
+    return " ".join(parts)
+
+
+def _cpu(cpuinfo):
+    names = re.findall(r"^model name\s*:\s*(.+)$", cpuinfo, re.M)
+    if not names:
+        return ""
+    n = names[0]
+    for pat in (r"\((R|TM|tm|r)\)", r"\s+CPU\s+@.*$", r"\s+\d+-Core Processor$", r"\s+Processor$", r"\s+with Radeon.*$"):
+        n = re.sub(pat, "", n)
+    return "%s (%d)" % (" ".join(n.split()), len(names))
+
+
+def _memory(meminfo):
+    kb = dict((k, int(v)) for k, v in re.findall(r"^(\w+):\s+(\d+) kB", meminfo, re.M))
+    total, avail = kb.get("MemTotal"), kb.get("MemAvailable")
+    if not total or avail is None:
+        return ""
+    gib = 1024.0 * 1024.0
+    return "%.1f GiB / %.1f GiB" % ((total - avail) / gib, total / gib)
+
+
+def _parent_shell():
+    try:
+        with open("/proc/%d/comm" % os.getppid()) as f:
+            return f.read().strip()
+    except OSError:
+        return os.path.basename(os.environ.get("SHELL", ""))
+
+
+def sysinfo(root="/", env=None, shell=None):
+    """[(label, value)] for the greeting; what cannot be read is left out."""
+    env = os.environ if env is None else env
+    rel = _read(root, "etc/os-release")
+    m = re.search(r'^PRETTY_NAME="?([^"\n]*)"?', rel, re.M) or re.search(r'^NAME="?([^"\n]*)"?', rel, re.M)
+    up = _read(root, "proc/uptime").split()
+    wm = "Hyprland" if env.get("HYPRLAND_INSTANCE_SIGNATURE") else env.get("XDG_CURRENT_DESKTOP", "")
+    term = "kitty" if env.get("KITTY_WINDOW_ID") else env.get("TERM_PROGRAM") or env.get("TERM", "")
+    if shell is None:
+        shell = _parent_shell()
+    pkgdir = os.path.join(root, "var/lib/pacman/local")
+    try:
+        pkgs = "%d (pacman)" % len([p for p in os.listdir(pkgdir) if os.path.isdir(os.path.join(pkgdir, p))])
+    except OSError:
+        pkgs = ""
+    rows = [
+        ("OS", m.group(1).strip() if m else ""),
+        ("Kernel", _read(root, "proc/sys/kernel/osrelease").strip()),
+        ("Uptime", _uptime(float(up[0])) if up else ""),
+        ("WM", wm),
+        ("Shell", shell or ""),
+        ("Terminal", term),
+        ("CPU", _cpu(_read(root, "proc/cpuinfo"))),
+        ("Memory", _memory(_read(root, "proc/meminfo"))),
+        ("Packages", pkgs),
+    ]
+    return [(k, v) for k, v in rows if v]
+
+
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _visible(s):
+    return len(_ANSI.sub("", s))
+
+
+def _clip(s, width):
+    return s if len(s) <= width else s[:max(0, width - 1)] + "…"
+
+
+def greet_info(info, pal, color, width):
+    """The lines beside the cat: user@host, a rule, label/value rows, swatches."""
+    acc = _fg(_rgb(pal["accent"])) if color else ""
+    dim = _fg(_rgb(pal["dim"])) if color else ""
+    fg = _fg(_rgb(pal["fg"])) if color else ""
+    reset = RESET if color else ""
+    user = os.environ.get("USER") or os.environ.get("LOGNAME") or "user"
+    title = _clip("%s@%s" % (user, socket.gethostname().split(".")[0]), width)
+    out = [acc + title + reset, dim + "─" * len(title) + reset]
+    for k, v in info:
+        out.append(acc + k.ljust(9) + reset + fg + _clip(v, max(4, width - 9)) + reset)
+    if color:
+        out.append("")
+        out.append("".join(_fg(_rgb(pal[k])) + "███" for k in ("bg", "dim", "fg", "accent")) + RESET)
+    return out
+
+
+def greet_frame(cat_lines, cat_w, info_lines, cols):
+    """Cat and info side by side when they fit, else the info under the cat."""
+    info_w = max([_visible(l) for l in info_lines] or [0])
+    if cat_w + 3 + info_w <= cols - 1:
+        top = max(0, (len(cat_lines) - len(info_lines)) // 2)
+        rows = max(len(cat_lines), top + len(info_lines))
+        out = []
+        for r in range(rows):
+            left = cat_lines[r] if r < len(cat_lines) else ""
+            left += " " * (cat_w - _visible(left))
+            right = info_lines[r - top] if 0 <= r - top < len(info_lines) else ""
+            out.append((left + "   " + right).rstrip())
+        return out
+    return [l.rstrip() for l in cat_lines] + [""] + info_lines
+
+
+def greet(pal, color, animate):
+    term = shutil.get_terminal_size((80, 24))
+    rows = max(8, min(14, term.lines - 4))
+    cat_w = min(int(rows * 2.2), term.columns - 2)
+    side = term.columns - 1 - cat_w - 3
+    info = greet_info(sysinfo(), pal, color, max(20, min(46, side if side >= 30 else term.columns - 2)))
+
+    def frame(deg):
+        return greet_frame(spin_frame(deg, cat_w, rows, pal, color), cat_w, info, term.columns)
+
+    out = sys.stdout
+    if animate:
+        # One quick turn, ending face-on like the still.
+        seconds, fps = 1.2, 30
+        out.write("\x1b[?25l")
+        start = time.monotonic()
+        first = True
+        try:
+            while True:
+                t = time.monotonic() - start
+                if t >= seconds:
+                    break
+                lines = frame(25 + 360 * (t / seconds) ** 0.6)
+                if not first:
+                    out.write("\x1b[%dA\r" % len(lines))
+                out.write("\n".join(l + "\x1b[K" for l in lines) + "\n")
+                out.flush()
+                first = False
+                time.sleep(max(0.0, 1.0 / fps - (time.monotonic() - start - t)))
+            lines = frame(25)
+            if not first:
+                out.write("\x1b[%dA\r" % len(lines))
+            out.write("\n".join(l + "\x1b[K" for l in lines) + "\n")
+        except KeyboardInterrupt:
+            pass
+        finally:
+            out.write(RESET + "\x1b[?25h")
+            out.flush()
+        return 0
+    out.write("\n".join(frame(25)) + "\n")
+    return 0
+
+
 # ---------------------------------------------------------------- palette
 
 def palette_path():
@@ -496,16 +658,16 @@ def main(argv=None):
                     help="seconds that count as a long command (default 30, or $SXM_CAT_LONG)")
     ap.add_argument("--hook", choices=sorted(HOOKS), help="print the shell code that runs --react")
     ap.add_argument("--greet", action="store_true",
-                    help="a small still cat for a new terminal ($SXM_CAT_GREET=0 turns it off)")
+                    help="new terminal: the 3D cat turns once beside system info "
+                         "($SXM_CAT_GREET=0 turns it off, $SXM_CAT_GREET_SPIN=0 keeps it still)")
     args = ap.parse_args(argv)
 
     if args.greet:
         if os.environ.get("SXM_CAT_GREET") == "0":
             return 0
-        args.once = True
-        if not args.size:
-            term = shutil.get_terminal_size((80, 24))
-            args.size = "%dx%d" % (min(28, term.columns - 1), min(12, max(6, term.lines - 4)))
+        color = not args.no_color and os.environ.get("NO_COLOR") is None
+        animate = sys.stdout.isatty() and os.environ.get("SXM_CAT_GREET_SPIN") != "0"
+        return greet(load_palette(), color, animate)
 
     if args.hook:
         sys.stdout.write(hook(args.hook))

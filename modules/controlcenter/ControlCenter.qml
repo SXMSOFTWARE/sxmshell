@@ -39,6 +39,9 @@ OverlayWindow {
         height: Math.min(maxHeight, pages.implicitHeight + Theme.spacing.lg * 2)
         radius: Theme.shape.extraLarge
         color: Theme.colors.popup
+        GlassRim {
+            radius: parent.radius
+        }
         border.width: 1
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         clip: true

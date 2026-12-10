@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.core
+import qs.components
 import qs.themes
 
 // SxMbar: the top (or bottom) panel. One instance per screen.
@@ -45,6 +46,9 @@ WlrLayershell {
         anchors.fill: parent
         visible: !root.floating
         color: Theme.colors.panel
+        GlassRim {
+            radius: parent.radius
+        }
 
         // Hairline at the inner edge (not in the frame layout, where the
         // bar and the frame are one surface).

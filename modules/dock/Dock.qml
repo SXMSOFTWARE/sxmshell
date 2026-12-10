@@ -129,6 +129,9 @@ WlrLayershell {
         height: root.vertical ? grid.implicitHeight + root.pad * 2 : root.bodyThickness
         radius: Config.dock.floating ? Theme.shape.extraLarge : Theme.shape.large
         color: Theme.colors.panel
+        GlassRim {
+            radius: parent.radius
+        }
         border.width: 1
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
 

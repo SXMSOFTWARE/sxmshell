@@ -169,6 +169,9 @@ WlrLayershell {
         height: 44
         radius: height / 2
         color: Theme.colors.popup
+        GlassRim {
+            radius: parent.radius
+        }
         border.width: 1
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
 

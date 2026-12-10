@@ -77,9 +77,12 @@ Singleton {
 
     // Applies blur settings to Hyprland (decoration:blur:*). Optional: most
     // users keep blur in hyprland.conf, see INSTALL.md.
-    function applyBlur(enabled, size, passes) {
+    // vibrancy and noise are optional (the glass material sets them;
+    // without them Hyprland's defaults are put back).
+    function applyBlur(enabled, size, passes, vibrancy, noise) {
         if (!isHyprland)
             return;
-        Quickshell.execDetached(["hyprctl", "--batch", `keyword decoration:blur:enabled ${enabled ? 1 : 0} ; keyword decoration:blur:size ${size} ; keyword decoration:blur:passes ${passes}`]);
+        const v = vibrancy ?? 0.1696, n = noise ?? 0.0117;
+        Quickshell.execDetached(["hyprctl", "--batch", `keyword decoration:blur:enabled ${enabled ? 1 : 0} ; keyword decoration:blur:size ${size} ; keyword decoration:blur:passes ${passes} ; keyword decoration:blur:vibrancy ${v} ; keyword decoration:blur:noise ${n}`]);
     }
 }

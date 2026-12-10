@@ -34,6 +34,9 @@ Item {
         visible: root.island
         radius: Theme.shape.large
         color: Theme.colors.panel
+        GlassRim {
+            radius: parent.radius
+        }
         border.width: 1
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
     }

@@ -36,6 +36,10 @@ Rectangle {
     implicitHeight: layout.implicitHeight + Theme.spacing.md * 2
     radius: Theme.shape.large
     color: popup ? Theme.colors.popup : Theme.colors.surfaceContainer
+    GlassRim {
+        radius: parent.radius
+        visible: Theme.glass && root.popup
+    }
     border.width: 1
     border.color: critical ? Theme.alpha(Theme.colors.error, 0.6) : Theme.alpha(Theme.colors.onSurface, popup ? 0.08 : 0.06)
 

@@ -1207,4 +1207,32 @@ test("Cava.resample: n bars from the service's 48", () => {
     assert.deepStrictEqual(plain(CV.resample([], 3)), [0, 0, 0]);
 });
 
+// Surface material: solid (the transparency slider as before) or glass.
+const MAT = tryLoad("themes/Material.js");
+test("Material.surfaces: solid follows the transparency slider", () => {
+    const m = MAT.surfaces("solid", 0.12);
+    assert.strictEqual(m.panel, 0.88);
+    assert.strictEqual(m.popup, 0.94);
+    assert.strictEqual(m.rim, 0);
+    assert.strictEqual(m.highlight, 0);
+    assert.strictEqual(m.glass, false);
+});
+test("Material.surfaces: glass is see-through with a rim and top light", () => {
+    const m = MAT.surfaces("glass", 0.12);
+    assert.strictEqual(m.glass, true);
+    assert.strictEqual(m.panel, 0.56);
+    assert.strictEqual(m.popup, 0.64);
+    assert.strictEqual(m.rim, 0.12);
+    assert.strictEqual(m.highlight, 0.14);
+    assert.deepStrictEqual(plain(m.blur), { size: 10, passes: 3, vibrancy: 0.2, noise: 0.015 });
+});
+test("Material.surfaces: glass never drops under Hyprland's ignorealpha 0.3", () => {
+    assert.strictEqual(MAT.surfaces("glass", 0.9).panel, 0.35);
+    assert.strictEqual(MAT.surfaces("glass", 0.9).popup, 0.43);
+});
+test("Material.surfaces: unknown material is solid", () => {
+    assert.strictEqual(MAT.surfaces("chrome", 0).glass, false);
+    assert.strictEqual(MAT.surfaces(undefined, 0).panel, 1);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

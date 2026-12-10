@@ -5,6 +5,7 @@ import Quickshell
 import qs.config
 import "ColorUtils.js" as ColorUtils
 import "Presets.js" as Presets
+import "Material.js" as Material
 
 // The single source of visual truth. Components read colours, shape,
 // spacing, typography and motion from here; nothing hard-codes them.
@@ -30,8 +31,11 @@ Singleton {
 
     readonly property var roles: ColorUtils.generate(preset, overrides, dark, Config.theme.surfaceTint)
 
+    // Solid or glass: panel and popup opacity, rim and top light.
+    readonly property var material: Material.surfaces(Config.theme.material, Config.theme.transparency)
+    readonly property bool glass: material.glass
     // 0..1 opacity used by panels and popups.
-    readonly property real panelOpacity: 1 - Math.max(0, Math.min(0.9, Config.theme.transparency))
+    readonly property real panelOpacity: material.panel
 
     // Colour roles (Material 3 names: primary, onPrimary, surfaceContainer, ...).
     // A plain JS object on purpose: as QtObject properties, names like
@@ -39,7 +43,7 @@ Singleton {
     readonly property var colors: Object.assign({}, roles, {
             // Translucent backgrounds for layer-shell surfaces.
             panel: alpha(roles.surface, panelOpacity),
-            popup: alpha(roles.surfaceContainerLow, Math.min(1, panelOpacity + 0.06))
+            popup: alpha(roles.surfaceContainerLow, material.popup)
         })
 
     readonly property QtObject shape: QtObject {

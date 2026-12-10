@@ -88,6 +88,10 @@ Singleton {
                 property real surfaceTint: 0.08
                 // 0 = fully opaque panels, 1 = fully transparent.
                 property real transparency: 0.12
+                // solid | glass (see-through panels with a rim and a top
+                // light; pair with Hyprland blur, see themes/Material.js)
+                property string material: "solid"
+
                 // Blur is drawn by Hyprland; these values are applied with
                 // `hyprctl keyword` when applyCompositorBlur is true.
                 property bool blur: true

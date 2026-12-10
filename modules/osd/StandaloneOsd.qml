@@ -5,6 +5,7 @@ import qs.core
 import qs.services
 import qs.integrations
 import qs.modules.island.views
+import qs.components
 import qs.themes
 
 // Volume / brightness levels for layouts without the Cat Island (minimal,
@@ -32,6 +33,9 @@ WlrLayershell {
         anchors.fill: parent
         radius: height / 2
         color: Theme.colors.popup
+        GlassRim {
+            radius: parent.radius
+        }
         border.width: 1
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         opacity: root.showing ? 1 : 0

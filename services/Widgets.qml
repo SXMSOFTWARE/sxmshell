@@ -14,7 +14,7 @@ import "../core/Widgets.js" as W
 Singleton {
     id: root
 
-    readonly property string version: "0.1.0"
+    readonly property string version: "0.2.0"
     readonly property string userDir: Paths.home + "/.local/share/sxmshell/widgets"
     property var catalog: []
     property bool scanned: false

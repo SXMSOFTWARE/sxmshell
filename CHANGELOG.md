@@ -1,0 +1,69 @@
+# Changelog
+
+Dates are when a version was tagged. Everything here was checked with the
+unit tests, the script tests and the preview harness (stub Quickshell
+modules under Xvfb); see "Not yet tried on a real desktop" for what still
+needs a run on Hyprland.
+
+## 0.2.0 (2026-12-10)
+
+### Added
+
+- **Password box (polkit).** The shell is the session's polkit agent: one
+  box for pkexec, package managers, disk mounts and system settings. The
+  typed password goes straight to polkit and the field is emptied at once.
+  You can pick who authenticates when polkit offers several identities;
+  well-known actions read in words and Details shows the action id.
+  Settings → System → "Ask for the password" sends Maintenance's commands
+  through it instead of a terminal.
+- **More widgets and card styles.** Calendar, notes, battery and an audio
+  visualizer (cava, which runs only while one is on screen); card, glass
+  and bare styles with an opacity per widget.
+- **Install widgets from a repository.** Settings → Widgets → Get widgets
+  takes `https://…` or `owner/repo`: a shallow clone with no hooks or
+  submodules, one widget or a collection, built-in names reserved. Nothing
+  runs until you review and allow it; Update and Delete per widget.
+- **Lock screen widgets.** Built-in widgets only, in six slots, each with
+  its own style and settings (the same form as on the desktop).
+- **Glass material.** See-through panels with a rim and a top light;
+  optionally sets Hyprland's blur to match.
+- **Audio visualizer in the bar and Cat Island.** Off, while playing or
+  always (Settings → Layout); next to the track in the island.
+- **Live wallpapers.** Videos (mpvpaper) and Wallpaper Engine items from
+  Steam's workshop folder (scenes and web items with linux-wallpaperengine).
+  One item on every screen or a different one per screen, video
+  thumbnails, colours from the item's preview, settings that apply at
+  once, and an optional still picture on battery.
+- **A picture per workspace.** Each workspace can have its own wallpaper,
+  swapped on that screen as you switch.
+- **Theme files.** Save the look (colours, mode, material, shape, fonts;
+  not the wallpaper) as one JSON file and open one back, with Undo.
+- **Terminal cat.** `sxm-cat` draws the mascot in the terminal (idle or a
+  3D spin) in the shell's colours, and can react to your commands: sad
+  ears on a failure, a happy squint after a long one
+  (`eval "$(sxm-cat --hook zsh)"`, also bash and fish).
+
+### Changed
+
+- The live wallpaper player is remembered even when it fails to start; the
+  error shows in the picker and it is tried again at the next login.
+- `scripts/wallpaper.sh` takes the screens to set as a fourth argument.
+
+## 0.1.0
+
+The first public shape of SxMshell: the cat mascot and Cat Island layout,
+the quieter "unslopped" look, SxMsettings, SxMlock, calendar and weather,
+colours from the wallpaper and other tools, frame and dock-centric
+layouts, profile photo, clipboard history, screenshots, the wallpaper
+picker, notifications with groups and inline reply, power menu, update
+list with Arch news, maintenance, launcher prefixes, workspace overview,
+display settings, the standalone OSD, focus sessions, privacy indicators,
+per-screen layouts, the Turkish interface and SxMwidgets.
+
+## Not yet tried on a real desktop
+
+- linux-wallpaperengine's options (`--screen-root`, `--bg`, `--fps`,
+  `--silent`, `--no-fullscreen-pause`) were written from its documentation.
+- The polkit box needs a Quickshell built with `Quickshell.Services.Polkit`.
+- mpvpaper, cava, ffmpegthumbnailer and Hyprland's blur were exercised with
+  stand-ins only.

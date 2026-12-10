@@ -45,7 +45,7 @@ ColumnLayout {
                 color: Theme.colors.onSurfaceVariant
             }
             Text {
-                text: (root.revision || "unknown revision") + "  ·  " + (SystemInfo.distro || I18n.t("Linux")) + "  ·  " + SystemInfo.kernel
+                text: (root.revision || "v" + Widgets.version) + "  ·  " + (SystemInfo.distro || I18n.t("Linux")) + "  ·  " + SystemInfo.kernel
                 color: Theme.colors.outline
                 font.family: Theme.font.mono
                 font.pixelSize: 12

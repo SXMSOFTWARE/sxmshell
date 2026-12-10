@@ -21,7 +21,7 @@ OverlayWindow {
     readonly property int edge: LayoutManager.panelInset
     readonly property string side: ShellState.notificationsSide
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-notifications"
     open: ShellState.notificationsOpen
     onDismissed: ShellState.notificationsOpen = false

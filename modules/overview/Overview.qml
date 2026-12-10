@@ -27,7 +27,7 @@ OverlayWindow {
     readonly property real cellWidth: Math.min(300, (width * 0.8 - (columns - 1) * Theme.spacing.lg) / columns)
     readonly property real cellHeight: cellWidth / Math.max(0.5, data_.aspect)
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-overview"
     open: ShellState.overviewOpen
     exclusiveKeyboard: true

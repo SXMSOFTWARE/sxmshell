@@ -31,7 +31,7 @@ OverlayWindow {
         { id: "poweroff", key: "P", icon: "power_settings_new", label: I18n.t("Shut down"), confirm: true }
     ]
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-power"
     open: ShellState.powerOpen
     exclusiveKeyboard: true

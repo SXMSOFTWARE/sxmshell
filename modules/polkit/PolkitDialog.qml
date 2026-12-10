@@ -52,7 +52,7 @@ OverlayWindow {
         input.forceActiveFocus();
     }
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-polkit"
     open: agent.isActive
     exclusiveKeyboard: true

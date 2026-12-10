@@ -25,7 +25,7 @@ OverlayWindow {
     property bool hoverArmed: false
     property point pointerOrigin: Qt.point(-1, -1)
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-clipboard"
     open: ShellState.clipboardOpen
     exclusiveKeyboard: true

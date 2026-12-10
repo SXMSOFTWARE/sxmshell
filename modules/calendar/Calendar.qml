@@ -35,7 +35,7 @@ OverlayWindow {
         month = today.getMonth();
     }
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-calendar"
     open: ShellState.calendarOpen
     onDismissed: ShellState.calendarOpen = false

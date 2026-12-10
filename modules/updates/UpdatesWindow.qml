@@ -23,7 +23,7 @@ OverlayWindow {
 
     property bool upgradeArmed: false
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-updates"
     open: ShellState.updatesOpen
     exclusiveKeyboard: true

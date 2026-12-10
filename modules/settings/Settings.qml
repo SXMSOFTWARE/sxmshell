@@ -38,7 +38,7 @@ OverlayWindow {
         return Qt.resolvedUrl("pages/" + id.charAt(0).toUpperCase() + id.slice(1) + "Page.qml");
     }
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-settings"
     open: ShellState.settingsOpen
     exclusiveKeyboard: true
@@ -103,13 +103,27 @@ OverlayWindow {
 
         RowLayout {
             anchors.fill: parent
+            // Inside the border, so the sidebar doesn't paint over it.
+            anchors.margins: panel.border.width
             spacing: 0
 
-            // Sidebar
+            // Sidebar. clip doesn't round corners, so the sidebar rounds its
+            // own left side to match the panel; the patch squares the right.
             Rectangle {
+                id: sidebar
+
                 Layout.fillHeight: true
                 Layout.preferredWidth: 220
+                radius: panel.radius - panel.border.width
                 color: Theme.colors.surfaceContainerLow
+
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
+                    width: sidebar.radius
+                    color: sidebar.color
+                }
 
                 ColumnLayout {
                     anchors.fill: parent

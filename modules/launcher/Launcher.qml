@@ -41,7 +41,7 @@ OverlayWindow {
     readonly property bool inkReveal: Config.identity.intensity === "full" && Config.mascot.moments.inkLauncher && Theme.anim.enabled
     readonly property bool emptyStateCat: Config.identity.intensity !== "off"
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-launcher"
     open: ShellState.launcherOpen
     exclusiveKeyboard: true

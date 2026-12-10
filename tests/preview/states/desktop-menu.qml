@@ -41,6 +41,7 @@ QtObject {
     }
 
     function run() {
+        Config.wallpaper.backend = "shell";
         DesktopMenu.open(Quickshell.screens[0], 420, 300);
     }
 }

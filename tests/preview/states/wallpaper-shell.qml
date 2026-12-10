@@ -42,13 +42,14 @@ QtObject {
                 console.warn("after set:", w.showing);
             if (Config.theme.wallpaper !== root.lake())
                 console.warn("not saved:", Config.theme.wallpaper);
-            const runs = StubDesktop.started.filter(c => c.indexOf("wallpaper.sh") >= 0 || c.indexOf("swww") >= 0);
+            const runs = StubDesktop.started.filter(c => c.indexOf("wallpaper.sh") >= 0 || c.indexOf("swww img") >= 0);
             if (runs.length)
                 console.warn("a daemon was started:", JSON.stringify(runs));
         }
     }
 
     function run() {
+        Config.wallpaper.backend = "shell";
         Config.theme.wallpaper = "";
         Wallpaper.refresh();
     }

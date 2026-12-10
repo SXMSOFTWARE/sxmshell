@@ -76,7 +76,8 @@ Scope {
         asynchronous: true
         cache: false
         smooth: true
-        sourceSize.width: parent ? parent.width * 1.5 : 0
+        // Decoded at the screen size: a 4K picture is not kept at full size.
+        sourceSize: parent ? Qt.size(parent.width * Screen.devicePixelRatio, parent.height * Screen.devicePixelRatio) : undefined
         z: front ? 1 : 0
         opacity: front && status === Image.Ready ? 1 : (front ? 0 : 1)
         Behavior on opacity {

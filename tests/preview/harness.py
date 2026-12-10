@@ -68,6 +68,13 @@ def start(config=""):
     os.makedirs(os.path.join(cfg_home, "sxmshell"))
     if config:
         shutil.copy(config, os.path.join(cfg_home, "sxmshell", "config.json"))
+    else:
+        # The preview desktop paints its own wallpaper; the shell's background
+        # layer (wallpaper.backend "shell") would cover it and makes every
+        # software-rendered frame several times slower. States about the
+        # shell-drawn wallpaper switch it back on.
+        with open(os.path.join(cfg_home, "sxmshell", "config.json"), "w") as fh:
+            fh.write('{"wallpaper": {"backend": "swww"}}\n')
 
     problems = []
 

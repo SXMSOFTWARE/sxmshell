@@ -27,7 +27,7 @@ OverlayWindow {
     readonly property real cellWidth: Math.min(300, (width * 0.8 - (columns - 1) * Theme.spacing.lg) / columns)
     readonly property real cellHeight: cellWidth / Math.max(0.5, data_.aspect)
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-overview"
     open: ShellState.overviewOpen
     exclusiveKeyboard: true
@@ -56,6 +56,19 @@ OverlayWindow {
         data_ = OV.moveLocal(data_, address, workspace);
         Compositor.moveWindowTo(address, workspace);
         rereadAfterMove.restart();
+    }
+
+    // "+": one more tile, kept (workspaces.count), and the overview stays
+    // open so a window can be dragged onto it. Hyprland drops an empty
+    // workspace as soon as you leave it, so switching there alone showed
+    // nothing new.
+    function addWorkspace() {
+        const id = data_.workspaces.length + 1;
+        if (id > Config.workspaces.limit)
+            return;
+        Config.workspaces.count = Math.max(Config.workspaces.count, id);
+        data_ = OV.withCount(data_, id);
+        selected = id;
     }
 
     function newWorkspace() {
@@ -313,10 +326,7 @@ OverlayWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    ShellState.overviewOpen = false;
-                    Compositor.switchWorkspace(root.data_.workspaces.length + 1);
-                }
+                onClicked: root.addWorkspace()
             }
             Tooltip {
                 target: addArea
@@ -327,8 +337,11 @@ OverlayWindow {
                 anchors.fill: parent
                 keys: ["sxmshell-window"]
                 onDropped: d => {
-                    if (d.source && d.source.address)
-                        root.moveWindow(d.source.address, root.data_.workspaces.length + 1);
+                    if (!d.source || !d.source.address)
+                        return;
+                    const id = root.data_.workspaces.length + 1;
+                    Config.workspaces.count = Math.max(Config.workspaces.count, id);
+                    root.moveWindow(d.source.address, id);
                 }
             }
         }

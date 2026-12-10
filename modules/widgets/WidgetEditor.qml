@@ -32,7 +32,9 @@ WlrLayershell {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.alpha(Theme.colors.scrim, 0.35)
+        // Below the blur rule's ignore_alpha (0.3): a darker scrim would make
+        // Hyprland blur the whole screen, widgets included.
+        color: Theme.alpha(Theme.colors.scrim, 0.2)
         focus: true
         Keys.onEscapePressed: Widgets.editing = false
 

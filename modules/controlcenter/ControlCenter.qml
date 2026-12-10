@@ -18,7 +18,7 @@ OverlayWindow {
     readonly property bool barBottom: LayoutManager.panelEdge === "bottom"
     readonly property int edge: LayoutManager.panelInset
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-controlcenter"
     open: ShellState.controlCenterOpen
     onDismissed: ShellState.controlCenterOpen = false

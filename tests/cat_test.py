@@ -183,7 +183,53 @@ class Moods(unittest.TestCase):
         put("proc/sys/kernel/osrelease", "6.12.1-arch1-1\n")
         for pkg in ("bash-5.2-1", "fish-3.7-1", "kitty-0.36-1"):
             os.makedirs(os.path.join(d, "var/lib/pacman/local", pkg))
+        put("sys/class/dmi/id/product_name", "B550 AORUS ELITE\n")
+        put("sys/class/dmi/id/sys_vendor", "Gigabyte Technology Co., Ltd.\n")
+        os.makedirs(os.path.join(d, "var/lib/flatpak/app/app.zen_browser.zen"))
+        put("home/deniz/.config/gtk-3.0/settings.ini", "[Settings]\ngtk-theme-name=Adwaita-dark\ngtk-icon-theme-name=Papirus-Dark\n")
+        put("home/deniz/.config/kitty/kitty.conf", "font_family JetBrains Mono\nfont_size 11.0\n")
         return d
+
+    def test_sysinfo_fills_the_rest(self):
+        env = {"HOME": "/home/deniz", "LANG": "tr_TR.UTF-8", "KITTY_WINDOW_ID": "1"}
+        root = self.fake_root()
+        with open(os.path.join(root, "proc/meminfo"), "a") as f:
+            f.write("SwapTotal:       8388604 kB\nSwapFree:        8388604 kB\n")
+        lspci = '01:00.0 "VGA compatible controller" "Advanced Micro Devices, Inc. [AMD/ATI]" "Navi 22 [Radeon RX 6700/6700 XT/6750 XT / 6800M/6850M XT]" -rc1 "XFX Limited" "Device 6701"\n'
+        info = dict(cat.sysinfo(root, env, shell="fish", run=lambda cmd: lspci if cmd[0] == "lspci" else ""))
+        self.assertEqual(info["GPU"], "AMD Radeon RX 6700/6700 XT/6750 XT")
+        self.assertEqual(info["Host"], "B550 AORUS ELITE")
+        self.assertEqual(info["Swap"], "0.0 GiB / 8.0 GiB")
+        self.assertEqual(info["Packages"], "3 (pacman), 1 (flatpak)")
+        self.assertEqual(info["Theme"], "Adwaita-dark")
+        self.assertEqual(info["Icons"], "Papirus-Dark")
+        self.assertEqual(info["Font"], "JetBrains Mono 11")
+        self.assertEqual(info["Locale"], "tr_TR.UTF-8")
+        self.assertIn("Disk (/)", info)
+
+    def test_gpu_names(self):
+        nv = '01:00.0 "VGA compatible controller" "NVIDIA Corporation" "AD104 [GeForce RTX 4070]" -ra1 "ASUSTeK" "Device"\n'
+        self.assertEqual(cat._gpu(nv), "NVIDIA GeForce RTX 4070")
+        intel = '00:02.0 "VGA compatible controller" "Intel Corporation" "Alder Lake-P GT2 [Iris Xe Graphics]" -r0c "Lenovo" "Device"\n'
+        self.assertEqual(cat._gpu(intel), "Intel Iris Xe Graphics")
+        two = nv + '00:02.0 "Display controller" "Advanced Micro Devices, Inc. [AMD/ATI]" "Raphael" -rc1 "x" "y"\n'
+        self.assertEqual(cat._gpu(two), "NVIDIA GeForce RTX 4070, AMD Raphael")
+        self.assertEqual(cat._gpu('00:1f.3 "Audio device" "Intel Corporation" "HDA"\n'), "")
+        self.assertEqual(cat._gpu(""), "")
+
+    def test_live_frame_redraws_only_the_cat(self):
+        seq = cat.live_frame(["ab", "c"], top=5, cat_w=4)
+        self.assertTrue(seq.startswith("\x1b7"))
+        self.assertTrue(seq.endswith("\x1b8"))
+        self.assertIn("\x1b[5;1Hab  ", seq)
+        self.assertIn("\x1b[6;1Hc   ", seq)
+        # Erasing to the end of the line would wipe the info beside the cat.
+        self.assertNotIn("\x1b[K", seq)
+
+    def test_fish_hook_stops_the_live_greeting(self):
+        f = cat.hook("fish")
+        self.assertIn("fish_preexec", f)
+        self.assertIn("sxm-cat-greet.$fish_pid", f)
 
     def test_sysinfo_reads_the_system(self):
         env = {"HYPRLAND_INSTANCE_SIGNATURE": "x", "KITTY_WINDOW_ID": "1", "TERM": "xterm-kitty"}
@@ -196,7 +242,7 @@ class Moods(unittest.TestCase):
         self.assertEqual(info["Terminal"], "kitty")
         self.assertEqual(info["CPU"], "AMD Ryzen 7 5800X (2)")
         self.assertEqual(info["Memory"], "4.1 GiB / 15.5 GiB")
-        self.assertEqual(info["Packages"], "3 (pacman)")
+        self.assertEqual(info["Packages"], "3 (pacman), 1 (flatpak)")
 
     def test_sysinfo_leaves_out_what_it_cannot_read(self):
         import tempfile

@@ -115,3 +115,11 @@ function moveLocal(data, address, target) {
     list[target - 1].windows.push(win);
     return { workspaces: list, active: data.active, aspect: data.aspect };
 }
+
+// At least `count` tiles: empty ones added after the last.
+function withCount(data, count) {
+    const list = data.workspaces.slice();
+    for (let id = list.length + 1; id <= count; id++)
+        list.push({ id: id, windows: [] });
+    return { workspaces: list, active: data.active, aspect: data.aspect };
+}

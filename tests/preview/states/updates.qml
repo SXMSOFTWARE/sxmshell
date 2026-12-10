@@ -11,14 +11,20 @@ QtObject {
 
     property bool checked: false
     property int grabAt: 1250
-    property int finishAt: 1800
+    property int finishAt: 1900
 
     function win() {
         return StubDesktop.windowByNamespace("sxmshell-updates");
     }
+    // The upgrade runs in a terminal the shell waits for, so the list is
+    // checked again when it closes.
     function upgrades() {
-        return StubDesktop.detached.filter(c => c.indexOf("-Syu") >= 0);
+        return StubDesktop.started.filter(c => c.indexOf("-Syu") >= 0);
     }
+    function checks() {
+        return StubDesktop.started.filter(c => c.indexOf("checkupdates") >= 0).length;
+    }
+    property int checksBefore: 0
 
     property Timer check: Timer {
         interval: 1200
@@ -44,10 +50,21 @@ QtObject {
         interval: 1700
         running: true
         onTriggered: {
-            root.checked = true;
+            root.checksBefore = root.checks();
             root.win().upgrade();
             if (root.upgrades().length !== 1)
-                console.warn("second press did not upgrade:", JSON.stringify(StubDesktop.detached));
+                console.warn("second press did not upgrade:", JSON.stringify(StubDesktop.started));
+            else if (root.upgrades()[0].indexOf("bash") < 0)
+                console.warn("the pause needs bash (read -n1):", root.upgrades()[0]);
+        }
+    }
+    property Timer after: Timer {
+        interval: 1750
+        running: true
+        onTriggered: {
+            root.checked = true;
+            if (root.checks() <= root.checksBefore)
+                console.warn("no check after the upgrade terminal closed");
         }
     }
 

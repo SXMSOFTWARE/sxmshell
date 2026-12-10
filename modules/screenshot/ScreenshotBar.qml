@@ -36,7 +36,7 @@ Scope {
 
         property int current: 0
 
-        screen: Compositor.focusedScreen
+        screen: pinnedScreen
         namespace: "sxmshell-screenshot"
         open: ShellState.screenshotOpen
         exclusiveKeyboard: true

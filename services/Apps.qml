@@ -117,7 +117,15 @@ Singleton {
             Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
+    // An image URL for the entry's icon, or "" when the icon theme has none
+    // (callers then draw their own fallback; Qt's fallback is a magenta
+    // "missing" square). Flatpak and AppImage entries often name a file.
     function iconFor(entry) {
-        return Quickshell.iconPath(entry?.icon || "", "application-x-executable");
+        const icon = entry?.icon || "";
+        if (icon.startsWith("/"))
+            return "file://" + icon;
+        if (icon.includes("://"))
+            return icon;
+        return icon ? Quickshell.iconPath(icon, true) : "";
     }
 }

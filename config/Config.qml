@@ -47,6 +47,15 @@ Singleton {
         file.writeAdapter();
     }
 
+    // Settings whose defaults changed, for a config file written before.
+    function migrate() {
+        if (adapter.workspaces.rev < 1) {
+            if (adapter.workspaces.count === 6)
+                adapter.workspaces.count = 5;
+            adapter.workspaces.rev = 1;
+        }
+    }
+
     // Make sure ~/.config/sxmshell exists before the file is opened.
     Process {
         running: true
@@ -59,7 +68,10 @@ Singleton {
 
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.ready = true
+        onLoaded: {
+            root.migrate();
+            root.ready = true;
+        }
         onAdapterUpdated: writeAdapter()
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound)
@@ -149,7 +161,9 @@ Singleton {
             }
 
             property JsonObject workspaces: JsonObject {
-                property int count: 6
+                property int count: 5
+                // 1: the default count went from 6 to 5 (an untouched 6 becomes 5).
+                property int rev: 0
                 // Super+N opens the first unused workspace, up to this many.
                 property int limit: 10
                 property bool showEmpty: true

@@ -22,7 +22,7 @@ QtObject {
             const w = root.win();
             if (!w || !w.open)
                 return console.warn("overview not open");
-            if (w.data_.workspaces.length !== 6 || w.data_.workspaces[1].windows.length !== 2)
+            if (w.data_.workspaces.length !== 5 || w.data_.workspaces[1].windows.length !== 2)
                 return console.warn("workspaces:", JSON.stringify(w.data_.workspaces.map(x => x.windows.length)));
             if (w.selected !== 2)
                 console.warn("starts on the active workspace:", w.selected);

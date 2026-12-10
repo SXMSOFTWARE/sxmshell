@@ -36,7 +36,7 @@ OverlayWindow {
     onLiveTargetsChanged: if (liveTargets.indexOf(liveTarget) < 0)
         liveTarget = ""
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-wallpaper"
     open: ShellState.wallpaperOpen
     exclusiveKeyboard: true

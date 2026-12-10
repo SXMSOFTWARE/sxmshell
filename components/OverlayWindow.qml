@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.integrations
 import qs.themes
 
 // Full-screen transparent layer used by popups (launcher, control center).
@@ -14,6 +15,10 @@ WlrLayershell {
     property real scrimOpacity: 0
     readonly property bool shown: open || hideDelay.running
     default property alias content: contentLayer.data
+
+    // The screen it opened on. Popups set `screen: pinnedScreen`, so one that
+    // is open stays on its monitor when focus moves to another one.
+    property var pinnedScreen: Compositor.focusedScreen
 
     signal dismissed
 
@@ -30,8 +35,12 @@ WlrLayershell {
         right: true
     }
 
-    onOpenChanged: if (!open)
-        hideDelay.restart()
+    onOpenChanged: {
+        if (open)
+            pinnedScreen = Compositor.focusedScreen;
+        else
+            hideDelay.restart();
+    }
 
     Timer {
         id: hideDelay

@@ -1703,15 +1703,25 @@ test("Displays.configText adds the primary screen's workspace rule", () => {
     assert.ok(t.includes("exec-once = xrandr --output HDMI-A-1 --primary"), t);
 });
 
-test("Hypr.moveWindow: silent move, or focus then move with a Lua config", () => {
+test("Hypr.moveWindow: one silent move by address, classic or Lua", () => {
     assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 3, false)), ["movetoworkspacesilent 3,address:0x2a"]);
-    assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 3, true)), ['hl.dsp.focus({ window = "address:0x2a" })', "hl.dsp.window.move({ workspace = 3 })"]);
+    // Focusing first would move whatever had focus if the focus failed.
+    assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 3, true)), ['hl.dsp.window.move({ workspace = 3, follow = false, window = "address:0x2a" })']);
 });
 
 test("Hypr.moveWindow refuses odd addresses and workspaces", () => {
     assert.deepStrictEqual(plain(HY.moveWindow("0x2a; exit", 3, false)), []);
     assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 0, true)), []);
     assert.deepStrictEqual(plain(HY.moveWindow("0x2a", "2,address:0x1", false)), []);
+});
+
+test("Overview.withCount: adds empty tiles up to count, keeps the rest", () => {
+    const d = { workspaces: [{ id: 1, windows: [{ address: "0x1" }] }, { id: 2, windows: [] }], active: 1, aspect: 1.5 };
+    const more = OV.withCount(d, 4);
+    assert.deepStrictEqual(plain(more.workspaces.map(w => w.id)), [1, 2, 3, 4]);
+    assert.strictEqual(more.workspaces[0].windows.length, 1);
+    assert.strictEqual(more.active, 1);
+    assert.strictEqual(OV.withCount(d, 1).workspaces.length, 2);
 });
 
 test("Overview.firstEmpty: the lowest unused workspace up to the limit", () => {
@@ -1795,6 +1805,19 @@ test("Disks.parse lists filesystems: system ones flagged, swap and empty skipped
     assert.strictEqual(l.find(d => d.path === "/dev/nvme0n1p1").system, true);
     assert.strictEqual(l.find(d => d.path === "/dev/sdb").mounted, "/run/media/deniz/Yedek");
     assert.deepStrictEqual(plain(DK.parse("not json")), []);
+});
+
+test("Disks.parse: a btrfs root listed by a subvolume is still the system disk", () => {
+    const j = JSON.stringify({ blockdevices: [{ name: "nvme0n1", type: "disk", model: "Samsung", children: [
+        { name: "nvme0n1p2", path: "/dev/nvme0n1p2", type: "part", fstype: "btrfs", size: 5e11, mountpoints: ["/var/log", "/home", "/", "/var/cache/pacman/pkg"] },
+        { name: "nvme0n1p3", path: "/dev/nvme0n1p3", type: "part", fstype: "ext4", size: 1e11, mountpoints: ["/var/lib/docker"] },
+        { name: "nvme0n1p4", path: "/dev/nvme0n1p4", type: "part", fstype: "ext4", size: 1e11, mountpoints: ["/mnt/data"] }] }] });
+    const l = plain(DK.parse(j));
+    const root = l.find(d => d.path === "/dev/nvme0n1p2");
+    assert.strictEqual(root.system, true);
+    assert.strictEqual(root.mounted, "/");
+    assert.strictEqual(l.find(d => d.path === "/dev/nvme0n1p3").system, true);
+    assert.strictEqual(l.find(d => d.path === "/dev/nvme0n1p4").system, false);
 });
 
 test("Disks.size reads like a file manager", () => {

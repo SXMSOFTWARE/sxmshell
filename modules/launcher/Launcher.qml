@@ -41,7 +41,7 @@ OverlayWindow {
     readonly property bool inkReveal: Config.identity.intensity === "full" && Config.mascot.moments.inkLauncher && Theme.anim.enabled
     readonly property bool emptyStateCat: Config.identity.intensity !== "off"
 
-    screen: Compositor.focusedScreen
+    screen: pinnedScreen
     namespace: "sxmshell-launcher"
     open: ShellState.launcherOpen
     exclusiveKeyboard: true
@@ -382,13 +382,12 @@ OverlayWindow {
                             radius: Theme.shape.medium
                             color: Theme.colors.surfaceContainer
 
-                            Image {
+                            AppIcon {
                                 anchors.centerIn: parent
                                 width: 36
                                 height: 36
-                                sourceSize: Qt.size(72, 72)
                                 source: Apps.iconFor(recent.modelData)
-                                asynchronous: true
+                                name: recent.modelData.name
                             }
                             StateLayer {
                                 id: recentLayer
@@ -479,12 +478,11 @@ OverlayWindow {
                         anchors.rightMargin: Theme.spacing.md
                         spacing: Theme.spacing.md
 
-                        Image {
+                        AppIcon {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
-                            sourceSize: Qt.size(64, 64)
                             source: Apps.iconFor(entry.modelData)
-                            asynchronous: true
+                            name: entry.modelData.name
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -517,13 +515,12 @@ OverlayWindow {
                         anchors.centerIn: parent
                         width: parent.width - 8
                         spacing: Theme.spacing.xs
-                        Image {
+                        AppIcon {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 48
                             height: 48
-                            sourceSize: Qt.size(96, 96)
                             source: Apps.iconFor(entry.modelData)
-                            asynchronous: true
+                            name: entry.modelData.name
                         }
                         StyledText {
                             width: parent.width

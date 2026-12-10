@@ -83,7 +83,8 @@ class Integration(unittest.TestCase):
     def test_starts_shell_and_clipboard_watchers(self):
         log = run(global_=False)
         self.assertIn("hyprland.start", log["on"])
-        self.assertIn("qs -c sxmshell", log["exec"])
+        # Through the start script: flatpak apps and the icon theme.
+        self.assertIn("~/.config/quickshell/sxmshell/scripts/start.sh", log["exec"])
         self.assertIn("wl-paste --type text --watch cliphist store", log["exec"])
         self.assertIn("wl-paste --type image --watch cliphist store", log["exec"])
 
@@ -122,7 +123,7 @@ class Integration(unittest.TestCase):
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
         self.assertEqual(len(keys(log)), 19)
-        self.assertIn("qs -c sxmshell", log["exec"])
+        self.assertIn("~/.config/quickshell/sxmshell/scripts/start.sh", log["exec"])
         warn = [c for c in log["exec"] if "notify-send" in c]
         self.assertEqual(len(warn), 1)
         self.assertIn("layer", warn[0])

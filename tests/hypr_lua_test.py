@@ -91,15 +91,15 @@ class Integration(unittest.TestCase):
         b = keys(run(**{"global": True}))
         self.assertEqual(b["SUPER + SPACE"]["action"], {"kind": "global", "arg": "sxmshell:launcher"})
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "global", "arg": "sxmshell:lock"})
-        self.assertEqual(b["Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-screen"})
-        self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-region"})
+        self.assertEqual(b["Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot"})
+        self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-screen"})
         self.assertEqual(len(b), 18)
 
     def test_falls_back_to_ipc_without_global(self):
         b = keys(run())
         self.assertEqual(b["SUPER + SPACE"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call launcher toggle"})
         self.assertEqual(b["SUPER + SHIFT + N"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call notifications toggleDnd"})
-        self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call screenshot capture region"})
+        self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call screenshot capture screen"})
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call lock lock"})
         self.assertEqual(len(b), 18)
 
@@ -116,7 +116,7 @@ class Integration(unittest.TestCase):
         noanim = {r["match"]["namespace"] for r in rules if r.get("no_anim")}
         self.assertIn("^sxmshell-launcher$", noanim)
         self.assertIn("^sxmshell-overview$", noanim)
-        self.assertEqual(len(noanim), 11)
+        self.assertEqual(len(noanim), 14)
 
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)

@@ -83,6 +83,10 @@ Scope {
         function open(): void {
             ShellState.toggleScreenshot();
         }
+        // Freeze the screen, pick a region and draw on it.
+        function edit(): void {
+            Screenshot.edit();
+        }
         // region | window | screen
         function capture(mode: string): void {
             Screenshot.capture(mode);
@@ -234,6 +238,13 @@ Scope {
     GlobalShortcut {
         appid: "sxmshell"
         name: "screenshot"
+        description: "Screenshot: pick a region and draw on it"
+        onPressed: Screenshot.edit()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "screenshot-bar"
         description: "Screenshot: choose region, window or screen"
         onPressed: ShellState.toggleScreenshot()
     }

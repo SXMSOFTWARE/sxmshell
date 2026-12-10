@@ -256,6 +256,14 @@ ColumnLayout {
                 onClicked: Config.session.lockBeforeSleep = !Config.session.lockBeforeSleep
             }
         }
+        SettingRow {
+            label: I18n.t("Start locked")
+            description: I18n.t("Lock as soon as the shell starts. Only for automatic login: the login screen (SDDM) already asks for your password.")
+            Switch {
+                checked: Config.session.lockAtStart
+                onClicked: Config.session.lockAtStart = !Config.session.lockAtStart
+            }
+        }
     }
 
     Section {

@@ -286,6 +286,9 @@ Singleton {
                 // Seconds to wait for PAM before giving the field back.
                 property int pamTimeout: 30
                 property bool lockBeforeSleep: true
+                // Lock as soon as the shell starts: with automatic login, the
+                // lock screen is where you sign in.
+                property bool lockAtStart: false
                 property list<string> lockCommand: ["loginctl", "lock-session"]
                 property list<string> suspendCommand: ["systemctl", "suspend"]
                 property list<string> rebootCommand: ["systemctl", "reboot"]

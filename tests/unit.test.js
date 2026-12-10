@@ -1895,4 +1895,20 @@ test("Keybinds.confBatch: the same for a classic config", () => {
     assert.ok(b.includes("keyword bind SUPER,M,movewindow,mon:+1"), b);
 });
 
+const LG = tryLoad("core/Logind.js");
+
+test("Logind.sessionPath: the object path from gdbus call", () => {
+    assert.ok(!LG.__error, "Logind.js did not load: " + LG.__error);
+    assert.strictEqual(LG.sessionPath("(objectpath '/org/freedesktop/login1/session/_32',)\n"), "/org/freedesktop/login1/session/_32");
+    assert.strictEqual(LG.sessionPath("Error: GDBus.Error:org.freedesktop.login1.NoSuchSession"), "");
+});
+
+test("Logind.isLock: our session's Lock signal only", () => {
+    const p = "/org/freedesktop/login1/session/_32";
+    assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_32: org.freedesktop.login1.Session.Lock ()", p), true);
+    assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_35: org.freedesktop.login1.Session.Lock ()", p), false);
+    assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_32: org.freedesktop.login1.Session.Unlock ()", p), false);
+    assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_32: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])", p), false);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

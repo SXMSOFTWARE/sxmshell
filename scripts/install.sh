@@ -384,9 +384,9 @@ restart_shell() {
     run hyprctl reload >/dev/null || true
     run pkill -f "qs -c sxmshell" || true
     if [ "$DRY" = 1 ]; then
-        printf '   [dry-run] setsid -f qs -c sxmshell\n'
+        printf '   [dry-run] setsid -f %s\n' "$TARGET/scripts/start.sh"
     else
-        setsid -f qs -c sxmshell >/dev/null 2>&1
+        setsid -f "$TARGET/scripts/start.sh" >/dev/null 2>&1
     fi
     say "SxMshell started. SUPER+SPACE: launcher, SUPER+A: control center."
 }

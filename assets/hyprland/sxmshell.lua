@@ -7,6 +7,8 @@
 -- differently, the rest still loads and a notification says what was skipped.
 
 local shell = "qs -c sxmshell"
+-- Starts the shell with flatpak apps and an icon theme (see the script).
+local start = "~/.config/quickshell/sxmshell/scripts/start.sh"
 local problems = {}
 
 local function try(what, fn)
@@ -20,7 +22,7 @@ end
 -- Start the shell and the clipboard history watchers with Hyprland.
 try("autostart", function()
     hl.on("hyprland.start", function()
-        hl.exec_cmd(shell)
+        hl.exec_cmd(start)
         hl.exec_cmd("wl-paste --type text --watch cliphist store")
         hl.exec_cmd("wl-paste --type image --watch cliphist store")
     end)

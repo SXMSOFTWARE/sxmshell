@@ -85,7 +85,7 @@ Quickshell looks for named configs in `~/.config/quickshell/<name>/shell.qml`.
 ```sh
 git clone https://github.com/SXMSOFTWARE/sxmshell.git ~/sxmshell
 ln -sfn ~/sxmshell ~/.config/quickshell/sxmshell   # or: ./scripts/install.sh --link
-qs -c sxmshell                                     # try it
+qs -c sxmshell                                     # try it (autostart uses scripts/start.sh: flatpak apps + icon theme)
 ```
 
 With a symlink, `git pull` updates the shell and Quickshell hot-reloads it.

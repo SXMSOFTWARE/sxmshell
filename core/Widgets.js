@@ -262,3 +262,26 @@ function coerceSetting(field, value) {
 function formFields(m, lock) {
     return ((m && m.settings) || []).filter(s => lock || !s.hidden);
 }
+
+// Output of scripts/widget-install.sh.
+function parseInstall(out) {
+    const installed = [], errors = [];
+    for (const line of String(out || "").split("\n")) {
+        if (line.indexOf("#installed ") === 0)
+            installed.push(line.slice(11).split(" ")[0]);
+        else if (line.indexOf("#error ") === 0)
+            errors.push(line.slice(7));
+    }
+    return { installed: installed, errors: errors };
+}
+
+// The repository address typed in Settings, as widget-install.sh takes it
+// (https://host/path or owner/repo on GitHub), or "" when it is not one.
+function sourceUrl(text) {
+    const t = String(text || "").trim();
+    if (/^https:\/\/[A-Za-z0-9.-]+\/[^\s]+$/.test(t))
+        return t;
+    if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(t))
+        return t;
+    return "";
+}

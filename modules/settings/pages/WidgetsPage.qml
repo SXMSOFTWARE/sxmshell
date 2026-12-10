@@ -179,6 +179,33 @@ ColumnLayout {
     }
 
     Section {
+        title: I18n.t("Get widgets")
+        note: Widgets.installError !== "" ? Widgets.installError : I18n.t("A git repository with one widget, or one folder per widget. It is copied to %1; nothing in it runs until you review and allow it below.", [Widgets.userDir.replace(Paths.home, "~")])
+
+        SettingRow {
+            label: I18n.t("Repository")
+            description: Widgets.installStatus !== "" ? Widgets.installStatus : I18n.t("https://… or owner/repo on GitHub")
+            Row {
+                spacing: Theme.spacing.sm
+                Field {
+                    id: source
+                    objectName: "widgetSource"
+                    width: 260
+                    mono: true
+                    placeholder: "owner/repo"
+                    onCommitted: t => Widgets.install(t)
+                }
+                TextButton {
+                    primary: true
+                    busy: Widgets.installing
+                    text: I18n.t("Install")
+                    onClicked: Widgets.install(source.value)
+                }
+            }
+        }
+    }
+
+    Section {
         title: I18n.t("Available")
         note: I18n.t("Third-party widgets go in %1, one folder each. They run inside the shell with its rights, so only allow code you trust.", [Widgets.userDir.replace(Paths.home, "~")])
 
@@ -204,6 +231,24 @@ ColumnLayout {
                             visible: !item.modelData.builtIn
                             text: item.reviewing ? I18n.t("Close") : I18n.t("Review")
                             onClicked: page.open = item.reviewing ? "" : "review:" + item.modelData.dir
+                        }
+                        TextButton {
+                            visible: !item.modelData.builtIn && (Config.widgets.sources ?? {})[item.modelData.id] !== undefined
+                            text: I18n.t("Update")
+                            onClicked: Widgets.update(item.modelData.id)
+                        }
+                        TextButton {
+                            visible: !item.modelData.builtIn && item.modelData.id !== undefined
+                            primary: page.armed === "rm:" + item.modelData.id
+                            text: page.armed === "rm:" + item.modelData.id ? I18n.t("Again to delete") : I18n.t("Delete")
+                            onClicked: {
+                                if (page.armed === "rm:" + item.modelData.id) {
+                                    Widgets.uninstall(item.modelData.id);
+                                    page.armed = "";
+                                } else {
+                                    page.armed = "rm:" + item.modelData.id;
+                                }
+                            }
                         }
                         TextButton {
                             visible: item.allowed

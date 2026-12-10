@@ -351,6 +351,9 @@ Singleton {
                 // Lock screen: { id, widget, slot, style, opacity, settings };
                 // built-in widgets only (see Widgets.js lockAllowed).
                 property var lock: []
+                // Where installed third-party widgets came from: id -> URL
+                // (Settings -> Widgets -> Get widgets; used to update).
+                property var sources: ({})
             }
         }
     }

@@ -89,7 +89,10 @@ Hyprland:
 | `Super + Esc` | power menu |
 | `Super + V` | clipboard history |
 | `Super + W` | wallpaper picker |
-| `Super + Tab` | workspace overview |
+| `Super + Tab`, `Super + O` | workspace overview |
+| `Super + Q` | close the window |
+| `Super + Enter` | terminal (kitty) |
+| `Super + F` / `Super + T` | fullscreen / floating window |
 | `Super + Shift + S` | screenshot (`Print`: screen, `Shift + Print`: region) |
 | `Super + Shift + N` | Silent mode |
 

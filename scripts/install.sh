@@ -28,8 +28,8 @@ LUA_KEYS='require("sxmshell-media-keys")'
 LUA_OFF="-- disabled by sxmshell: "
 # Example-config binds on keys SxMshell uses: SUPER+Q (close), O, F, T,
 # RETURN, V (clipboard) and SUPER+SHIFT+S (screenshot).
-LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ (Q|O|F|T|RETURN|Return|V|SHIFT \+ S)",'
-CONF_CLASH='^bind[[:space:]]*=[[:space:]]*\$mainMod,[[:space:]]*(Q|O|F|T|RETURN|Return|V),|^bind[[:space:]]*=[[:space:]]*\$mainMod SHIFT,[[:space:]]*S,'
+LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ (Q|O|F|T|N|RETURN|Return|V|SHIFT \+ S)",'
+CONF_CLASH='^bind[[:space:]]*=[[:space:]]*\$mainMod,[[:space:]]*(Q|O|F|T|N|RETURN|Return|V),|^bind[[:space:]]*=[[:space:]]*\$mainMod SHIFT,[[:space:]]*S,'
 
 YES=0 DRY=0 PACKAGES=1 MODE=install
 for arg in "$@"; do

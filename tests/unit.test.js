@@ -1703,4 +1703,32 @@ test("Displays.configText adds the primary screen's workspace rule", () => {
     assert.ok(t.includes("exec-once = xrandr --output HDMI-A-1 --primary"), t);
 });
 
+test("Hypr.moveWindow: silent move, or focus then move with a Lua config", () => {
+    assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 3, false)), ["movetoworkspacesilent 3,address:0x2a"]);
+    assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 3, true)), ['hl.dsp.focus({ window = "address:0x2a" })', "hl.dsp.window.move({ workspace = 3 })"]);
+});
+
+test("Hypr.moveWindow refuses odd addresses and workspaces", () => {
+    assert.deepStrictEqual(plain(HY.moveWindow("0x2a; exit", 3, false)), []);
+    assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 0, true)), []);
+    assert.deepStrictEqual(plain(HY.moveWindow("0x2a", "2,address:0x1", false)), []);
+});
+
+test("Overview.firstEmpty: the lowest unused workspace up to the limit", () => {
+    assert.strictEqual(OV.firstEmpty([1, 2, 4], 10), 3);
+    assert.strictEqual(OV.firstEmpty([], 10), 1);
+    assert.strictEqual(OV.firstEmpty([1, 2, 3], 3), -1);
+    assert.strictEqual(OV.firstEmpty([1, -98, 2], 10), 3);
+});
+
+test("Overview.moveLocal moves a window between workspaces in the model", () => {
+    const d = { active: 1, aspect: 1.7, workspaces: [{ id: 1, windows: [{ address: "0xa" }, { address: "0xb" }] }, { id: 2, windows: [] }] };
+    const n = OV.moveLocal(d, "0xa", 2);
+    assert.deepStrictEqual(plain(n.workspaces.map(w => w.windows.map(x => x.address))), [["0xb"], ["0xa"]]);
+    assert.strictEqual(d.workspaces[0].windows.length, 2, "the old model is not changed");
+    assert.strictEqual(OV.moveLocal(d, "0xa", 1), d, "same workspace: unchanged");
+    const grown = OV.moveLocal(d, "0xb", 4);
+    assert.deepStrictEqual(plain(grown.workspaces.map(w => w.id)), [1, 2, 3, 4]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

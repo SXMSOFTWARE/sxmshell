@@ -281,6 +281,7 @@
     "Needs cava; install it to see audio levels": "cava gerekli; ses seviyelerini görmek için kurun",
     "NetworkManager (nmcli) is not available.": "NetworkManager (nmcli) kullanılamıyor.",
     "NetworkManager unavailable": "NetworkManager kullanılamıyor",
+    "New workspace (N)": "Yeni çalışma alanı (N)",
     "Next category": "Sonraki kategori",
     "Next to the media section, or first on the right, unless the layout places it": "Düzen kendisi yerleştirmiyorsa medya bölümünün yanında, yoksa sağda en başta",
     "Next to the track while something plays": "Bir şey çalarken parçanın yanında",

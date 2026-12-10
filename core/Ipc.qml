@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.config
+import qs.integrations
 import qs.services
 
 // External control.
@@ -127,6 +128,15 @@ Scope {
     }
 
     IpcHandler {
+        target: "workspaces"
+
+        // The first unused workspace (up to workspaces.limit, 10).
+        function create(): void {
+            Compositor.newWorkspace();
+        }
+    }
+
+    IpcHandler {
         target: "power"
 
         function toggle(): void {
@@ -247,6 +257,13 @@ Scope {
         name: "screenshot-bar"
         description: "Screenshot: choose region, window or screen"
         onPressed: ShellState.toggleScreenshot()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "workspace-new"
+        description: "Open the first unused workspace"
+        onPressed: Compositor.newWorkspace()
     }
 
     GlobalShortcut {

@@ -146,6 +146,8 @@ Singleton {
 
             property JsonObject workspaces: JsonObject {
                 property int count: 6
+                // Super+N opens the first unused workspace, up to this many.
+                property int limit: 10
                 property bool showEmpty: true
                 property bool perMonitor: false
                 property bool showNumbers: true

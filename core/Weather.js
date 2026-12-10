@@ -70,7 +70,9 @@ function parseForecast(text) {
         icon: d.icon,
         unit: (j.current_units && j.current_units.temperature_2m) || "°",
         windUnit: (j.current_units && j.current_units.wind_speed_10m) || "",
-        days: days
+        days: days,
+        sunrise: (daily.sunrise || [])[0] || "",
+        sunset: (daily.sunset || [])[0] || ""
     };
 }
 
@@ -105,7 +107,7 @@ function geocodeUrl(name) {
 function forecastUrl(lat, lon, units) {
     let u = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
         + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m"
-        + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+        + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
         + "&forecast_days=4&timezone=auto";
     if (units === "imperial")
         u += "&temperature_unit=fahrenheit&wind_speed_unit=mph";

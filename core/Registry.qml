@@ -26,6 +26,8 @@ Singleton {
             "visualizer": "Visualizer.qml",
             "notifications": "Notifications.qml",
             "privacy": "Privacy.qml",
+            "status": "Status.qml",
+            "keyboard": "Keyboard.qml",
             "controlcenter": "ControlCenterButton.qml"
         })
 

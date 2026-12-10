@@ -61,6 +61,9 @@ PACMAN_PKGS=(
     pacman-contrib curl            # checkupdates for the update count; weather
     cliphist wl-clipboard          # clipboard history (Super+V)
     grim slurp                     # screenshots (Super+Shift+S)
+    wf-recorder hyprpicker         # screen recording, colour picker
+    tesseract tesseract-data-eng tesseract-data-tur  # text from the screen
+    imagemagick                    # dark/light by the wallpaper
     swww                           # wallpaper picker (Super+W)
     udisks2 gvfs ntfs-3g exfatprogs  # other disks: Thunar and Settings -> Disks
     dconf gnome-themes-extra       # GTK apps in dark mode (gsettings, Adwaita-dark)

@@ -5,6 +5,7 @@ import qs.core
 import qs.components
 import qs.themes
 import qs.config
+import qs.services
 
 // A row of bar sections. Each section is loaded by URL so a failing one
 // (missing hardware, missing optional Quickshell module) just disappears.
@@ -14,6 +15,7 @@ Item {
     property var sections: []
     property var barWindow
     property bool island: true
+    readonly property var focusKeep: ["launcher", "workspaces", "clock", "privacy", "status", "battery", "keyboard", "controlcenter"]
 
     readonly property int padding: island ? Theme.spacing.xs : 0
     implicitWidth: row.implicitWidth + padding * 2
@@ -66,8 +68,11 @@ Item {
                 // binding the loader to it would deadlock at false.
                 readonly property bool shown: status === Loader.Ready && item !== null && (item.shown ?? true)
 
-                visible: shown
-                width: shown ? item.implicitWidth : 0
+                // A focus session keeps the bar quiet: only what is needed
+                // to work stays (Config.focus.slimBar).
+                readonly property bool quieted: Focus.active && Config.focus.slimBar && root.focusKeep.indexOf(modelData) < 0
+                visible: shown && !quieted
+                width: shown && !quieted ? item.implicitWidth : 0
                 onShownChanged: row.shownCount += shown ? 1 : -1
                 Component.onDestruction: if (shown)
                     row.shownCount -= 1

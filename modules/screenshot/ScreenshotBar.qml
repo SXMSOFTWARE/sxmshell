@@ -27,6 +27,17 @@ Scope {
     readonly property var delays: [0, 3, 5, 10]
     readonly property var editors: ["", "satty", "swappy"]
 
+    function tool(act) {
+        if (act === "stop")
+            Recorder.stop();
+        else if (act === "region" || act === "screen")
+            Recorder.start(act);
+        else if (act === "color")
+            ColorPicker.pick();
+        else if (act === "ocr")
+            Ocr.read();
+    }
+
     function cycle(list, value) {
         return list[(list.indexOf(value) + 1) % list.length];
     }
@@ -114,6 +125,14 @@ Scope {
                         Config.screenshot.editor = scope.cycle(scope.editors, Config.screenshot.editor);
                     else if (k === Qt.Key_D)
                         Config.screenshot.delay = scope.cycle(scope.delays, Config.screenshot.delay);
+                    else if (k === Qt.Key_R)
+                        scope.tool(Recorder.recording ? "stop" : "region");
+                    else if (k === Qt.Key_F && !Recorder.recording)
+                        scope.tool("screen");
+                    else if (k === Qt.Key_P && !Recorder.recording)
+                        scope.tool("color");
+                    else if (k === Qt.Key_T && !Recorder.recording)
+                        scope.tool("ocr");
                     else
                         return;
                     event.accepted = true;
@@ -257,6 +276,94 @@ Scope {
                     text: I18n.t("Copy and save are both off: the capture would go nowhere")
                     font.pixelSize: Theme.font.small
                     color: Theme.colors.accent
+                }
+
+                Hairline {
+                    Layout.fillWidth: true
+                }
+
+                // More tools: recording, a colour, text from the screen.
+                Row {
+                    objectName: "screenTools"
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: Theme.spacing.xs
+
+                    Repeater {
+                        model: Recorder.recording ? [
+                            { key: "R", icon: "stop_circle", label: I18n.t("Stop recording") + "  " + Recorder.time, act: "stop" }
+                        ] : [
+                            { key: "R", icon: "screen_record", label: I18n.t("Record region"), act: "region" },
+                            { key: "F", icon: "videocam", label: I18n.t("Record screen"), act: "screen" },
+                            { key: "P", icon: "colorize", label: I18n.t("Pick colour"), act: "color" },
+                            { key: "T", icon: "text_select_start", label: I18n.t("Text from screen"), act: "ocr" }
+                        ]
+
+                        Rectangle {
+                            id: tool
+                            required property var modelData
+                            width: toolRow.implicitWidth + 20
+                            height: 32
+                            radius: Theme.shape.medium
+                            color: toolLayer.containsMouse ? Theme.colors.surfaceContainerHigh : "transparent"
+
+                            Row {
+                                id: toolRow
+                                anchors.centerIn: parent
+                                spacing: Theme.spacing.sm
+                                Keycap {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    keys: [tool.modelData.key]
+                                }
+                                Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    icon: tool.modelData.icon
+                                    size: 18
+                                    color: tool.modelData.act === "stop" ? Theme.colors.accent : Theme.colors.onSurfaceVariant
+                                }
+                                StyledText {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: tool.modelData.label
+                                    font.pixelSize: Theme.font.label
+                                    color: Theme.colors.onSurface
+                                }
+                            }
+                            StateLayer {
+                                id: toolLayer
+                                onClicked: scope.tool(tool.modelData.act)
+                            }
+                        }
+                    }
+                }
+
+                // Recently picked colours: click one to copy it again.
+                Row {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: ColorPicker.recent.length > 0
+                    spacing: Theme.spacing.xs
+
+                    Repeater {
+                        model: ColorPicker.recent
+
+                        Rectangle {
+                            id: swatch
+                            required property string modelData
+                            width: 24
+                            height: 24
+                            radius: Theme.shape.small
+                            // The picked colour itself is the content here.
+                            color: swatch.modelData
+                            border.width: ColorPicker.last === swatch.modelData ? 2 : 1
+                            border.color: ColorPicker.last === swatch.modelData ? Theme.colors.onSurface : Theme.alpha(Theme.colors.onSurface, 0.15)
+                            Tooltip {
+                                text: swatch.modelData
+                                target: swatchLayer
+                            }
+                            StateLayer {
+                                id: swatchLayer
+                                onClicked: ColorPicker.copy(swatch.modelData)
+                            }
+                        }
+                    }
                 }
             }
         }

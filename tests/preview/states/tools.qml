@@ -1,0 +1,119 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import qs.config
+import qs.core
+import qs.services
+
+// Screen tools and modes: recording (with the red dot and time in the
+// bar), a colour picked to the clipboard and the recent colours, text from
+// the screen, the keyboard layout, staying awake, the VPNs found, game
+// mode, profiles; then the control center's VPN page.
+QtObject {
+    id: root
+
+    property bool checked: false
+    property int grabAt: 3400
+    property int finishAt: 4200
+
+    function run() {
+    }
+    function find(item, name) {
+        if (!item)
+            return null;
+        if (item.objectName === name)
+            return item;
+        for (const c of item.children || []) {
+            const f = find(c, name);
+            if (f)
+                return f;
+        }
+        return null;
+    }
+    function ran(part) {
+        return StubDesktop.started.filter(c => c.indexOf(part) >= 0);
+    }
+    function detached(part) {
+        return StubDesktop.detached.filter(c => c.indexOf(part) >= 0);
+    }
+
+    property Timer first: Timer {
+        interval: 600
+        running: true
+        onTriggered: {
+            if (Keyboard.code !== "TR" || Keyboard.layouts.length !== 2)
+                console.warn("keyboard:", Keyboard.code, JSON.stringify(Keyboard.layouts));
+            Hyprland.rawEvent({ name: "activelayout", data: "at-translated-set-2-keyboard,English (US)" });
+            if (Keyboard.code !== "US")
+                console.warn("layout event not followed:", Keyboard.code);
+            Keyboard.next();
+            if (root.detached("switchxkblayout all next").length !== 1)
+                console.warn("no layout switch");
+
+            if (!Vpn.connected || Vpn.connectedName !== "Mullvad VPN")
+                console.warn("vpn:", Vpn.connected, Vpn.connectedName);
+            if (Vpn.providers.length !== 2 || Vpn.connections.length !== 2)
+                console.warn("vpn lists:", Vpn.providers.length, Vpn.connections.length);
+            Vpn.setConnected("tailscale", true);
+            if (root.ran("pkexec tailscale up").length !== 1)
+                console.warn("tailscale up not run");
+
+            Recorder.start("region");
+            ColorPicker.pick();
+            Ocr.read();
+            Caffeine.toggle();
+        }
+    }
+    property Timer second: Timer {
+        interval: 2000
+        running: true
+        onTriggered: {
+            const rec = root.ran("record.sh");
+            if (rec.length !== 1 || rec[0].indexOf(" region ") < 0 || rec[0].indexOf(".monitor") < 0 || rec[0].indexOf("/Videos/Recordings/Recording_") < 0)
+                console.warn("record command:", JSON.stringify(rec));
+            if (!Recorder.recording)
+                console.warn("not recording");
+            if (Config.tools.colors[0] !== "#DC143C")
+                console.warn("colour:", JSON.stringify(Config.tools.colors));
+            if (root.detached("wl-copy #DC143C").length !== 1)
+                console.warn("colour not copied");
+            if (root.detached("Text copied").length !== 1)
+                console.warn("ocr not reported");
+            if (!Caffeine.active || root.ran("systemd-inhibit").length !== 1)
+                console.warn("not staying awake");
+            Profiles.set("game");
+            if (!GameMode.active || !Config.notifications.dnd)
+                console.warn("game profile did not start game mode");
+            Profiles.set("game");
+            if (GameMode.active || Profiles.active !== "")
+                console.warn("game profile did not end");
+            Profiles.set("work");
+            ShellState.toggleControlCenter("vpn");
+        }
+    }
+    property Timer bar: Timer {
+        interval: 3000
+        running: true
+        onTriggered: {
+            const bars = StubDesktop.windows.filter(w => w.namespace === "sxmshell-bar" && w.visible);
+            const dot = bars.map(b => root.find(b.contentItem, "recordingDot")).find(d => d);
+            if (!dot || !dot.visible)
+                console.warn("no recording dot in the bar");
+            const st = bars.map(b => root.find(b.contentItem, "statusIcons")).find(d => d);
+            if (!st)
+                console.warn("no status icons in the bar");
+        }
+    }
+    property Timer end: Timer {
+        interval: 3900
+        running: true
+        onTriggered: {
+            Recorder.stop();
+            if (Recorder.recording)
+                console.warn("recording did not stop");
+            Caffeine.toggle();
+            Profiles.set("");
+            root.checked = true;
+        }
+    }
+}

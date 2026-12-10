@@ -9,6 +9,45 @@ needs a run on Hyprland.
 
 ### Added
 
+- **Widget right-click menu.** Customize… opens the widget's settings in a
+  panel beside it (changes show at once); also Style, Move and resize,
+  Bring to front / Send to back, Duplicate, Also on the lock screen, and
+  Remove behind a confirm.
+- **Screen recording** (`wf-recorder`): a region or the focused screen,
+  with the computer's sound if wanted, into `~/Videos/Recordings`. A red
+  dot and the time in the bar; a click there, R in the screenshot bar or
+  Super+Shift+R stops it.
+- **Colour picker** (`hyprpicker`, Super+Shift+C): the hex goes to the
+  clipboard; the last eight are kept as swatches in the screenshot bar.
+- **Text from the screen** (`tesseract`, Turkish and English, Super+Shift+T):
+  pick a region, its text is copied.
+- **Keyboard layout in the bar** (TR / US…) with more than one layout; a
+  click or Super+Alt+Space switches.
+- **Stay awake** (Super+Shift+A): no dimming, lock or sleep; on by itself
+  while a window is fullscreen.
+- **Low battery**: a warning at 15 %, and at 5 % the computer sleeps (or
+  hibernates) a minute later unless the charger goes in.
+- **Settings search**: type in Settings to find any row on any page, in
+  Turkish or English; picking one opens the page and lights the row up.
+- **Focus sessions** can keep the bar quiet (workspaces, clock, recording
+  and warnings only).
+- **Profiles**: Game, Work and Presentation switch a few settings together
+  and put them back when turned off.
+- **VPN** in the control center: installed VPN programs are found and
+  shown with their state (Mullvad, Proton VPN, NordVPN, Tailscale,
+  Cloudflare WARP, ExpressVPN, Windscribe, PIA, IVPN), connected and
+  disconnected from there; NetworkManager VPN and WireGuard connections
+  too; VPN apps without a command line (Surfshark…) open from the list.
+- **Game mode** (Super+Shift+G): performance power profile, Silent, no
+  window animations, stays awake; on by itself while a game runs.
+- **Snapshot before updating** with snapper or Timeshift (skipped when
+  snap-pac already takes one).
+- **Window animations**: Smooth, Snappy, Bouncy or Off for Hyprland
+  (Settings → Appearance).
+- **Dark/light by itself**: by sunrise and sunset at the weather location,
+  or by how dark the wallpaper is.
+- Bar sections `status` (stay awake, game mode, VPN, profile) and
+  `keyboard`, added to the built-in layouts.
 - **Shell sounds.** A short tick when the volume changes (one per run of
   changes, none while muted) and a bell once per login (a marker in
   `$XDG_RUNTIME_DIR` keeps shell restarts quiet). Both are original

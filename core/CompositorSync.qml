@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import qs.integrations
+import qs.services
 import qs.themes
 import "Hypr.js" as Hypr
 import "Terminal.js" as Terminal
@@ -21,7 +22,9 @@ Scope {
         const t = {
             active: [hex(Theme.colors.primary), hex(Theme.colors.accent)],
             inactive: hex(Theme.colors.outlineVariant),
-            rounding: Theme.shape.large
+            rounding: Theme.shape.large,
+            // Off for game mode and the "off" preset.
+            animations: { enabled: Config.theme.windowAnimations !== "off" && !GameMode.active, preset: Config.theme.windowAnimations }
         };
         if (Config.theme.applyCompositorBlur) {
             const g = Theme.material.blur;

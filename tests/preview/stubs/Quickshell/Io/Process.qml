@@ -37,6 +37,16 @@ QtObject {
         }
     }
 
+    // Like the real one: a signal to a running process ends it.
+    property var signals: []
+    function signal(sig) {
+        if (!running)
+            return;
+        signals = signals.concat([sig]);
+        running = false;
+        exited(0, 0);
+    }
+
     function _run() {
         if (!running)
             return;

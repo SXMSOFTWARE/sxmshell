@@ -90,6 +90,15 @@ Scope {
         Shortcuts.start();
         Cursors.start();
         Sounds.start();
+        // Always on, whatever the bar shows: low battery, staying awake
+        // for fullscreen, game mode for running games, the profile, the
+        // automatic dark/light mode, the keyboard layout.
+        BatteryGuard.check();
+        Caffeine.manual = false;
+        GameMode.manual = false;
+        Profiles.start();
+        AutoMode.start();
+        Keyboard.refresh();
         Session.start();
     }
 }

@@ -3,10 +3,10 @@ import Quickshell
 import qs.config
 import qs.core
 
-// One bar per screen.
+// One bar per screen whose layout has one.
 Scope {
     Variants {
-        model: Config.bar.enabled && LayoutManager.has("topbar") ? Quickshell.screens : []
+        model: Config.bar.enabled ? Quickshell.screens.filter(s => LayoutManager.forScreen(s.name).has("topbar")) : []
 
         Bar {}
     }

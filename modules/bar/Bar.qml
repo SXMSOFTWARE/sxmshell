@@ -18,9 +18,11 @@ WlrLayershell {
     id: root
 
     required property ShellScreen modelData
+    // This screen's layout (layout.screens, or the main one).
+    readonly property var lay: LayoutManager.forScreen(modelData.name)
     readonly property bool bottom: Config.bar.position === "bottom"
     // "strip" layouts draw one continuous bar; the others follow bar.floating.
-    readonly property bool floating: LayoutManager.barStyle !== "strip" && Config.bar.floating
+    readonly property bool floating: root.lay.barStyle !== "strip" && Config.bar.floating
     readonly property int gap: floating ? Config.bar.margin : 0
     readonly property int innerHeight: Config.bar.height
 
@@ -47,7 +49,7 @@ WlrLayershell {
         // Hairline at the inner edge (not in the frame layout, where the
         // bar and the frame are one surface).
         Rectangle {
-            visible: !LayoutManager.frame.enabled
+            visible: !root.lay.frame.enabled
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: root.bottom ? undefined : parent.bottom
@@ -70,14 +72,14 @@ WlrLayershell {
             id: leftGroup
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            sections: LayoutManager.sections("left")
+            sections: root.lay.sections("left")
             barWindow: root
             island: root.floating
         }
 
         BarGroup {
             anchors.centerIn: parent
-            sections: LayoutManager.barStyle === "split" ? [] : LayoutManager.sections("center")
+            sections: root.lay.barStyle === "split" ? [] : root.lay.sections("center")
             barWindow: root
             island: root.floating
         }
@@ -85,7 +87,7 @@ WlrLayershell {
         BarGroup {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            sections: LayoutManager.sections("right")
+            sections: root.lay.sections("right")
             barWindow: root
             island: root.floating
         }

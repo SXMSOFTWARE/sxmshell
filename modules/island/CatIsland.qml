@@ -22,7 +22,7 @@ WlrLayershell {
     required property ShellScreen modelData
 
     readonly property int gap: Config.bar.floating ? Config.bar.margin : 0
-    readonly property bool ears: (LayoutManager.current.shells?.island?.ears ?? true) && gap >= 6
+    readonly property bool ears: (LayoutManager.forScreen(modelData.name).current.shells?.island?.ears ?? true) && gap >= 6
     readonly property real compactHeight: Config.bar.height - (ears ? 6 : 0)
     property bool expanded: false
     // Newest notification while it is being shown in the island.

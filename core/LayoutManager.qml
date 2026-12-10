@@ -38,12 +38,53 @@ Singleton {
         const wanted = Config.layout.id;
         if (!defs[wanted])
             console.warn("[sxmshell] unknown layout '" + wanted + "', using catisland");
+        return resolveLayout(wanted, true);
+    }
+
+    // The layout definition `id` with layout.overrides applied, checked.
+    function resolveLayout(id, warn) {
         const mergeWarnings = [];
-        const merged = Layouts.merge(Layouts.resolve(wanted, defs), Config.layout.overrides, mergeWarnings);
+        const merged = Layouts.merge(Layouts.resolve(id, defs), Config.layout.overrides, mergeWarnings);
         const checked = Layouts.validate(merged, Object.keys(Registry.barSections));
-        for (const w of mergeWarnings.concat(checked.warnings))
-            console.warn("[sxmshell] layout:", w);
+        if (warn)
+            for (const w of mergeWarnings.concat(checked.warnings))
+                console.warn("[sxmshell] layout:", w);
         return checked.def;
+    }
+
+    // Per-screen layouts (config.json -> layout.screens). Shells on a screen
+    // ask this instead of the main layout:
+    //   LayoutManager.forScreen(screen.name).has("dock")
+    function layoutIdFor(screenName) {
+        return Layouts.screenLayoutId(Config.layout.screens, screenName, current.id ?? "catisland", builtIn);
+    }
+    function forScreen(screenName) {
+        const id = layoutIdFor(screenName);
+        return view(!ready ? fallback : id === current.id ? current : resolveLayout(id, false));
+    }
+    function view(def) {
+        const has = shell => def.shells?.[shell]?.enabled ?? false;
+        const state = {
+            island: has("island"),
+            topbar: has("topbar"),
+            barEnabled: Config.bar.enabled,
+            barPosition: Config.bar.position,
+            dock: Config.dock.enabled && has("dock"),
+            dockPosition: Config.dock.position,
+            dockThickness: Config.dock.iconSize + 8 * 2 + 6 + (Config.dock.floating ? 10 : 0)
+        };
+        return {
+            id: def.id,
+            current: def,
+            has: has,
+            sections: side => def.bar?.[side] ?? [],
+            dockSections: side => def.shells?.dock?.[side] ?? [],
+            barStyle: def.shells?.topbar?.style ?? "islands",
+            barShown: Config.bar.enabled && has("topbar"),
+            frame: def.shells?.frame ?? ({ enabled: false }),
+            islandShown: Layouts.islandShown(state),
+            osdPlacement: Layouts.osdPlacement(state)
+        };
     }
 
     readonly property string barStyle: current.shells?.topbar?.style ?? "islands"

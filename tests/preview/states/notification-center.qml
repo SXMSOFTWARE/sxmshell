@@ -76,11 +76,16 @@ QtObject {
             root.checked = true;
             if (!ShellState.notificationsOpen)
                 console.warn("bell-opened center closed on leave");
-            const sw = root.find(root.win().contentItem, "dndSwitch");
-            sw.clicked();
-            if (!Notifications.dnd)
-                console.warn("dnd not on");
-            sw.clicked();
+            // An icon button, not a switch.
+            const b = root.find(root.win().contentItem, "dndButton");
+            if (!b)
+                return console.warn("no dnd button");
+            if (b.icon !== "notifications")
+                console.warn("dnd off shows:", b.icon);
+            b.clicked(null);
+            if (!Notifications.dnd || b.icon !== "notifications_off" || !b.toggled)
+                console.warn("dnd on:", Notifications.dnd, b.icon, b.toggled);
+            b.clicked(null);
         }
     }
 

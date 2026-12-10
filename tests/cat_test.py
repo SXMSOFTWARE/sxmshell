@@ -206,6 +206,8 @@ class Moods(unittest.TestCase):
         self.assertEqual(info["Font"], "JetBrains Mono 11")
         self.assertEqual(info["Locale"], "tr_TR.UTF-8")
         self.assertIn("Disk (/)", info)
+        # Not on screen for anyone looking over a shoulder or at a screenshot.
+        self.assertNotIn("Local IP", info)
 
     def test_gpu_names(self):
         nv = '01:00.0 "VGA compatible controller" "NVIDIA Corporation" "AD104 [GeForce RTX 4070]" -ra1 "ASUSTeK" "Device"\n'

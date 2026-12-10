@@ -157,6 +157,7 @@
     "Disks": "Diskler",
     "Displays": "Ekranlar",
     "Do not disturb": "Rahatsız etme",
+    "Do not disturb is on": "Rahatsız etme açık",
     "Dock": "Dock",
     "Dock and launcher": "Dock ve başlatıcı",
     "Done": "Bitti",
@@ -531,6 +532,7 @@
     "Units": "Birimler",
     "Unmount": "Ayır",
     "Unmute": "Sesi aç",
+    "Unsecured": "Şifresiz",
     "Update": "Güncelle",
     "Update firmware": "Donanım yazılımını güncelle",
     "Updates": "Güncellemeler",
@@ -624,6 +626,5 @@
     "upgrade in a terminal": "terminalde yükselt",
     "video": "video",
     "we": "ça",
-    "web": "web",
-    "Unsecured": "Şifresiz"
+    "web": "web"
 }

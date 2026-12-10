@@ -89,7 +89,7 @@ needs a run on Hyprland.
 
 - The terminal greeting's cat keeps turning until the first command (fish),
   beside fuller system info: host, display, GPU, theme, icons, font, swap,
-  disk, local IP, locale, flatpak packages and the terminal's colours.
+  disk, locale, flatpak packages and the terminal's colours.
 
 ## 0.2.0 (2026-12-10)
 

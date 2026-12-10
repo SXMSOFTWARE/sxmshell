@@ -1,0 +1,8 @@
+[SddmGreeterTheme]
+Name=SxMshell
+Description=The SxMshell lock screen as the login screen
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

@@ -23,3 +23,4 @@ else
 fi
 "${run[@]}" tests/preview/run.py --state idle --config tests/preview/configs/quiet.json \
     --idle-frames 20 --out /tmp/sxmshell-idle.png
+"${run[@]}" tests/sddm_test.py

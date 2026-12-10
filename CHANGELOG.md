@@ -9,6 +9,8 @@ needs a run on Hyprland.
 
 ### Added
 
+- **Default** in the wallpaper picker: SxMshell's own wallpaper (it also
+  ends a live one).
 - **Widget right-click menu.** Customize… opens the widget's settings in a
   panel beside it (changes show at once); also Style, Move and resize,
   Bring to front / Send to back, Duplicate, Also on the lock screen, and
@@ -146,6 +148,15 @@ needs a run on Hyprland.
   installer sets `general.autoScroll` in each profile's `user.js`.
 
 ### Fixed
+
+- **Recording never asked for the area**: `slurp`, run by the shell, did
+  not show. The shell now draws its own picker (drag an area, click for the
+  whole screen, Esc cancels) and passes the area to `record.sh` (`area`
+  mode).
+- **No right-click menu on a live wallpaper**: the player lies above the
+  shell's background and took the clicks. A see-through window above the
+  wallpapers (below the desktop widgets) catches the right-click, whatever
+  draws the wallpaper.
 
 - **The wallpaper picker missed the pictures and videos folders when they
   have other names** (Resimler, Videolar…): they are read from

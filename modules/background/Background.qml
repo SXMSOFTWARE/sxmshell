@@ -10,7 +10,8 @@ import qs.themes
 
 // The wallpaper, drawn by the shell on each screen's background layer
 // (wallpaper.backend "shell"): no swww or hyprpaper needed. A new picture
-// fades in over the old one. Right-click on the desktop opens its menu.
+// fades in over the old one. Right-click on the desktop opens its menu
+// (a see-through window above the wallpaper, below the desktop widgets).
 Scope {
     Variants {
         model: Wallpaper.shellDraws ? Quickshell.screens : []
@@ -59,11 +60,44 @@ Scope {
                 id: b
                 front: !win.useA
             }
+        }
+    }
+
+    // Right-click on the desktop, whatever draws the wallpaper: the shell,
+    // swww, or a live player (mpvpaper, linux-wallpaperengine), which starts
+    // later and so lies above the shell's background, taking the clicks. A
+    // see-through window on the layer above the wallpapers catches them. It
+    // is made before the desktop widgets (Main.qml loads this first), so they
+    // stay above it; windows are above both.
+    Variants {
+        model: Quickshell.screens
+
+        WlrLayershell {
+            id: desk
+            required property var modelData
+
+            function rightClick(x, y) {
+                DesktopMenu.open(desk.modelData, x, y);
+            }
+
+            screen: modelData
+            namespace: "sxmshell-desktop"
+            layer: WlrLayer.Bottom
+            exclusionMode: ExclusionMode.Ignore
+            keyboardFocus: WlrKeyboardFocus.None
+            color: "transparent"
+
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
 
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.RightButton
-                onClicked: mouse => DesktopMenu.open(win.modelData, mouse.x, mouse.y)
+                onClicked: mouse => desk.rightClick(mouse.x, mouse.y)
             }
         }
     }

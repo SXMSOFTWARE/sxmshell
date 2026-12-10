@@ -1,7 +1,8 @@
 #!/bin/sh
 # Screen recording with wf-recorder (services/Recorder.qml runs it).
 #   record.sh MODE OUTPUT AUDIO FILE
-#   MODE    region (picked with slurp) | screen (OUTPUT, or picked with
+#   MODE    area (OUTPUT is "X,Y WxH", picked by the shell) |
+#           region (picked with slurp) | screen (OUTPUT, or picked with
 #           slurp -o when empty: wf-recorder would otherwise ask on stdin)
 #   AUDIO   a source to record, e.g. the default output's ".monitor";
 #           empty = no sound
@@ -12,7 +13,7 @@
 mode=$1 output=$2 audio=$3 file=$4
 
 command -v wf-recorder >/dev/null || { echo "wf-recorder is not installed" >&2; exit 3; }
-if [ "$mode" = region ] || [ -z "$output" ]; then
+if [ "$mode" = region ] || { [ "$mode" = screen ] && [ -z "$output" ]; }; then
     command -v slurp >/dev/null || { echo "slurp is not installed" >&2; exit 3; }
 fi
 mkdir -p "$(dirname "$file")"
@@ -22,8 +23,12 @@ log=${XDG_CACHE_HOME:-$HOME/.cache}/sxmshell/record.log
 mkdir -p "$(dirname "$log")"
 : >"$log"
 
-if [ "$mode" = region ]; then
-    geom=$(slurp) || exit 2
+if [ "$mode" = region ] || [ "$mode" = area ]; then
+    if [ "$mode" = area ]; then
+        geom=$output
+    else
+        geom=$(slurp) || exit 2
+    fi
     # "X,Y WxH": the H.264 encoder needs an even width and height.
     pos=${geom% *} size=${geom#* }
     w=${size%x*} h=${size#*x}

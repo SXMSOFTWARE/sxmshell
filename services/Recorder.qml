@@ -13,7 +13,8 @@ import "../core/UserDirs.js" as UD
 
 // Screen recording (scripts/record.sh, wf-recorder): a region or a screen,
 // with what plays when Config.tools.recordAudio is on.
-//   picking    the region or screen is being chosen (slurp)
+//   choosing   the shell's area picker is on screen (RecordPicker.qml)
+//   picking    an area or screen is being chosen
 //   recording  wf-recorder runs: the bar shows a red dot and the time
 // stop() sends SIGINT to wf-recorder, which finishes the file; while
 // picking it cancels the pick.
@@ -23,18 +24,21 @@ Singleton {
     // record.sh said "#recording".
     property bool started: false
     readonly property bool busy: proc.running
-    readonly property bool picking: proc.running && !started
+    readonly property bool picking: choosing || (proc.running && !started)
     readonly property bool recording: proc.running && started
     property int seconds: 0
     readonly property string time: T.elapsed(seconds)
     property string file: ""
     property string error: ""
     property bool noAudio: false
+    // The area picker is on screen.
+    property bool choosing: false
+    property string _audio: ""
     // The default folder goes in the user's own (Videolar, Resimler…).
     readonly property string directory: UD.localize(Config.tools.recordDirectory, "~/Videos", Paths.videos, Paths.home)
 
     function start(mode) {
-        if (proc.running || settle.running)
+        if (proc.running || settle.running || choosing)
             return;
         ShellState.closeAll();
         ShellState.screenshotOpen = false;
@@ -43,15 +47,40 @@ Singleton {
         seconds = 0;
         started = false;
         file = directory + "/" + T.recordFile(new Date());
-        const out = mode === "screen" ? (Compositor.focusedScreen?.name ?? "") : "";
-        const audio = Config.tools.recordAudio && Audio.sink?.name ? Audio.sink.name + ".monitor" : "";
-        proc.command = ["sh", Paths.script("record.sh"), mode === "screen" ? "screen" : "region", out, audio, file];
-        // Says at once that the key arrived, and what to do next.
-        root.notice(mode === "screen" && out === "" ? I18n.t("Click the screen to record") : mode === "screen" ? I18n.t("Recording %1", [out]) : I18n.t("Pick the area to record"), I18n.t("Esc cancels; the same key or the red dot in the bar stops it."));
-        // Popups close before the region is picked.
+        _audio = Config.tools.recordAudio && Audio.sink?.name ? Audio.sink.name + ".monitor" : "";
+        if (mode !== "screen") {
+            // The shell's own picker (modules/screenshot/RecordPicker.qml):
+            // slurp, run by the shell, did not show on every setup.
+            choosing = true;
+            return;
+        }
+        const out = Compositor.focusedScreen?.name ?? "";
+        run("screen", out);
+        root.notice(out === "" ? I18n.t("Click the screen to record") : I18n.t("Recording %1", [out]), I18n.t("The same key or the red dot in the bar stops it."));
+    }
+    // From the picker: an area in global logical pixels.
+    function pickArea(x, y, w, h) {
+        if (!choosing)
+            return;
+        choosing = false;
+        run("area", Math.round(x) + "," + Math.round(y) + " " + Math.round(w) + "x" + Math.round(h));
+    }
+    function cancelPick() {
+        if (!choosing)
+            return;
+        choosing = false;
+        root.notice(I18n.t("Recording cancelled"), I18n.t("No area was picked."));
+    }
+    function run(mode, arg) {
+        proc.command = ["sh", Paths.script("record.sh"), mode, arg, _audio, file];
+        // The picker and popups are gone from the screen before it starts.
         settle.restart();
     }
     function stop() {
+        if (choosing) {
+            cancelPick();
+            return;
+        }
         if (settle.running) {
             settle.stop();
             return;
@@ -71,7 +100,7 @@ Singleton {
         Quickshell.execDetached(["notify-send", "-a", "Recorder", "-u", "low", "-t", "4000", "-h", "string:x-canonical-private-synchronous:sxmshell-record", title, body]);
     }
     function toggle(mode) {
-        if (proc.running || settle.running)
+        if (proc.running || settle.running || choosing)
             stop();
         else
             start(mode);

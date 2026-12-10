@@ -82,6 +82,15 @@ ColumnLayout {
         note: Maintenance.checking ? I18n.t("Checking") : Maintenance.checked ? Maintenance.summary : ""
 
         SettingRow {
+            label: I18n.t("Ask for the password")
+            description: Config.system.privileged === "dialog" ? I18n.t("In the shell's password box (pkexec). pacdiff still opens a terminal.") : I18n.t("In a terminal, where sudo asks")
+            Choice {
+                options: [{ id: "terminal", label: I18n.t("Terminal") }, { id: "dialog", label: I18n.t("Password box") }]
+                value: Config.system.privileged
+                onPicked: id => Config.system.privileged = id
+            }
+        }
+        SettingRow {
             label: I18n.t("Orphaned packages")
             description: Maintenance.state.orphans.length === 0 ? I18n.t("None: every dependency is still needed") : I18n.t("Needed by nothing (pacman -Qdt): %1", [page.names(Maintenance.state.orphans)])
             TextButton {

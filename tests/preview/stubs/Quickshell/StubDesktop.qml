@@ -25,6 +25,8 @@ QtObject {
     property int screenWidth: 1920
     property int screenHeight: 1080
     property list<QtObject> windows
+    // Set by the stub PolkitAgent; states call polkitAgent.request({...}).
+    property var polkitAgent: null
     // Set by the stub NotificationServer; states call notify({...}).
     property var notificationServer: null
     property int _nextId: 100

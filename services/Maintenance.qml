@@ -8,7 +8,9 @@ import "../core/Maintenance.js" as M
 
 // Arch housekeeping, checked only when someone looks (Settings -> System,
 // the updates window). Fixes open in a terminal, where sudo asks for the
-// password; the shell never sees it.
+// password, or (system.privileged = dialog) run through pkexec and the
+// shell's polkit box. Either way the password goes to sudo or polkit, and
+// the shell never keeps it.
 Singleton {
     id: root
 
@@ -28,19 +30,40 @@ Singleton {
         Quickshell.execDetached([Config.launcher.terminal, "-e", "sh", "-c", cmd + "; echo; read -n1 -p 'Done. Press a key to close'"]);
     }
 
+    // A fix that asks nothing but the password. In dialog mode pkexec runs
+    // it and the shell's polkit box asks; the list is checked again after.
+    function privileged(cmd) {
+        if (Config.system.privileged === "dialog") {
+            if (fixer.running)
+                return;
+            fixer.command = ["pkexec", "sh", "-c", cmd];
+            fixer.running = true;
+        } else {
+            terminal(cmd.split("&& ").map(c => "sudo " + c).join("&& "));
+        }
+    }
+
     function removeOrphans() {
-        terminal("sudo pacman -Rns $(pacman -Qdtq)");
+        if (Config.system.privileged === "dialog")
+            privileged("pacman -Rns --noconfirm $(pacman -Qdtq)");
+        else
+            terminal("sudo pacman -Rns $(pacman -Qdtq)");
     }
     // Keeps the last three versions of installed packages, drops every
     // version of uninstalled ones.
     function cleanCache() {
-        terminal("sudo paccache -r && sudo paccache -ruk0");
+        privileged("paccache -r && paccache -ruk0");
     }
     function showFailed() {
         terminal("systemctl --failed; systemctl --user --failed; echo; journalctl -b -p err --no-pager | tail -n 40");
     }
     function mergePacnew() {
         terminal("sudo pacdiff");
+    }
+
+    Process {
+        id: fixer
+        onExited: root.check()
     }
 
     Process {

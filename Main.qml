@@ -53,6 +53,9 @@ Scope {
         source: Qt.resolvedUrl("modules/wallpaper/WallpaperPicker.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/polkit/PolkitDialog.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/power/PowerMenu.qml")
     }
     SafeModule {

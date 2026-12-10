@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import shutil
+import subprocess
 import re
 import sys
 import tempfile
@@ -309,6 +310,25 @@ class Moods(unittest.TestCase):
         self.assertIn("CMD_DURATION", cat.hook("fish"))
         with self.assertRaises(ValueError):
             cat.hook("tcsh")
+
+    @unittest.skipIf(shutil.which("fish") is None, "no fish")
+    def test_fish_hook_takes_pasted_lines(self):
+        # Several pasted lines run as one command: the hook gets them in one
+        # argument with newlines, and must not trip over them.
+        with tempfile.TemporaryDirectory() as d:
+            calls = os.path.join(d, "calls")
+            stub = os.path.join(d, "sxm-cat")
+            with open(stub, "w") as f:
+                f.write("#!/bin/sh\necho \"$@\" >> " + calls + "\n")
+            os.chmod(stub, 0o755)
+            script = cat.hook("fish") + "\nset CMD_DURATION 1200\n" + \
+                "__sxm_cat_react 'chmod +x a.sh\n./a.sh   # yorum\n./a.sh --liste'\n" + \
+                "__sxm_cat_react '   '\n__sxm_cat_react 'ls'\n"
+            p = subprocess.run(["fish", "--no-config", "-c", script], capture_output=True, text=True,
+                               env=dict(os.environ, PATH=d + ":" + os.environ["PATH"], XDG_RUNTIME_DIR=d))
+            self.assertEqual(p.stderr, "")
+            with open(calls) as f:
+                self.assertEqual(len(f.read().splitlines()), 2)
 
     def test_bash_hook_runs(self):
         import subprocess

@@ -314,6 +314,65 @@ ColumnLayout {
     }
 
     Section {
+        title: I18n.t("Theme files")
+        note: I18n.t("A theme file holds the look: colors, mode, material, shape and fonts, not your wallpaper. Saved in %1.", [ThemeImport.themesDir.replace(Paths.home, "~")])
+
+        SettingRow {
+            objectName: "themeFiles"
+            label: I18n.t("Save this look")
+            Row {
+                spacing: Theme.spacing.sm
+                Field {
+                    id: themeName
+                    implicitWidth: 180
+                    placeholder: I18n.t("Name")
+                    onCommitted: t => ThemeImport.exportTheme(t)
+                }
+                TextButton {
+                    text: I18n.t("Save")
+                    onClicked: ThemeImport.exportTheme(themeName.value)
+                }
+            }
+        }
+        SettingRow {
+            label: I18n.t("Open a theme file")
+            description: ThemeImport.canUndo ? I18n.t("Applied; Undo goes back to the look before") : I18n.t("Bad values in it are skipped")
+            Row {
+                spacing: Theme.spacing.sm
+                Field {
+                    id: themePath
+                    implicitWidth: 220
+                    mono: true
+                    placeholder: "~/Downloads/theme.json"
+                    onCommitted: t => ThemeImport.importFile(t)
+                }
+                TextButton {
+                    text: I18n.t("Open")
+                    onClicked: ThemeImport.importFile(themePath.value)
+                }
+                TextButton {
+                    visible: ThemeImport.canUndo
+                    text: I18n.t("Undo")
+                    onClicked: ThemeImport.undo()
+                }
+            }
+        }
+        Repeater {
+            model: ThemeImport.saved
+            SettingRow {
+                id: savedRow
+                required property var modelData
+                label: modelData.name
+                description: modelData.path.replace(Paths.home, "~")
+                TextButton {
+                    text: I18n.t("Use")
+                    onClicked: ThemeImport.importFile(savedRow.modelData.path)
+                }
+            }
+        }
+    }
+
+    Section {
         title: I18n.t("Shape and type")
 
         SettingRow {

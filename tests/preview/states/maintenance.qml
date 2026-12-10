@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.config
 import qs.core
 import qs.services
 
@@ -25,6 +26,18 @@ QtObject {
             const last = StubDesktop.detached[StubDesktop.detached.length - 1] || "";
             if (last.indexOf("sudo pacman -Rns $(pacman -Qdtq)") < 0 || last.indexOf("-e sh -c") < 0)
                 console.warn("orphans command:", last);
+            // With the shell's password box, the fixes that need no
+            // questions run through pkexec instead of a terminal.
+            Config.system.privileged = "dialog";
+            Maintenance.cleanCache();
+            const run = StubDesktop.started[StubDesktop.started.length - 1] || "";
+            if (run !== "pkexec sh -c paccache -r && paccache -ruk0")
+                console.warn("dialog clean command:", run);
+            Maintenance.mergePacnew();
+            const merge = StubDesktop.detached[StubDesktop.detached.length - 1] || "";
+            if (merge.indexOf("sudo pacdiff") < 0)
+                console.warn("pacdiff is interactive and stays in the terminal:", merge);
+            Config.system.privileged = "terminal";
         }
     }
 

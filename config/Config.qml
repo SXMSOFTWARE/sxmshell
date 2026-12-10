@@ -187,6 +187,11 @@ Singleton {
                 property int pollInterval: 2000
                 property int gpuPollInterval: 3000
                 property int tempWarning: 80
+                // How fixes that need root ask for the password:
+                // terminal (sudo in a terminal) | dialog (pkexec, answered
+                // in the shell's polkit box; only for fixes that ask
+                // nothing else, so pacdiff and upgrades stay in a terminal)
+                property string privileged: "terminal"
                 // Pending pacman (+ AUR) updates, checked with checkupdates
                 // from pacman-contrib. Never syncs the real database.
                 property JsonObject updates: JsonObject {

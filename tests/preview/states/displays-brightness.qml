@@ -11,7 +11,7 @@ QtObject {
 
     property bool checked: false
     property int grabAt: 900
-    property int finishAt: 1800
+    property int finishAt: 3000
 
     function find(item, name, out) {
         if (!item)
@@ -40,7 +40,8 @@ QtObject {
         }
     }
     property Timer written: Timer {
-        interval: 1600
+        // ddcutil writes one at a time: give both a moment, even under load.
+        interval: 2700
         running: true
         onTriggered: {
             root.checked = true;

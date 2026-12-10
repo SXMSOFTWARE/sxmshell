@@ -1,0 +1,157 @@
+"""Runs scripts/install.sh --no-packages against a throwaway home folder.
+Run: python3 tests/install_test.py"""
+
+import os
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INSTALL = os.path.join(ROOT, "scripts", "install.sh")
+
+# The parts of Hyprland 0.57's example hyprland.lua the installer cares about.
+EXAMPLE_LUA = """local terminal = "kitty"
+-- hl.on("hyprland.start", function ()
+--   hl.exec_cmd("waybar & hyprpaper & firefox")
+-- end)
+hl.on("hyprland.start", function ()
+  hl.exec_cmd("waybar")
+  hl.exec_cmd("nm-applet")
+end)
+hl.config({
+    input = {
+        kb_layout  = "tr",
+    },
+})
+local mainMod = "SUPER"
+hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
+hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })"""
+
+
+class Lua(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = self.tmp.name
+        self.hypr = os.path.join(self.home, ".config", "hypr")
+        os.makedirs(self.hypr)
+        self.lua = os.path.join(self.hypr, "hyprland.lua")
+        with open(self.lua, "w") as f:
+            f.write(EXAMPLE_LUA + "\n")
+        # The installer refuses root and needs pacman: stand in for both.
+        self.bin = os.path.join(self.home, "fakebin")
+        os.makedirs(self.bin)
+        for name, body in (("pacman", "exit 0"), ("id", 'echo 1000')):
+            p = os.path.join(self.bin, name)
+            with open(p, "w") as f:
+                f.write("#!/bin/sh\n" + body + "\n")
+            os.chmod(p, 0o755)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def install(self, *args):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("HYPR", "XDG_CONFIG"))}
+        env.update(HOME=self.home, PATH=self.bin + ":" + os.environ["PATH"])
+        p = subprocess.run(["bash", INSTALL, "--no-packages", "--yes", *args], env=env, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertNotIn("grep:", p.stderr)
+        self.assertNotIn("sed:", p.stderr)
+        return p.stdout + p.stderr
+
+    def text(self):
+        with open(self.lua) as f:
+            return f.read()
+
+    def test_adds_require_and_links_module_without_creating_hyprland_conf(self):
+        self.install()
+        self.assertFalse(os.path.exists(os.path.join(self.hypr, "hyprland.conf")))
+        self.assertIn('\n-- sxmshell\nrequire("sxmshell")\n', self.text())
+        link = os.path.join(self.hypr, "sxmshell.lua")
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(os.path.realpath(link), os.path.join(ROOT, "assets", "hyprland", "sxmshell.lua"))
+        self.assertNotIn("source =", self.text())
+
+    def test_keeps_users_media_keys(self):
+        self.install()
+        self.assertNotIn("sxmshell-media-keys", self.text())
+        self.assertFalse(os.path.exists(os.path.join(self.hypr, "sxmshell-media-keys.lua")))
+
+    def test_adds_media_keys_when_missing(self):
+        with open(self.lua, "w") as f:
+            f.write('hl.config({ input = { kb_layout = "tr" } })\n')
+        self.install()
+        self.assertIn('require("sxmshell-media-keys")', self.text())
+        self.assertTrue(os.path.islink(os.path.join(self.hypr, "sxmshell-media-keys.lua")))
+
+    def test_disables_other_bars_and_clashing_keys_only(self):
+        out = self.install()
+        t = self.text()
+        self.assertIn('-- disabled by sxmshell:   hl.exec_cmd("waybar")', t)
+        self.assertIn('\n  hl.exec_cmd("nm-applet")', t)
+        self.assertIn('-- disabled by sxmshell: hl.bind(mainMod .. " + V",', t)
+        self.assertIn('-- disabled by sxmshell: hl.bind(mainMod .. " + SHIFT + S",', t)
+        self.assertIn('\nhl.bind(mainMod .. " + S",', t)
+        self.assertIn('\nhl.bind(mainMod .. " + Q",', t)
+        # Already-commented example lines stay as they were.
+        self.assertIn('\n--   hl.exec_cmd("waybar & hyprpaper & firefox")', t)
+        self.assertIn("disabling", out)
+
+    def test_backs_up_before_changing(self):
+        self.install()
+        backups = [n for n in os.listdir(self.hypr) if n.startswith("hyprland.lua.sxmshell-backup-")]
+        self.assertEqual(len(backups), 1)
+        with open(os.path.join(self.hypr, backups[0])) as f:
+            self.assertEqual(f.read(), EXAMPLE_LUA + "\n")
+
+    def test_second_run_changes_nothing(self):
+        self.install()
+        first = self.text()
+        out = self.install()
+        self.assertEqual(self.text(), first)
+        self.assertIn("already set up", out)
+
+    def test_uninstall_restores_the_file(self):
+        self.install()
+        self.install("--uninstall")
+        self.assertEqual(self.text(), EXAMPLE_LUA + "\n")
+        self.assertFalse(os.path.lexists(os.path.join(self.hypr, "sxmshell.lua")))
+
+    def test_dry_run_changes_nothing(self):
+        out = self.install("--dry-run")
+        self.assertEqual(self.text(), EXAMPLE_LUA + "\n")
+        self.assertFalse(os.path.lexists(os.path.join(self.hypr, "sxmshell.lua")))
+        self.assertIn('require("sxmshell")', out)
+
+
+class Conf(unittest.TestCase):
+    """The classic hyprland.conf path keeps working."""
+
+    def test_conf_gets_source_line(self):
+        with tempfile.TemporaryDirectory() as home:
+            hypr = os.path.join(home, ".config", "hypr")
+            os.makedirs(hypr)
+            conf = os.path.join(hypr, "hyprland.conf")
+            with open(conf, "w") as f:
+                f.write("exec-once = waybar\n")
+            fb = os.path.join(home, "fakebin")
+            os.makedirs(fb)
+            for name, body in (("pacman", "exit 0"), ("id", "echo 1000")):
+                with open(os.path.join(fb, name), "w") as f:
+                    f.write("#!/bin/sh\n" + body + "\n")
+                os.chmod(os.path.join(fb, name), 0o755)
+            env = {k: v for k, v in os.environ.items() if not k.startswith(("HYPR", "XDG_CONFIG"))}
+            env.update(HOME=home, PATH=fb + ":" + os.environ["PATH"])
+            p = subprocess.run(["bash", INSTALL, "--no-packages", "--yes"], env=env, capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            with open(conf) as f:
+                t = f.read()
+            self.assertIn("source = " + home + "/.config/quickshell/sxmshell/assets/hyprland/sxmshell.conf", t)
+            self.assertIn("# disabled by sxmshell: exec-once = waybar", t)
+            self.assertFalse(os.path.exists(os.path.join(hypr, "hyprland.lua")))
+
+
+if __name__ == "__main__":
+    unittest.main()

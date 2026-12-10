@@ -3,8 +3,7 @@ import qs.components
 import qs.services
 import qs.themes
 
-// Reference widget for the upcoming desktop widget host.
-// Widgets receive their per-instance settings through `settings`.
+// Large clock and date. Settings: showSeconds, format.
 Item {
     id: root
 
@@ -20,15 +19,18 @@ Item {
         StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Time.format(root.settings.format + (root.settings.showSeconds ? ":ss" : ""))
-            font.pixelSize: Theme.font.display * 1.6
+            font.pixelSize: Math.min(root.height * 0.45, root.width * 0.24)
             font.weight: Font.Medium
+            font.features: ({
+                    "tnum": 1
+                })
             color: Theme.colors.onSurface
         }
         StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Time.format("dddd, d MMMM")
-            font.pixelSize: Theme.font.headline
-            color: Theme.colors.primary
+            font.pixelSize: Theme.font.title
+            color: Theme.colors.onSurfaceVariant
         }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "id": "org.sxmshell.weather",
+  "name": "Weather",
+  "description": "Now and the next days, from the place set in Settings -> Clock and weather",
+  "version": "0.1.0",
+  "authors": ["SxMshell contributors"],
+  "icon": "partly_cloudy_day",
+  "kind": "native",
+  "entry": "WeatherWidget.qml",
+  "sxmshell": ">=0.1.0",
+  "dependencies": { "services": ["Weather"] },
+  "permissions": [],
+  "size": { "defaultWidth": 304, "defaultHeight": 144, "resizable": true },
+  "settings": [
+    { "key": "days", "label": "Days shown", "type": "number", "default": 3, "min": 0, "max": 4 }
+  ]
+}

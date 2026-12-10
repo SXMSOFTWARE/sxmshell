@@ -1093,4 +1093,69 @@ test("i18n/tr.json: parses and has no problems", () => {
     assert.deepStrictEqual(plain(I18N.problems(t)), []);
 });
 
+// ---- Widgets (core/Widgets.js) ----------------------------------------------
+const WG = tryLoad("core/Widgets.js");
+test("Widgets.js loads", () => assert.ok(!WG.__error, WG.__error));
+{
+    const good = { id: "org.example.notes", name: "Notes", version: "1.2.0", entry: "Notes.qml", sxmshell: ">=0.1.0", permissions: ["filesystem-read"],
+        size: { defaultWidth: 300, defaultHeight: 200 }, settings: [{ key: "text", type: "string", default: "hi" }, { key: "size", type: "number", default: 14 }] };
+    test("Widgets.validate: a good manifest", () => assert.deepStrictEqual(plain(WG.validate(good)), []));
+    test("Widgets.validate: what is wrong, in words", () => {
+        const bad = { id: "Bad Id", name: "", version: "1", entry: "../../evil.qml", sxmshell: ">=9.0.0", permissions: ["root"], settings: [{ key: "x", type: "blob" }] };
+        assert.deepStrictEqual(plain(WG.validate(bad, "0.1.0")), [
+            "id must look like org.example.name",
+            "name is missing",
+            "version must be x.y.z",
+            "entry must be a .qml file inside the widget folder",
+            "needs SxMshell >=9.0.0",
+            "unknown permission: root",
+            "setting x: unknown type blob",
+            "setting x: no default"
+        ]);
+    });
+    test("Widgets.satisfies: >=, <, and both", () => {
+        assert.strictEqual(WG.satisfies("0.1.0", ">=0.1.0"), true);
+        assert.strictEqual(WG.satisfies("0.1.0", ">=0.2.0"), false);
+        assert.strictEqual(WG.satisfies("0.2.5", ">=0.1.0 <0.3.0"), true);
+        assert.strictEqual(WG.satisfies("0.3.0", ">=0.1.0 <0.3.0"), false);
+        assert.strictEqual(WG.satisfies("1.10.0", ">=1.9.0"), true);
+        assert.strictEqual(WG.satisfies("1.0.0", ""), true);
+    });
+    test("Widgets.approvalKey: id, version and permissions", () => assert.strictEqual(WG.approvalKey(good), "org.example.notes@1.2.0:filesystem-read"));
+    test("Widgets.mayRun: built-in always, others only with a matching approval", () => {
+        assert.strictEqual(WG.mayRun(good, true, {}), true);
+        assert.strictEqual(WG.mayRun(good, false, {}), false);
+        assert.strictEqual(WG.mayRun(good, false, { "org.example.notes": "org.example.notes@1.2.0:filesystem-read" }), true);
+        // A new version, or new permissions, asks again.
+        assert.strictEqual(WG.mayRun(Object.assign({}, good, { version: "1.3.0" }), false, { "org.example.notes": "org.example.notes@1.2.0:filesystem-read" }), false);
+        assert.strictEqual(WG.mayRun(Object.assign({}, good, { permissions: ["filesystem-read", "exec"] }), false, { "org.example.notes": "org.example.notes@1.2.0:filesystem-read" }), false);
+    });
+    test("Widgets.settingsFor: defaults, then the instance's own", () => assert.deepStrictEqual(plain(WG.settingsFor(good, { size: 18, stray: 1 })), { text: "hi", size: 18 }));
+    test("Widgets.newInstance: next free id, default size, first free spot on the right", () => {
+        const a = WG.newInstance(good, [], "DP-1", 1920, 1080);
+        assert.deepStrictEqual(plain(a), { id: "w1", widget: "org.example.notes", screen: "DP-1", x: 1568, y: 96, width: 304, height: 200, settings: {} });
+        const b = WG.newInstance(good, [a, { id: "w3", screen: "HDMI-A-1", x: 1568, y: 312, width: 304, height: 200 }], "DP-1", 1920, 1080);
+        assert.strictEqual(b.id, "w4");
+        // Below the first, the other screen's widget does not count.
+        assert.deepStrictEqual([b.x, b.y], [1568, 312]);
+    });
+    test("Widgets.freeSpot: next column when the right one is full", () => {
+        const taken = [0, 1, 2, 3].map(i => ({ x: 1568, y: 96 + 216 * i, width: 304, height: 200 }));
+        assert.deepStrictEqual(plain(WG.freeSpot(taken, 304, 200, 1920, 1080)), { x: 1248, y: 96 });
+    });
+    test("Widgets.place: snapped to 8 px and kept on screen", () => {
+        assert.deepStrictEqual(plain(WG.place({ x: 13, y: -40, width: 300, height: 200 }, 1920, 1080)), { x: 16, y: 0, width: 304, height: 200 });
+        assert.deepStrictEqual(plain(WG.place({ x: 1800, y: 1000, width: 300, height: 200 }, 1920, 1080)), { x: 1616, y: 880, width: 304, height: 200 });
+        assert.deepStrictEqual(plain(WG.place({ x: 0, y: 0, width: 10, height: 10 }, 1920, 1080)), { x: 0, y: 0, width: 80, height: 80 });
+    });
+    test("Widgets.parseCatalog: manifests from the scan, folder and origin attached", () => {
+        const out = "#dir /shell/modules/widgets/clock builtin\n" + JSON.stringify({ id: "org.sxmshell.clock", name: "Clock", version: "0.1.0", entry: "Clock.qml", sxmshell: ">=0.1.0" }) +
+            "\n#dir /home/u/.local/share/sxmshell/widgets/x user\n{ broken\n";
+        const c = plain(WG.parseCatalog(out, "0.1.0"));
+        assert.strictEqual(c.length, 2);
+        assert.deepStrictEqual([c[0].id, c[0].builtIn, c[0].dir, c[0].errors], ["org.sxmshell.clock", true, "/shell/modules/widgets/clock", []]);
+        assert.deepStrictEqual([c[1].id, c[1].builtIn, c[1].errors], ["", false, ["manifest.json is not valid JSON"]]);
+    });
+}
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

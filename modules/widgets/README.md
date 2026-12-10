@@ -1,7 +1,9 @@
-# SxMwidgets (planned)
+# SxMwidgets
 
-Desktop widget host. Status: **format defined, host not yet implemented.**
+Desktop widget host and the built-in widgets.
 
-- `clock/` is the reference widget: `manifest.json` + `ClockWidget.qml`.
+- `WidgetHost.qml`: one `WidgetWindow` (layer surface) per instance, plus `WidgetEditor` in arrange mode.
+- Built-in widgets: `clock/`, `system/`, `media/`, `weather/` (each a `manifest.json` + QML).
+- Logic (manifest checks, approval keys, placement): `core/Widgets.js`; state: `services/Widgets.qml`.
 - Manifest format: [`plugins/widget.schema.json`](../../plugins/widget.schema.json).
-- Design: [WIDGET_DEVELOPMENT.md](../../WIDGET_DEVELOPMENT.md).
+- Writing one: [WIDGET_DEVELOPMENT.md](../../WIDGET_DEVELOPMENT.md).

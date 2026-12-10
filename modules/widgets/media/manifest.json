@@ -1,0 +1,15 @@
+{
+  "id": "org.sxmshell.media",
+  "name": "Now playing",
+  "description": "Cover, title and controls of the current MPRIS player",
+  "version": "0.1.0",
+  "authors": ["SxMshell contributors"],
+  "icon": "music_note",
+  "kind": "native",
+  "entry": "MediaWidget.qml",
+  "sxmshell": ">=0.1.0",
+  "dependencies": { "services": ["Media"] },
+  "permissions": ["media-control"],
+  "size": { "defaultWidth": 336, "defaultHeight": 112, "resizable": true },
+  "settings": []
+}

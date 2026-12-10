@@ -4,7 +4,7 @@ There are two extension points today, and a third is being designed:
 
 1. **Bar sections**: small items in SxMbar (available now).
 2. **Control center cards / pages** (available now).
-3. **Desktop widgets** (SxMwidgets): manifest format defined, host in progress.
+3. **Desktop widgets** (SxMwidgets): available; install from a URL is planned.
 
 ## 1. Bar sections
 
@@ -82,7 +82,7 @@ changes; expose `available` and degrade gracefully. If a service imports an
 optional QML module, put it in its own subdirectory (see `services/bluetooth/`
 and ARCHITECTURE.md → Isolation).
 
-## 3. Desktop widgets (SxMwidgets, in progress)
+## 3. Desktop widgets (SxMwidgets)
 
 A widget is a directory with a manifest and QML:
 
@@ -140,18 +140,36 @@ Item {
 }
 ```
 
-### Planned host behaviour
+### How the host works
 
-- Instances stored in `config.json → widgets.instances` (`{ id, widget, x, y, width, height, settings }`),
-  so the same widget can be placed many times with different settings.
-- Rendered on a `WlrLayer.Bottom` surface per screen; edit mode allows drag & drop
-  and resizing.
-- Each instance is loaded through its own `Loader`, so one broken widget can't
-  affect the others.
-- **Security**: built-in widgets load directly. A third-party widget is never
-  executed until the user has reviewed its manifest and approved its permissions;
-  approval is pinned to the widget version and asked again when it changes.
-- **Library**: install from a Git URL or a community index (a JSON list of
-  manifests + download URLs), with update, remove and compatibility checks.
-- **Adapters**: `kind: "waybar"` / `"eww"` would wrap existing custom modules
-  (exec + JSON output) in a native frame.
+- Instances live in `config.json → widgets.instances` (`{ id, widget, screen, x, y, width, height, settings }`),
+  so the same widget can be placed many times with different settings. The settings form in
+  Settings → Widgets is built from the manifest's `settings`.
+- Each instance is its own `WlrLayer.Bottom` surface (under windows, above the wallpaper), so
+  clicks anywhere else still reach the desktop, and its own `Loader`: a widget that fails only
+  breaks its own card.
+- Arrange mode (`qs -c sxmshell ipc call widgets arrange`, or Settings → Widgets → Arrange) adds a
+  full-screen layer: drag to move, the corner to resize, × twice to remove; positions snap to 8 px
+  and stay on screen. New widgets go to the first free spot from the right edge.
+- The catalog comes from `scripts/widget-catalog.sh`, which only reads `manifest.json` files.
+  Built-in widgets are in `modules/widgets/`; yours go in `~/.local/share/sxmshell/widgets/<id>/`.
+- A manifest that does not validate (`core/Widgets.js → validate`) is listed with its errors and
+  cannot be added.
+
+### Approval
+
+Built-in widgets load directly. A third-party widget's QML is not loaded at all until you open
+**Review** in Settings → Widgets, see its id, authors, folder, entry file, dependencies and
+permissions, and press **Allow this version** twice. The approval is stored as
+`id@version:permissions` in `widgets.approvals`; a new version or a changed permission list does
+not match it, so the widget stops loading and asks again. **Take back** removes the approval.
+
+QML cannot be sandboxed: an allowed widget runs inside the shell with the shell's rights. The
+permissions are what the author declares, shown so you can judge; they are not enforced.
+
+### Planned
+
+- **Library**: install from a Git URL or a community index (a JSON list of manifests + download
+  URLs), with update, remove and compatibility checks.
+- **Adapters**: `kind: "waybar"` / `"eww"` would wrap existing custom modules (exec + JSON output)
+  in a native frame.

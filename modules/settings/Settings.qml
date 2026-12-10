@@ -21,6 +21,7 @@ OverlayWindow {
         { id: "layout", label: I18n.t("Layout"), icon: "dashboard" },
         { id: "displays", label: I18n.t("Displays"), icon: "monitor" },
         { id: "dock", label: I18n.t("Dock and launcher"), icon: "space_dashboard" },
+        { id: "widgets", label: I18n.t("Widgets"), icon: "widgets" },
         { id: "mascot", label: I18n.t("Mascot"), icon: "pets" },
         { id: "notifications", label: I18n.t("Notifications"), icon: "notifications" },
         { id: "clock", label: I18n.t("Clock and weather"), icon: "calendar_month" },
@@ -29,6 +30,7 @@ OverlayWindow {
         { id: "about", label: I18n.t("About"), icon: "info" }
     ]
     readonly property alias pageLoader: page
+    readonly property alias pageFlick: flick
     readonly property var current: pages.find(p => p.id === ShellState.settingsPage) ?? pages[0]
     readonly property string pageFile: {
         const id = current.id;

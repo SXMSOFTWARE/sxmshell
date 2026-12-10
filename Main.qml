@@ -11,6 +11,9 @@ Scope {
         source: Qt.resolvedUrl("modules/frame/FrameModule.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/widgets/WidgetHost.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/bar/BarModule.qml")
     }
     SafeModule {

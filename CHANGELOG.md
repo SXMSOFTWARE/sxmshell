@@ -147,6 +147,20 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **The wallpaper picker missed the pictures and videos folders when they
+  have other names** (Resimler, Videolar…): they are read from
+  `~/.config/user-dirs.dirs` and listed beside the chosen folders.
+  Recordings and screenshots also go there by default
+  (Videolar/Recordings, Resimler/Screenshots).
+- **Wallpaper Engine subscriptions were only looked for in one Steam
+  folder.** Every Steam library is searched now: native, `~/.steam`,
+  Flatpak Steam and the other libraries in `libraryfolders.vdf`.
+- **The music player in the island stayed open** after a click expanded
+  it: it now folds back half a second after the pointer leaves.
+- **Recording said nothing until it ran**, so a key that seemed to do
+  nothing could not be told from a cancelled pick. The key now says at
+  once "Pick the area to record" (Esc cancels), and a cancelled pick says
+  so. `record.sh` runs through `sh` like the other scripts.
 - **Recording a region with an odd width or height never started**: the
   H.264 encoder refuses odd sizes, so the region is rounded down to even.
   What `wf-recorder` says now goes to `~/.cache/sxmshell/record.log`, and

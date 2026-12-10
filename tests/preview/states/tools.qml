@@ -71,10 +71,12 @@ QtObject {
         running: true
         onTriggered: {
             const rec = root.ran("record.sh");
-            if (rec.length !== 1 || rec[0].indexOf(" region ") < 0 || rec[0].indexOf(".monitor") < 0 || rec[0].indexOf("/Videos/Recordings/Recording_") < 0)
+            if (rec.length !== 1 || rec[0].indexOf("sh ") !== 0 || rec[0].indexOf(" region ") < 0 || rec[0].indexOf(".monitor") < 0 || rec[0].indexOf("/Videos/Recordings/Recording_") < 0)
                 console.warn("record command:", JSON.stringify(rec));
             if (!Recorder.recording)
                 console.warn("not recording");
+            if (root.detached("Pick the area to record").length !== 1)
+                console.warn("no notice that recording starts");
             if (Config.tools.colors[0] !== "#DC143C")
                 console.warn("colour:", JSON.stringify(Config.tools.colors));
             if (root.detached("wl-copy #DC143C").length !== 1)

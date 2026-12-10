@@ -8,6 +8,7 @@ import qs.core
 import qs.themes
 import "../core/Screenshot.js" as S
 import "../core/Profile.js" as P
+import "../core/UserDirs.js" as UD
 
 // Screenshots with grim + slurp (scripts/screenshot.sh does the capture).
 //   capture("region" | "window" | "screen")
@@ -29,7 +30,8 @@ Singleton {
     property string frozenOutput: ""
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
 
-    readonly property string directory: P.expandHome(Config.screenshot.directory, Paths.home)
+    // The default folder goes in the user's own (Videolar, Resimler…).
+    readonly property string directory: UD.localize(Config.screenshot.directory, "~/Pictures", Paths.pictures, Paths.home)
     readonly property string scratchFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/sxmshell-screenshot.png"
 
     function capture(mode) {

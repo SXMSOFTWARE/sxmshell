@@ -20,6 +20,9 @@ QtObject {
                 return console.warn("wallpaper picker not open");
             if (w.grid.count !== 7)
                 console.warn("pictures:", w.grid.count);
+            const f = w.grid.folders;
+            if (f.length !== 2 || f[0] !== Paths.home + "/Pictures/Wallpapers" || f[1] !== Paths.pictures)
+                console.warn("picture folders:", JSON.stringify(f));
             if (!w.grid.activeFocus)
                 console.warn("grid has no keyboard focus");
         }

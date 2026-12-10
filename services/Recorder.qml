@@ -9,6 +9,7 @@ import qs.integrations
 import qs.themes
 import "../core/Tools.js" as T
 import "../core/Profile.js" as P
+import "../core/UserDirs.js" as UD
 
 // Screen recording (scripts/record.sh, wf-recorder): a region or a screen,
 // with what plays when Config.tools.recordAudio is on.
@@ -29,7 +30,8 @@ Singleton {
     property string file: ""
     property string error: ""
     property bool noAudio: false
-    readonly property string directory: P.expandHome(Config.tools.recordDirectory, Paths.home)
+    // The default folder goes in the user's own (Videolar, Resimler…).
+    readonly property string directory: UD.localize(Config.tools.recordDirectory, "~/Videos", Paths.videos, Paths.home)
 
     function start(mode) {
         if (proc.running || settle.running)
@@ -43,7 +45,9 @@ Singleton {
         file = directory + "/" + T.recordFile(new Date());
         const out = mode === "screen" ? (Compositor.focusedScreen?.name ?? "") : "";
         const audio = Config.tools.recordAudio && Audio.sink?.name ? Audio.sink.name + ".monitor" : "";
-        proc.command = [Paths.script("record.sh"), mode === "screen" ? "screen" : "region", out, audio, file];
+        proc.command = ["sh", Paths.script("record.sh"), mode === "screen" ? "screen" : "region", out, audio, file];
+        // Says at once that the key arrived, and what to do next.
+        root.notice(mode === "screen" && out === "" ? I18n.t("Click the screen to record") : mode === "screen" ? I18n.t("Recording %1", [out]) : I18n.t("Pick the area to record"), I18n.t("Esc cancels; the same key or the red dot in the bar stops it."));
         // Popups close before the region is picked.
         settle.restart();
     }
@@ -61,6 +65,10 @@ Singleton {
             proc.signal(2);
         // Still going after that: any wf-recorder, then the script itself.
         force.restart();
+    }
+    // One notification that the next one replaces.
+    function notice(title, body) {
+        Quickshell.execDetached(["notify-send", "-a", "Recorder", "-u", "low", "-t", "4000", "-h", "string:x-canonical-private-synchronous:sxmshell-record", title, body]);
     }
     function toggle(mode) {
         if (proc.running || settle.running)
@@ -122,8 +130,15 @@ Singleton {
         onExited: code => {
             const wasStarted = root.started;
             root.started = false;
-            if (code === 2 || (!wasStarted && code !== 3 && code !== 0))
+            if (code === 2) {
+                root.notice(I18n.t("Recording cancelled"), I18n.t("No area was picked."));
                 return;
+            }
+            if (!wasStarted && code !== 3 && code !== 0) {
+                root.error = err.text.trim().split("\n").pop() || I18n.t("wf-recorder stopped (exit %1)", [code]);
+                Quickshell.execDetached(["notify-send", "-a", "Recorder", I18n.t("Recording failed"), root.error]);
+                return;
+            }
             if (code === 3) {
                 root.error = err.text.trim() || I18n.t("wf-recorder is not installed");
                 Quickshell.execDetached(["notify-send", "-a", "Recorder", I18n.t("Cannot record"), root.error + " (sudo pacman -S wf-recorder slurp)"]);

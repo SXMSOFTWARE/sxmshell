@@ -97,6 +97,10 @@ Singleton {
             if (ShellState.controlCenterOpen)
                 root.unread = 0;
         }
+        function onNotificationsOpenChanged() {
+            if (ShellState.notificationsOpen)
+                root.unread = 0;
+        }
     }
 
     NotificationServer {

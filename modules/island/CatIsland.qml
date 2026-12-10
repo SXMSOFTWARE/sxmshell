@@ -153,12 +153,16 @@ WlrLayershell {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
+                // Resting on the idle island (the clock) opens the
+                // notification center.
+                onContainsMouseChanged: ShellState.hoverNotifications(containsMouse && root.islandState === "idle", "center")
                 onClicked: {
                     if (root.islandState === "media") {
                         root.expanded = !root.expanded;
                     } else if (root.islandState === "notification") {
                         root.recent = null;
-                        ShellState.toggleControlCenter("main");
+                        ShellState.toggleNotifications("center");
                     } else if (root.islandState === "idle") {
                         ShellState.toggleCalendar();
                     }

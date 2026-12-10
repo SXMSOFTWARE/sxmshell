@@ -14,6 +14,12 @@ Singleton {
     property string controlCenterPage: "main"
     property bool settingsOpen: false
     property bool calendarOpen: false
+    // Notification center: the bar's bell, or resting the pointer on the
+    // clock / idle island (it then closes again when the pointer leaves).
+    property bool notificationsOpen: false
+    property bool notificationsByHover: false
+    // Under which part of the bar it opens: left | center | right.
+    property string notificationsSide: "center"
     property bool clipboardOpen: false
     property bool screenshotOpen: false
     property bool wallpaperOpen: false
@@ -59,6 +65,49 @@ Singleton {
         closeAll();
         controlCenterPage = target;
         controlCenterOpen = true;
+    }
+
+    function toggleNotifications(side) {
+        const next = !notificationsOpen;
+        if (side)
+            notificationsSide = side;
+        closeAll();
+        notificationsByHover = false;
+        notificationsOpen = next;
+    }
+
+    // Pointer over a trigger (clock, idle island) or the open panel.
+    function hoverNotifications(over, side) {
+        if (over) {
+            if (side && !notificationsOpen)
+                notificationsSide = side;
+            _hoverClose.stop();
+            if (!notificationsOpen && !_hoverOpen.running && !anyOpen())
+                _hoverOpen.start();
+        } else {
+            _hoverOpen.stop();
+            if (notificationsOpen && notificationsByHover)
+                _hoverClose.restart();
+        }
+    }
+
+    function anyOpen() {
+        return launcherOpen || overviewOpen || updatesOpen || powerOpen || wallpaperOpen || screenshotOpen || clipboardOpen || controlCenterOpen || calendarOpen || settingsOpen || notificationsOpen;
+    }
+
+    property Timer _hoverOpen: Timer {
+        interval: 300
+        onTriggered: {
+            if (root.anyOpen())
+                return;
+            root.notificationsByHover = true;
+            root.notificationsOpen = true;
+        }
+    }
+    property Timer _hoverClose: Timer {
+        interval: 450
+        onTriggered: if (root.notificationsByHover)
+            root.notificationsOpen = false
     }
 
     function toggleCalendar() {
@@ -113,5 +162,6 @@ Singleton {
         clipboardOpen = false;
         controlCenterOpen = false;
         calendarOpen = false;
+        notificationsOpen = false;
     }
 }

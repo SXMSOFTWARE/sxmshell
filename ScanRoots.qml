@@ -24,6 +24,7 @@ import qs.modules.launcher
 import qs.modules.lock
 import qs.modules.mascot
 import qs.modules.menu
+import qs.modules.notifcenter
 import qs.modules.notifications
 import qs.modules.osd
 import qs.modules.overview

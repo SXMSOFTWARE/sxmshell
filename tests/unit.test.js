@@ -1703,15 +1703,25 @@ test("Displays.configText adds the primary screen's workspace rule", () => {
     assert.ok(t.includes("exec-once = xrandr --output HDMI-A-1 --primary"), t);
 });
 
-test("Hypr.moveWindow: silent move, or focus then move with a Lua config", () => {
+test("Hypr.moveWindow: one silent move by address, classic or Lua", () => {
     assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 3, false)), ["movetoworkspacesilent 3,address:0x2a"]);
-    assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 3, true)), ['hl.dsp.focus({ window = "address:0x2a" })', "hl.dsp.window.move({ workspace = 3 })"]);
+    // Focusing first would move whatever had focus if the focus failed.
+    assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 3, true)), ['hl.dsp.window.move({ workspace = 3, follow = false, window = "address:0x2a" })']);
 });
 
 test("Hypr.moveWindow refuses odd addresses and workspaces", () => {
     assert.deepStrictEqual(plain(HY.moveWindow("0x2a; exit", 3, false)), []);
     assert.deepStrictEqual(plain(HY.moveWindow("0x2a", 0, true)), []);
     assert.deepStrictEqual(plain(HY.moveWindow("0x2a", "2,address:0x1", false)), []);
+});
+
+test("Overview.withCount: adds empty tiles up to count, keeps the rest", () => {
+    const d = { workspaces: [{ id: 1, windows: [{ address: "0x1" }] }, { id: 2, windows: [] }], active: 1, aspect: 1.5 };
+    const more = OV.withCount(d, 4);
+    assert.deepStrictEqual(plain(more.workspaces.map(w => w.id)), [1, 2, 3, 4]);
+    assert.strictEqual(more.workspaces[0].windows.length, 1);
+    assert.strictEqual(more.active, 1);
+    assert.strictEqual(OV.withCount(d, 1).workspaces.length, 2);
 });
 
 test("Overview.firstEmpty: the lowest unused workspace up to the limit", () => {

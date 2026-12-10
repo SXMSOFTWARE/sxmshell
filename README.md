@@ -92,9 +92,14 @@ Hyprland:
 | `Super + Tab`, `Super + O` | workspace overview |
 | `Super + Q` | close the window |
 | `Super + Enter` | terminal (kitty) |
-| `Super + F` / `Super + T` | fullscreen / floating window |
+| `Super + F` | fit the window to the screen (bar and gaps stay) |
+| `Ctrl + Super + F` | real fullscreen |
+| `Super + T` | floating window |
+| `Super + M` | move the window to the other monitor |
+| `Super + 1`…`0` | that workspace on this monitor, empty or not (`Shift`: send the window there) |
+| `Super + Ctrl + ←/→`, `Super + scroll` | previous / next workspace; past the last one opens a new one |
 | `Super + Shift + S` | screenshot editor (`Print` too; `Shift + Print`: whole screen) |
-| `Super + N` | the first unused workspace (up to 10) |
+| `Super + N` | the first unused workspace |
 | `Super + Shift + N` | Silent mode |
 
 ```sh

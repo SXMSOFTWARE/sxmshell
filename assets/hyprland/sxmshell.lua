@@ -61,7 +61,8 @@ local defaults = {
     { "focus",             "SUPER + SHIFT + F", function() return action("focus", "focus toggle") end },
     { "close",             "SUPER + Q",         function() return hl.dsp.window.close() end },
     { "terminal",          "SUPER + RETURN",    function() return hl.dsp.exec_cmd(terminal) end },
-    { "fullscreen",        "SUPER + F",         function() return hl.dsp.window.fullscreen() end },
+    { "fullscreen",        "SUPER + F",         function() return hl.dsp.window.fullscreen({ mode = "maximized" }) end },
+    { "fullscreen-full",   "SUPER + CTRL + F",  function() return hl.dsp.window.fullscreen({ mode = "fullscreen" }) end },
     { "float",             "SUPER + T",         function() return hl.dsp.window.float({ action = "toggle" }) end },
     { "monitor-next",      "SUPER + M",         function() return hl.dsp.window.move({ monitor = "+1" }) end },
 }

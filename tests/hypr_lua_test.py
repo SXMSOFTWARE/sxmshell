@@ -42,7 +42,7 @@ hl = {
   exec_cmd = function(c) log.exec[#log.exec + 1] = c end,
   config = function(t) log.configs[#log.configs + 1] = t end,
 }
-if not opts.no_fullscreen then hl.dsp.window.fullscreen = function() return act("window.fullscreen") end end
+if not opts.no_fullscreen then hl.dsp.window.fullscreen = function(a) return act("window.fullscreen", a) end end
 if opts.global then hl.dsp.global = function(name) return act("global", name) end end
 if opts.global_fails then hl.dsp.global = function() error("bad args") end end
 package.path = DIR .. "/?.lua;" .. EXTRA .. "/?.lua;" .. package.path
@@ -98,7 +98,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "global", "arg": "sxmshell:lock"})
         self.assertEqual(b["Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-screen"})
-        self.assertEqual(len(b), 44)
+        self.assertEqual(len(b), 45)
         self.assertEqual(b["SUPER + N"]["action"], {"kind": "global", "arg": "sxmshell:workspace-new"})
 
     def test_falls_back_to_ipc_without_global(self):
@@ -107,7 +107,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + SHIFT + N"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call notifications toggleDnd"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call screenshot capture screen"})
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call lock lock"})
-        self.assertEqual(len(b), 44)
+        self.assertEqual(len(b), 45)
 
     def test_falls_back_to_ipc_when_global_rejects_arguments(self):
         b = keys(run(global_fails=True))
@@ -126,7 +126,7 @@ class Integration(unittest.TestCase):
 
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
-        self.assertEqual(len(keys(log)), 44)
+        self.assertEqual(len(keys(log)), 45)
         self.assertIn("~/.config/quickshell/sxmshell/scripts/start.sh", log["exec"])
         warn = [c for c in log["exec"] if "notify-send" in c]
         self.assertEqual(len(warn), 1)
@@ -140,13 +140,17 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + Q"]["action"], {"kind": "window.close"})
         self.assertEqual(b["SUPER + O"]["action"], {"kind": "global", "arg": "sxmshell:overview"})
         self.assertEqual(b["SUPER + RETURN"]["action"], {"kind": "exec", "arg": "kitty"})
-        self.assertEqual(b["SUPER + F"]["action"], {"kind": "window.fullscreen"})
+        # Super+F fits the window to the screen (bar and gaps stay),
+        # Ctrl+Super+F is real fullscreen.
+        self.assertEqual(b["SUPER + F"]["action"], {"kind": "window.fullscreen", "arg": {"mode": "maximized"}})
+        self.assertEqual(b["SUPER + CTRL + F"]["action"], {"kind": "window.fullscreen", "arg": {"mode": "fullscreen"}})
         self.assertEqual(b["SUPER + T"]["action"], {"kind": "window.float", "arg": {"action": "toggle"}})
 
     def test_a_missing_window_action_skips_only_that_key(self):
         log = run(no_fullscreen=True)
         b = keys(log)
         self.assertNotIn("SUPER + F", b)
+        self.assertNotIn("SUPER + CTRL + F", b)
         self.assertIn("SUPER + Q", b)
         warn = [c for c in log["exec"] if "notify-send" in c]
         self.assertEqual(len(warn), 1)

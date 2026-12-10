@@ -1,0 +1,40 @@
+{
+  "id": "org.sxmshell.notes",
+  "name": "Notes",
+  "description": "A sticky note; the text is kept with the widget",
+  "version": "0.1.0",
+  "authors": [
+    "SxMshell contributors"
+  ],
+  "icon": "sticky_note_2",
+  "kind": "native",
+  "entry": "NotesWidget.qml",
+  "sxmshell": ">=0.1.0",
+  "permissions": [],
+  "size": {
+    "defaultWidth": 280,
+    "defaultHeight": 200,
+    "resizable": true
+  },
+  "settings": [
+    {
+      "key": "title",
+      "label": "Title",
+      "type": "string",
+      "default": "Notes"
+    },
+    {
+      "key": "mono",
+      "label": "Monospace",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "text",
+      "label": "Text",
+      "type": "string",
+      "default": "",
+      "hidden": true
+    }
+  ]
+}

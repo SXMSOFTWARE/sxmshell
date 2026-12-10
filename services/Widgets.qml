@@ -82,6 +82,16 @@ Singleton {
             return Object.assign({}, i, { settings: s });
         });
     }
+    // Card style: card | glass | bare, opacity 0.2-1 (see Widgets.js).
+    function styleOf(inst) {
+        return W.styleOf(inst);
+    }
+    function chromeOf(inst) {
+        return W.chrome(W.styleOf(inst));
+    }
+    function setStyle(id, style, opacity) {
+        Config.widgets.instances = instances.map(i => i.id === id ? Object.assign({}, i, W.styleOf({ style: style, opacity: opacity })) : i);
+    }
     function toggleEditing() {
         editing = !editing;
     }

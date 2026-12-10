@@ -173,3 +173,25 @@ function parseCatalog(out, shellVersion) {
     }
     return list;
 }
+
+// How an instance's card is drawn: card (solid), glass (see-through,
+// blurred by Hyprland where its layerrule is set) or bare (just the
+// widget). opacity scales the fill, 0.2 to 1.
+const STYLES = ["card", "glass", "bare"];
+
+function styleOf(inst) {
+    const style = STYLES.indexOf(inst && inst.style) >= 0 ? inst.style : "card";
+    let opacity = Number(inst && inst.opacity);
+    if (!isFinite(opacity) || opacity > 1 || (inst && inst.opacity === undefined))
+        opacity = 1;
+    return { style: style, opacity: Math.max(0.2, opacity) };
+}
+
+function chrome(s) {
+    const round = v => Math.round(v * 100) / 100;
+    if (s.style === "bare")
+        return { fill: 0, border: 0, highlight: 0, blur: false };
+    if (s.style === "glass")
+        return { fill: round(0.42 * s.opacity), border: 0.1, highlight: 0.16, blur: true };
+    return { fill: round(0.86 * s.opacity), border: 0.08, highlight: 0, blur: false };
+}

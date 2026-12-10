@@ -42,7 +42,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Wallpaper picker** | `Super + W`. The wallpaper folder as a grid; picking one sets it with swww, growing out of the thumbnail (hyprpaper works too). Arrows and Enter, `R` for a random one. Optionally the accent colors follow it (matugen). |
 | **Workspace overview** | `Super + Tab`. Every workspace as a map of its windows (from `hyprctl`), app icons in place. Arrows and Enter, a number to jump, click a window to focus it. |
 | **Displays** | Settings → Displays: resolution and refresh rate, scale (only values that give whole logical pixels), rotation, position, adaptive sync and on/off per screen, with a map of the arrangement. Apply tries it through `hyprctl keyword monitor` and goes back by itself after 15 s unless you keep it; Save writes `~/.config/hypr/sxmshell-monitors.conf` for `hyprland.conf` to source. |
-| **SxMwidgets** | Desktop widgets under your windows: clock, system, now playing and weather are built in, each can be placed many times with its own settings (Settings → Widgets). Arrange mode (`ipc call widgets arrange`) drags and resizes them on an 8 px grid. Third-party widgets in `~/.local/share/sxmshell/widgets/` are listed with their permissions and never run until you allow that exact version. |
+| **SxMwidgets** | Desktop widgets under your windows: clock, system, now playing, weather, calendar, notes, battery and an audio visualizer (bars, mirrored or dots, fed by `cava`, which only runs while a visualizer is on screen) are built in. Each can be placed many times with its own settings and card style: card, glass (see-through, blurred by Hyprland) or bare, with an opacity (Settings → Widgets). Arrange mode (`ipc call widgets arrange`) drags and resizes them on an 8 px grid. Third-party widgets in `~/.local/share/sxmshell/widgets/` are listed with their permissions and never run until you allow that exact version. |
 | **Power menu** | `Super + Esc`. Lock, sleep, log out, restart, shut down, each on a letter. Log out, restart and shut down want the same key twice within 3 s. |
 | **Privacy indicators** | While an app records the microphone, holds the camera or shares the screen, a mic / camera / screen icon shows in the bar in the accent color; the tooltip names the apps. Microphone and screen sharing come from PipeWire (level meters such as pavucontrol's are left out), the camera from who holds `/dev/video*`, checked every 4 s. |
 | **Focus** | `Super + Shift + F` or the Focus chip: Silent for a set time (25 min by default, Settings → Notifications). The time left shows on the chip and in the island; when it runs out Silent goes back to how it was and a notice says so. Critical notifications still come through. |
@@ -57,9 +57,8 @@ system data, not captured on a live Hyprland session.</sub>
 | **Theme** | Graphite surfaces with one accent. Seeds from a preset, a hex value, the wallpaper (matugen), pywal / wallust or a base16 scheme. Light / dark, radius, transparency, surface tint, motion speed. Contrast is unit tested. |
 | **SxM cat** | The mascot in the dock: blinks, peeks in with the unread count, sleeps in Silent mode, looks tired on low battery. Every moment can be switched off; it never animates over a fullscreen app. |
 
-Still to come: the **SxMwidgets** desktop widget host and widget library (the manifest
-format is defined in [WIDGET_DEVELOPMENT.md](WIDGET_DEVELOPMENT.md)). Third-party widget
-code will only run after you approve it.
+Writing your own widget: see [WIDGET_DEVELOPMENT.md](WIDGET_DEVELOPMENT.md). Third-party
+widget code only runs after you approve it.
 
 ## Quick start (Arch Linux + Hyprland)
 

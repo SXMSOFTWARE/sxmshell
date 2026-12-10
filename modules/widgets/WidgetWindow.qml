@@ -28,13 +28,41 @@ WlrLayershell {
     implicitHeight: instance.height
     visible: Widgets.scanned
 
+    readonly property var chrome: Widgets.chromeOf(instance)
+
     Rectangle {
+        id: card
+
+        // The glass style's top-edge light.
+        readonly property real highlight: root.chrome.highlight
+
+        objectName: "widgetCard"
         anchors.fill: parent
         radius: Theme.shape.extraLarge
-        color: Theme.alpha(Theme.colors.surfaceContainer, 0.86)
-        border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        color: Theme.alpha(Theme.colors.surfaceContainer, root.chrome.fill)
+        border.width: root.chrome.border > 0 ? 1 : 0
+        border.color: Theme.alpha(Theme.colors.onSurface, root.chrome.border)
         clip: true
+
+        Rectangle {
+            visible: card.highlight > 0
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 1
+            height: parent.radius
+            radius: parent.radius
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Theme.alpha(Theme.colors.onSurface, card.highlight)
+                }
+                GradientStop {
+                    position: 1
+                    color: Theme.alpha(Theme.colors.onSurface, 0)
+                }
+            }
+        }
 
         // Each instance has its own Loader: a widget that fails to load
         // only takes down its own card.
@@ -43,7 +71,11 @@ WlrLayershell {
             anchors.fill: parent
             active: root.allowed
             source: Widgets.source(root.entry)
-            onLoaded: item.settings = Qt.binding(() => Widgets.settingsOf(root.instance))
+            onLoaded: {
+                item.settings = Qt.binding(() => Widgets.settingsOf(root.instance));
+                if ("instanceId" in item)
+                    item.instanceId = root.instance.id;
+            }
         }
 
         Column {

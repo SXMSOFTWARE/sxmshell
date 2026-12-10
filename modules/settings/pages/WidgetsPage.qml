@@ -71,8 +71,9 @@ ColumnLayout {
                 id: inst
                 required property var modelData
                 readonly property var entry: Widgets.entry(modelData.widget)
-                readonly property var fields: entry?.manifest?.settings ?? []
+                readonly property var fields: (entry?.manifest?.settings ?? []).filter(s => !s.hidden)
                 readonly property bool expanded: page.open === modelData.id
+                readonly property var style: Widgets.styleOf(modelData)
                 width: parent.width
 
                 SettingRow {
@@ -81,7 +82,6 @@ ColumnLayout {
                     Row {
                         spacing: Theme.spacing.sm
                         TextButton {
-                            visible: inst.fields.length > 0
                             text: inst.expanded ? I18n.t("Close") : I18n.t("Settings")
                             onClicked: page.open = inst.expanded ? "" : inst.modelData.id
                         }
@@ -94,6 +94,30 @@ ColumnLayout {
                                     page.armed = inst.modelData.id;
                             }
                         }
+                    }
+                }
+
+                // How the card is drawn, for every widget.
+                SettingRow {
+                    visible: inst.expanded
+                    label: I18n.t("Style")
+                    description: inst.style.style === "glass" ? I18n.t("See-through; blurred where Hyprland blurs sxmshell-widget") : inst.style.style === "bare" ? I18n.t("No card, just the widget") : I18n.t("Solid card")
+                    Choice {
+                        options: [{ id: "card", label: I18n.t("Card") }, { id: "glass", label: I18n.t("Glass") }, { id: "bare", label: I18n.t("Bare") }]
+                        value: inst.style.style
+                        onPicked: id => Widgets.setStyle(inst.modelData.id, id, inst.style.opacity)
+                    }
+                }
+                SettingRow {
+                    visible: inst.expanded && inst.style.style !== "bare"
+                    label: I18n.t("Opacity")
+                    NumberSlider {
+                        from: 0.2
+                        to: 1
+                        stepSize: 0.05
+                        value: inst.style.opacity
+                        format: v => Math.round(v * 100) + "%"
+                        onMoved: Widgets.setStyle(inst.modelData.id, inst.style.style, Math.round(value * 100) / 100)
                     }
                 }
 

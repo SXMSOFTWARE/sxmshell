@@ -1165,4 +1165,46 @@ test("Widgets.parseCatalog: a third-party widget cannot take a built-in id", () 
     assert.deepStrictEqual(c[1].errors, ["id org.sxmshell.clock is already used by another widget"]);
 });
 
+// Widget card styles: card, glass or bare, with an opacity.
+test("Widgets.styleOf: defaults and bad values", () => {
+    assert.deepStrictEqual(plain(WG.styleOf({})), { style: "card", opacity: 1 });
+    assert.deepStrictEqual(plain(WG.styleOf({ style: "glass", opacity: 0.5 })), { style: "glass", opacity: 0.5 });
+    assert.deepStrictEqual(plain(WG.styleOf({ style: "neon", opacity: 7 })), { style: "card", opacity: 1 });
+    assert.deepStrictEqual(plain(WG.styleOf({ style: "bare", opacity: 0 })), { style: "bare", opacity: 0.2 });
+});
+test("Widgets.chrome: what each style draws", () => {
+    assert.deepStrictEqual(plain(WG.chrome({ style: "card", opacity: 1 })), { fill: 0.86, border: 0.08, highlight: 0, blur: false });
+    assert.deepStrictEqual(plain(WG.chrome({ style: "glass", opacity: 1 })), { fill: 0.42, border: 0.1, highlight: 0.16, blur: true });
+    assert.deepStrictEqual(plain(WG.chrome({ style: "bare", opacity: 1 })), { fill: 0, border: 0, highlight: 0, blur: false });
+    assert.strictEqual(WG.chrome({ style: "card", opacity: 0.5 }).fill, 0.43);
+});
+
+// cava, for the visualizer widget.
+const CV = tryLoad("core/Cava.js");
+test("Cava.config: raw ascii output for n bars", () => {
+    const c = CV.config(24, 30);
+    for (const line of ["bars = 24", "framerate = 30", "method = raw", "raw_target = /dev/stdout", "data_format = ascii", "ascii_max_range = 100", "bar_delimiter = 59"])
+        assert.ok(c.indexOf(line) >= 0, line);
+});
+test("Cava.config: bars and framerate kept in range", () => {
+    assert.ok(CV.config(1000, 500).indexOf("bars = 128") >= 0);
+    assert.ok(CV.config(1000, 500).indexOf("framerate = 60") >= 0);
+    assert.ok(CV.config(0, 0).indexOf("bars = 4") >= 0);
+});
+test("Cava.parseFrame: a line of levels to 0..1", () => {
+    assert.deepStrictEqual(plain(CV.parseFrame("0;50;100;", 3)), [0, 0.5, 1]);
+    assert.deepStrictEqual(plain(CV.parseFrame("20;", 3)), [0.2, 0, 0]);
+    assert.deepStrictEqual(plain(CV.parseFrame("x;300;", 2)), [0, 1]);
+});
+test("Cava.silent: all bars at rest", () => {
+    assert.strictEqual(CV.silent([0, 0.01, 0]), true);
+    assert.strictEqual(CV.silent([0, 0.3]), false);
+});
+
+test("Cava.resample: n bars from the service's 48", () => {
+    assert.deepStrictEqual(plain(CV.resample([0, 1, 0.5, 0.5], 2)), [0.5, 0.5]);
+    assert.deepStrictEqual(plain(CV.resample([0.2, 0.4], 4)), [0.2, 0.2, 0.4, 0.4]);
+    assert.deepStrictEqual(plain(CV.resample([], 3)), [0, 0, 0]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

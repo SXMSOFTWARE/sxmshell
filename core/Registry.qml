@@ -24,6 +24,7 @@ Singleton {
             "battery": "Battery.qml",
             "media": "Media.qml",
             "notifications": "Notifications.qml",
+            "privacy": "Privacy.qml",
             "controlcenter": "ControlCenterButton.qml"
         })
 

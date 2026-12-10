@@ -12,7 +12,7 @@
     "bar": {
         "left": ["launcher", "workspaces", "activewindow"],
         "center": ["clock"],
-        "right": ["tray", "system", "network", "bluetooth", "audio", "battery", "controlcenter"]
+        "right": ["privacy", "tray", "system", "network", "bluetooth", "audio", "battery", "controlcenter"]
     },
     "notifications": { "popups": true }
 }

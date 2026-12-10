@@ -11,7 +11,7 @@
     "bar": {
         "left": ["workspaces", "activewindow"],
         "center": [],
-        "right": ["tray", "system", "network", "bluetooth", "audio", "battery", "controlcenter"]
+        "right": ["privacy", "tray", "system", "network", "bluetooth", "audio", "battery", "controlcenter"]
     },
     "notifications": { "popups": false }
 }

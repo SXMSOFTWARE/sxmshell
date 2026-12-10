@@ -10,7 +10,7 @@
             "enabled": true,
             "mascot": true,
             "leading": ["workspaces"],
-            "trailing": ["tray", "network", "audio", "battery", "clock", "controlcenter"]
+            "trailing": ["privacy", "tray", "network", "audio", "battery", "clock", "controlcenter"]
         }
     },
     "bar": { "left": [], "center": [], "right": [] },

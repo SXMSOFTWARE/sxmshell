@@ -843,8 +843,9 @@ function __sxm_cat_greet_stop --on-event fish_preexec --on-event fish_postexec
 end
 function __sxm_cat_react --on-event fish_postexec
     set -l s $status
-    # An empty line fires the event too.
-    if test -n (string trim -- "$argv[1]"); and test "$SXM_CAT_REACT" != 0
+    # An empty line fires the event too; pasted lines come as one argument
+    # with newlines (string collect keeps them one word for test).
+    if test -n "$(string trim -- "$argv[1]" | string collect)"; and test "$SXM_CAT_REACT" != 0
         sxm-cat --react $s (math --scale=0 "$CMD_DURATION / 1000")
     end
 end

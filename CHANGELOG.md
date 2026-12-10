@@ -66,6 +66,30 @@ needs a run on Hyprland.
   folders reached through `import qs.…` lines, and the shell's parts are
   loaded by URL. `ScanRoots.qml` imports them all; `tests/qs_scan_test.py`
   mirrors Quickshell's scanner.
+- Most apps showed a magenta "missing" icon: Quickshell reads its icon
+  theme only from `QS_ICON_THEME`. `scripts/start.sh` (used by the
+  autostart and the installer) sets it to your icon theme, or Papirus-Dark.
+  An app with no icon gets its first letter on a tile.
+- Flatpak apps (Zen…) were missing from the launcher when the session did
+  not list flatpak's folders; `start.sh` adds them to `XDG_DATA_DIRS`.
+- Settings and the other popups followed focus to another monitor; they
+  stay where they opened. The settings sidebar has rounded corners.
+- Widget edit mode blurred the whole screen, widgets included.
+- Overview: "+" adds a workspace and keeps the overview open; 5 workspaces
+  by default (an untouched 6 becomes 5); a dragged window moves with one
+  Hyprland call by address, so the wrong window no longer moves.
+- After an upgrade the same packages stayed listed: the list is checked
+  again when the upgrade terminal closes (and the "press a key" pause now
+  works).
+- Disks: a btrfs system disk mounted at subvolumes (`/var/log`…) was
+  listed as a data disk. "Open" is "Aç" in Turkish.
+- Dropdowns in Settings open over the page instead of stretching the row.
+
+### Changed
+
+- The terminal greeting's cat keeps turning until the first command (fish),
+  beside fuller system info: host, display, GPU, theme, icons, font, swap,
+  disk, local IP, locale, flatpak packages and the terminal's colours.
 
 ## 0.2.0 (2026-12-10)
 

@@ -29,7 +29,7 @@ GridView {
 
         required property var modelData
         required property int index
-        readonly property bool current: LiveWallpaper.current.path === modelData.path
+        readonly property bool current: LiveWallpaper.isShowing(modelData)
         readonly property bool focused: root.activeFocus && GridView.isCurrentItem
         readonly property bool missing: LiveWallpaper.missing(modelData)
         width: root.cellWidth

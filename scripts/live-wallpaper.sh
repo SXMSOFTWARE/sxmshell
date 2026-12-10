@@ -1,14 +1,18 @@
 #!/bin/sh
-# Starts or stops the live wallpaper player.
+# Starts or stops the live wallpaper players.
 #   live-wallpaper.sh start PLAYER ARGS...   (stops the previous one first)
-#   live-wallpaper.sh stop
-# The player's pid and name go to $XDG_RUNTIME_DIR/sxmshell-live.pid; stop
-# only signals that pid while it still runs that program, so a stale file
-# never ends someone else's process.
-# Exit: 0 ok, 2 usage, 3 the player is not installed.
-pidfile=${XDG_RUNTIME_DIR:-/tmp}/sxmshell-live.pid
+#   live-wallpaper.sh play SLOT PLAYER ARGS... [:: SLOT PLAYER ARGS...]...
+#       stops every player, then starts one per slot (a slot is a screen
+#       name, several joined by +, or "all")
+#   live-wallpaper.sh stop                   (every player)
+# Each player's pid and name go to $XDG_RUNTIME_DIR/sxmshell-live[-SLOT].pid;
+# stop only signals that pid while it still runs that program, so a stale
+# file never ends someone else's process.
+# Exit: 0 ok, 2 usage, 3 a player is not installed (the others still start).
+dir=${XDG_RUNTIME_DIR:-/tmp}
 
-stop() {
+stop_one() {
+    pidfile=$1
     [ -r "$pidfile" ] || return 0
     pid=$(sed -n 1p "$pidfile")
     name=$(sed -n 2p "$pidfile")
@@ -26,20 +30,77 @@ stop() {
     return 0
 }
 
+stop_all() {
+    for f in "$dir"/sxmshell-live.pid "$dir"/sxmshell-live-*.pid; do
+        [ -e "$f" ] && stop_one "$f"
+    done
+    return 0
+}
+
+# launch PIDFILE PLAYER ARGS...
+launch() {
+    pidfile=$1
+    shift
+    command -v "$1" >/dev/null 2>&1 || { echo "$1 is not installed" >&2; return 3; }
+    setsid "$@" >/dev/null 2>&1 </dev/null &
+    printf '%s\n%s\n' "$!" "$(basename "$1")" >"$pidfile"
+}
+
+slot_ok() {
+    case $1 in '' | *[!A-Za-z0-9_+.-]* | .*) return 1 ;; esac
+}
+
 case $1 in
 stop)
-    stop
+    stop_all
     ;;
 start)
     shift
     [ $# -gt 0 ] || { echo "usage: $0 start PLAYER ARGS..." >&2; exit 2; }
     command -v "$1" >/dev/null 2>&1 || { echo "$1 is not installed" >&2; exit 3; }
-    stop
-    setsid "$@" >/dev/null 2>&1 </dev/null &
-    printf '%s\n%s\n' "$!" "$(basename "$1")" >"$pidfile"
+    stop_all
+    launch "$dir/sxmshell-live.pid" "$@"
+    ;;
+play)
+    shift
+    # Check every slot name before stopping anything.
+    expect=slot
+    for a; do
+        if [ "$expect" = slot ]; then
+            slot_ok "$a" || { echo "bad slot name: $a" >&2; exit 2; }
+            expect=player
+        elif [ "$expect" = player ]; then
+            expect=args
+        elif [ "$a" = "::" ]; then
+            expect=slot
+        fi
+    done
+    [ "$expect" = args ] || { echo "usage: $0 play SLOT PLAYER ARGS... [:: ...]" >&2; exit 2; }
+    stop_all
+    status=0
+    while [ $# -gt 0 ]; do
+        slot=$1
+        shift
+        # Collect this job's words up to "::" (re-set "$@" as the rest).
+        n=0
+        for a; do
+            [ "$a" = "::" ] && break
+            n=$((n + 1))
+        done
+        job=""
+        i=0
+        while [ "$i" -lt "$n" ]; do
+            job="$job \"\${$((i + 1))}\""
+            i=$((i + 1))
+        done
+        eval "launch \"\$dir/sxmshell-live-\$slot.pid\" $job" || status=3
+        shift "$n"
+        [ $# -gt 0 ] && shift
+    done
+    exit "$status"
     ;;
 *)
-    echo "usage: $0 start PLAYER ARGS... | stop" >&2
+    echo "usage: $0 start PLAYER ARGS... | play SLOT PLAYER ARGS... | stop" >&2
     exit 2
     ;;
 esac

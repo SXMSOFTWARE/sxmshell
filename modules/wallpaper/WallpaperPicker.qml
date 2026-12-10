@@ -26,6 +26,11 @@ OverlayWindow {
     // pictures | live
     property string mode: "pictures"
     readonly property var activeGrid: mode === "live" ? liveGrid : grid
+    // Where a live item goes: "" every screen, else one screen's name.
+    property string liveTarget: ""
+    readonly property var liveTargets: [""].concat(LiveWallpaper.outputs.length > 1 ? LiveWallpaper.outputs : [])
+    onLiveTargetsChanged: if (liveTargets.indexOf(liveTarget) < 0)
+        liveTarget = ""
 
     screen: Compositor.focusedScreen
     namespace: "sxmshell-wallpaper"
@@ -49,7 +54,7 @@ OverlayWindow {
         if (!item || !item.supported)
             return;
         liveGrid.currentIndex = index;
-        LiveWallpaper.set(item);
+        LiveWallpaper.set(item, liveTarget);
     }
 
     function setAt(index) {
@@ -127,6 +132,13 @@ OverlayWindow {
                     options: [{ id: "pictures", label: I18n.t("Pictures") }, { id: "live", label: I18n.t("Live") }]
                     value: root.mode
                     onPicked: id => root.mode = id
+                }
+                Choice {
+                    objectName: "liveTarget"
+                    visible: root.mode === "live" && root.liveTargets.length > 1
+                    options: root.liveTargets.map(t => ({ id: t, label: t === "" ? I18n.t("Every screen") : t }))
+                    value: root.liveTarget
+                    onPicked: id => root.liveTarget = id
                 }
                 StyledText {
                     Layout.fillWidth: true
@@ -230,7 +242,7 @@ OverlayWindow {
                     else if (event.key === Qt.Key_Tab)
                         root.mode = "pictures";
                     else if (event.key === Qt.Key_S && LiveWallpaper.playing)
-                        LiveWallpaper.stop();
+                        LiveWallpaper.stop(root.liveTarget);
                     else
                         return;
                     event.accepted = true;
@@ -271,7 +283,7 @@ OverlayWindow {
                 StyledText {
                     Layout.fillWidth: true
                     readonly property string error: root.mode === "live" ? LiveWallpaper.error : Wallpaper.error
-                    text: error !== "" ? error : root.mode === "live" ? (LiveWallpaper.playing ? I18n.t("Playing %1", [LiveWallpaper.current.title]) : I18n.t("A still picture is showing")) : Wallpaper.busy ? I18n.t("Setting") : Config.wallpaper.syncColors && ThemeImport.status !== "" ? ThemeImport.status : Wallpaper.current.replace(Paths.home, "~")
+                    text: error !== "" ? error : root.mode === "live" ? (LiveWallpaper.itemOn(root.liveTarget).path !== undefined ? (LiveWallpaper.paused ? I18n.t("Paused on battery: %1", [LiveWallpaper.itemOn(root.liveTarget).title]) : I18n.t("Playing %1", [LiveWallpaper.itemOn(root.liveTarget).title])) : I18n.t("A still picture is showing")) : Wallpaper.busy ? I18n.t("Setting") : Config.wallpaper.syncColors && ThemeImport.status !== "" ? ThemeImport.status : Wallpaper.current.replace(Paths.home, "~")
                     font.family: error === "" && !Wallpaper.busy && root.mode !== "live" ? Theme.font.mono : Theme.font.family
                     font.pixelSize: Theme.font.small
                     color: error !== "" ? Theme.colors.accent : Theme.colors.outline

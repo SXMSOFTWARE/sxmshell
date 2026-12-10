@@ -1366,4 +1366,79 @@ test("Widgets.formFields: hidden ones only where they cannot be typed in place",
     assert.deepStrictEqual(plain(WG.formFields(null, true)), []);
 });
 
+test("LiveWallpaper.thumbFor: one stable cache file per video", () => {
+    const a = LW.thumbFor("/v/sea.webm", "/c");
+    assert.match(a, /^\/c\/[0-9a-f]{16}\.jpg$/);
+    assert.strictEqual(LW.thumbFor("/v/sea.webm", "/c"), a);
+    assert.notStrictEqual(LW.thumbFor("/v/sea2.webm", "/c"), a);
+    assert.notStrictEqual(LW.thumbFor("/v/Sea.webm", "/c"), a);
+});
+test("LiveWallpaper.withThumbs: videos without a preview get a thumbnail path, and a job to make it", () => {
+    const items = [
+        { kind: "video", path: "/v/sea.webm", preview: "" },
+        { kind: "video", path: WS + "/2001/rain.mp4", preview: WS + "/2001/preview.gif" },
+        { kind: "we", path: WS + "/2002", preview: "" }
+    ];
+    const r = LW.withThumbs(items, "/c");
+    const t = LW.thumbFor("/v/sea.webm", "/c");
+    // The preview stays empty until the thumbnail exists (applyThumbs).
+    assert.deepStrictEqual(plain(r.items.map(i => [i.preview, i.thumb ?? ""])), [["", t], [WS + "/2001/preview.gif", ""], ["", ""]]);
+    assert.deepStrictEqual(plain(r.jobs), ["/v/sea.webm", t]);
+    assert.strictEqual(items[0].thumb, undefined, "input untouched");
+});
+test("LiveWallpaper.applyThumbs: thumbnails reported by live-thumbs.sh become previews", () => {
+    const t = LW.thumbFor("/v/sea.webm", "/c");
+    const items = LW.withThumbs([{ kind: "video", path: "/v/sea.webm", preview: "" }, { kind: "video", path: "/v/rain.mp4", preview: "" }], "/c").items;
+    const out = "#thumb " + t + "\n#fail /v/rain.mp4\n";
+    const r = LW.applyThumbs(items, out);
+    assert.deepStrictEqual(plain(r.map(i => i.preview)), [t, ""]);
+    assert.strictEqual(items[0].preview, "", "input untouched");
+    assert.strictEqual(LW.applyThumbs(items, "#none\n"), items, "nothing new: same list");
+});
+test("LiveWallpaper.plan: one player for every screen when they all show the same item", () => {
+    const v = { kind: "video", path: "/v/sea.webm", supported: true };
+    assert.deepStrictEqual(plain(LW.plan(["DP-1", "HDMI-A-1"], v, {})), [{ slot: "all", outputs: ["DP-1", "HDMI-A-1"], item: v }]);
+    assert.deepStrictEqual(plain(LW.plan(["DP-1"], {}, {})), []);
+});
+test("LiveWallpaper.plan: a screen with its own item gets its own player", () => {
+    const v = { kind: "video", path: "/v/sea.webm", supported: true };
+    const s = { kind: "we", path: WS + "/2002", supported: true };
+    const jobs = plain(LW.plan(["DP-1", "DP-2", "HDMI-A-1"], v, { "HDMI-A-1": s, "DP-9": s }));
+    assert.deepStrictEqual(jobs, [
+        { slot: "DP-1", outputs: ["DP-1"], item: v },
+        { slot: "DP-2", outputs: ["DP-2"], item: v },
+        { slot: "HDMI-A-1", outputs: ["HDMI-A-1"], item: s }
+    ]);
+});
+test("LiveWallpaper.plan: scenes share one player across screens; unplayable overrides fall back", () => {
+    const s = { kind: "we", path: WS + "/2002", supported: true };
+    const v = { kind: "video", path: "/v/sea.webm", supported: true };
+    const bad = { kind: "we", path: WS + "/2004", supported: false };
+    assert.deepStrictEqual(plain(LW.plan(["DP-1", "DP-2", "DP-3"], s, { "DP-3": v, "DP-2": bad })), [
+        { slot: "DP-1+DP-2", outputs: ["DP-1", "DP-2"], item: s },
+        { slot: "DP-3", outputs: ["DP-3"], item: v }
+    ]);
+    // Only overrides: the other screens keep the still picture.
+    assert.deepStrictEqual(plain(LW.plan(["DP-1", "DP-2"], {}, { "DP-2": v })), [{ slot: "DP-2", outputs: ["DP-2"], item: v }]);
+});
+test("LiveWallpaper.playArgs: jobs joined for live-wallpaper.sh play", () => {
+    const v = { kind: "video", path: "/v/sea.webm", supported: true };
+    const s = { kind: "we", path: WS + "/2002", supported: true };
+    const opts = { fps: 30, mute: true, pauseHidden: false };
+    const args = plain(LW.playArgs([{ slot: "DP-1", outputs: ["DP-1"], item: v }, { slot: "all", outputs: ["DP-1", "DP-2"], item: s }], opts));
+    assert.deepStrictEqual(args, ["DP-1"].concat(plain(LW.command(v, "DP-1", opts)), ["::", "all"], plain(LW.command(s, ["DP-1", "DP-2"], opts))));
+    assert.deepStrictEqual(plain(LW.playArgs([], opts)), []);
+});
+test("LiveWallpaper.still: the picture that stands for an item (colors, battery)", () => {
+    assert.strictEqual(LW.still({ kind: "we", preview: WS + "/2002/preview.jpg" }), WS + "/2002/preview.jpg");
+    assert.strictEqual(LW.still({ kind: "video", preview: "" }), "");
+    assert.strictEqual(LW.still(null), "");
+});
+test("LiveWallpaper.paused: only on battery, and only when asked", () => {
+    assert.strictEqual(LW.paused(true, { pauseOnBattery: true }), true);
+    assert.strictEqual(LW.paused(false, { pauseOnBattery: true }), false);
+    assert.strictEqual(LW.paused(true, { pauseOnBattery: false }), false);
+    assert.strictEqual(LW.paused(true, {}), false);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

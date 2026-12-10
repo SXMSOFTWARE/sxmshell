@@ -129,3 +129,106 @@ function command(item, output, opts) {
         screens = screens.concat(["--screen-root", o, "--bg", item.path]);
     return ["linux-wallpaperengine"].concat(opts.mute !== false ? ["--silent"] : []).concat(["--fps", String(fps)]).concat(opts.pauseHidden === false ? ["--no-fullscreen-pause"] : []).concat(screens);
 }
+
+// A cache name for a video's thumbnail: two FNV-1a hashes of the path.
+function thumbKey(path) {
+    const s = String(path);
+    let a = 0x811c9dc5, b = 0x01000193 ^ s.length;
+    for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        a = Math.imul(a ^ c, 0x01000193) >>> 0;
+        b = Math.imul(b ^ c, 0x01000193 + 0x200) >>> 0;
+    }
+    return ("0000000" + a.toString(16)).slice(-8) + ("0000000" + b.toString(16)).slice(-8);
+}
+
+function thumbFor(path, cacheDir) {
+    return cacheDir + "/" + thumbKey(path) + ".jpg";
+}
+
+// Videos without a preview get .thumb, their cached thumbnail; jobs is
+// [src, dest, src, dest, ...] for scripts/live-thumbs.sh. The preview stays
+// empty until the script reports the file (applyThumbs).
+function withThumbs(items, cacheDir) {
+    const jobs = [];
+    const out = items.map(it => {
+        if (it.kind !== "video" || it.preview)
+            return it;
+        const t = thumbFor(it.path, cacheDir);
+        jobs.push(it.path, t);
+        return Object.assign({}, it, { thumb: t });
+    });
+    return { items: out, jobs: jobs };
+}
+
+// out: live-thumbs.sh's output, "#thumb DEST" for each thumbnail there.
+// Returns items with those thumbnails as previews (the same list when none).
+function applyThumbs(items, out) {
+    const ready = {};
+    let any = false;
+    for (const line of String(out).split("\n"))
+        if (line.indexOf("#thumb ") === 0) {
+            ready[line.slice(7)] = true;
+            any = true;
+        }
+    if (!any)
+        return items;
+    return items.map(it => it.thumb && ready[it.thumb] && it.preview !== it.thumb ? Object.assign({}, it, { preview: it.thumb }) : it);
+}
+
+function playable(item) {
+    return !!(item && item.supported && item.path);
+}
+
+// Which players to run: the default item on every screen, unless a screen
+// has its own (perScreen: { output: item }). mpvpaper takes one output or
+// all of them, so a video shown on some screens runs once per screen;
+// linux-wallpaperengine takes several.
+// Returns [{ slot, outputs, item }] in screen order.
+function plan(screens, def, perScreen) {
+    perScreen = perScreen || {};
+    const groups = [];
+    screens.forEach((name, i) => {
+        const own = perScreen[name];
+        const item = playable(own) ? own : playable(def) ? def : null;
+        if (!item)
+            return;
+        const key = item.kind + "\n" + item.path;
+        let g = groups.find(x => x.key === key);
+        if (!g)
+            groups.push(g = { key: key, item: item, outputs: [], first: i });
+        g.outputs.push(name);
+    });
+    const jobs = [];
+    for (const g of groups) {
+        const all = g.outputs.length === screens.length;
+        if (all && screens.length > 0)
+            jobs.push({ slot: "all", outputs: g.outputs, item: g.item, at: g.first });
+        else if (g.item.kind === "video")
+            g.outputs.forEach(o => jobs.push({ slot: o, outputs: [o], item: g.item, at: screens.indexOf(o) }));
+        else
+            jobs.push({ slot: g.outputs.join("+"), outputs: g.outputs, item: g.item, at: g.first });
+    }
+    jobs.sort((x, y) => x.at - y.at);
+    return jobs.map(j => ({ slot: j.slot, outputs: j.outputs, item: j.item }));
+}
+
+// Arguments for `live-wallpaper.sh play`: SLOT PLAYER ARGS [:: SLOT ...].
+function playArgs(jobs, opts) {
+    let args = [];
+    jobs.forEach((j, i) => {
+        if (i > 0)
+            args.push("::");
+        args = args.concat([j.slot], command(j.item, j.outputs.length === 1 ? j.outputs[0] : j.outputs, opts));
+    });
+    return args;
+}
+
+// The still picture that stands for an item: for colors, and on battery.
+function still(item) {
+    return item && item.preview ? String(item.preview) : "";
+}
+
+function paused(onBattery, opts) {
+    return !!onBattery && !!(opts && opts.pauseOnBattery);
+}

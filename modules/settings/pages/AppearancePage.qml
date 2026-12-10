@@ -156,7 +156,7 @@ ColumnLayout {
 
     Section {
         title: I18n.t("Live wallpaper")
-        note: I18n.t("Videos play with mpvpaper; Wallpaper Engine scenes and web items with linux-wallpaperengine. Pick one in the wallpaper picker's Live tab.")
+        note: I18n.t("Videos play with mpvpaper; Wallpaper Engine scenes and web items with linux-wallpaperengine. Pick one in the wallpaper picker's Live tab, for every screen or just one. Video thumbnails come from ffmpegthumbnailer or ffmpeg.")
 
         SettingRow {
             label: I18n.t("Video folder")
@@ -198,19 +198,44 @@ ColumnLayout {
         }
         SettingRow {
             label: I18n.t("Pause under full-screen windows")
-            description: I18n.t("Saves power and battery; the change applies the next time a live wallpaper starts")
+            description: I18n.t("Saves power and battery")
             Switch {
                 checked: Config.wallpaper.live.pauseHidden
                 onClicked: Config.wallpaper.live.pauseHidden = !Config.wallpaper.live.pauseHidden
             }
         }
         SettingRow {
+            objectName: "liveBattery"
+            label: I18n.t("Still picture on battery")
+            description: LiveWallpaper.paused && LiveWallpaper.playing ? I18n.t("On battery now: the players are stopped") : I18n.t("Stops the players while unplugged and shows the item's preview; they start again on mains")
+            Switch {
+                checked: Config.wallpaper.live.pauseOnBattery
+                onClicked: Config.wallpaper.live.pauseOnBattery = !Config.wallpaper.live.pauseOnBattery
+            }
+        }
+        SettingRow {
             label: I18n.t("Playing")
-            description: LiveWallpaper.playing ? LiveWallpaper.current.title : I18n.t("Nothing: a still picture is showing")
+            description: LiveWallpaper.current.path !== undefined ? I18n.t("%1 on every screen", [LiveWallpaper.current.title]) : I18n.t("Nothing: a still picture is showing")
             TextButton {
                 visible: LiveWallpaper.playing
-                text: I18n.t("Stop")
+                text: I18n.t("Stop all")
                 onClicked: LiveWallpaper.stop()
+            }
+        }
+        // Screens with their own item (picked with the screen choice in
+        // the wallpaper picker's Live tab).
+        Repeater {
+            model: Object.keys(LiveWallpaper.screens).filter(k => LiveWallpaper.screens[k] && LiveWallpaper.screens[k].path !== undefined)
+            SettingRow {
+                id: screenRow
+                required property string modelData
+                objectName: "liveScreen"
+                label: modelData
+                description: (LiveWallpaper.screens[modelData] ?? {}).title ?? ""
+                TextButton {
+                    text: I18n.t("Use the shared one")
+                    onClicked: LiveWallpaper.stop(screenRow.modelData)
+                }
             }
         }
     }

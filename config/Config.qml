@@ -269,9 +269,14 @@ Singleton {
                     property bool mute: true
                     // Pause while a window covers the whole screen.
                     property bool pauseHidden: true
+                    // Stop the players on battery and show the item's still
+                    // picture instead.
+                    property bool pauseOnBattery: false
                     // What is playing ({} = a still picture); started again
                     // at login.
                     property var current: ({})
+                    // Screens with their own item: { "HDMI-A-1": item }.
+                    property var screens: ({})
                 }
             }
 

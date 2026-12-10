@@ -121,6 +121,10 @@ Singleton {
                 property bool applyCompositorBlur: false
                 // Window borders and corners in Hyprland follow the theme.
                 property bool hyprlandColors: true
+                // Mouse cursor: "auto" (Bibata Modern, black on dark, white on
+                // light) or an installed cursor theme; size 24 | 32 | 48.
+                property string cursor: "auto"
+                property int cursorSize: 24
                 // kitty takes the theme's colours (sxmshell-theme.conf).
                 property bool terminalColors: true
                 // GTK apps (Thunar…) go dark/light with the theme and take its

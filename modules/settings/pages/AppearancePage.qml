@@ -395,6 +395,27 @@ ColumnLayout {
             }
         }
         SettingRow {
+            objectName: "cursorRow"
+            label: I18n.t("Cursor")
+            description: Config.theme.cursor === "auto" ? I18n.t("Bibata: black on a dark theme, white on a light one") : ""
+            Row {
+                spacing: Theme.spacing.sm
+                Dropdown {
+                    width: 220
+                    mono: false
+                    options: ["auto"].concat(Cursors.themes)
+                    value: Config.theme.cursor
+                    label: v => v === "auto" ? I18n.t("Automatic") : v.replace(/-/g, " ")
+                    onPicked: v => Config.theme.cursor = v
+                }
+                Choice {
+                    options: Cursors.sizes.map(s => ({ id: String(s), label: String(s) }))
+                    value: String(Cursors.size)
+                    onPicked: id => Config.theme.cursorSize = Number(id)
+                }
+            }
+        }
+        SettingRow {
             label: I18n.t("Material")
             description: Config.theme.material === "glass" ? I18n.t("See-through panels with a thin rim and a light along the top edge; the blur comes from Hyprland") : I18n.t("Solid panels")
             Choice {

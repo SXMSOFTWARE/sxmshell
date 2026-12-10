@@ -9,6 +9,18 @@ needs a run on Hyprland.
 
 ### Added
 
+- **Shell sounds.** A short tick when the volume changes (one per run of
+  changes, none while muted) and a bell once per login (a marker in
+  `$XDG_RUNTIME_DIR` keeps shell restarts quiet). Both are original
+  synthesized sounds (`assets/sounds/make.py`) played with `pw-play`, and
+  both can be turned off in Settings → System → Sounds.
+- **`sxm-sound-check`** for a silent speaker: starts PipeWire, WirePlumber
+  and pipewire-pulse when they are down, turns on a sound card whose
+  profile is off, offers the firmware packages when there is no real output
+  (sof-firmware, alsa-firmware, alsa-ucm-conf), unmutes, moves an
+  unplugged port to a plugged one, then plays a sound on each output and
+  makes the one you hear the default. The installer links it into
+  `~/.local/bin`; Settings → System → Sounds opens it in a terminal.
 - **Hyprland Lua config.** Hyprland 0.57's `hyprland.lua` is supported: the
   installer links `sxmshell.lua` and adds `require("sxmshell")` instead of
   creating a `hyprland.conf` next to it, and the shell sends workspace,

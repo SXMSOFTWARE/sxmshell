@@ -225,6 +225,42 @@ ColumnLayout {
     }
 
     Section {
+        title: I18n.t("Sounds")
+
+        SettingRow {
+            label: I18n.t("Volume change sound")
+            description: I18n.t("A short tick when the volume goes up or down")
+            Switch {
+                checked: Config.sound.feedback
+                onClicked: Config.sound.feedback = !Config.sound.feedback
+            }
+        }
+        SettingRow {
+            label: I18n.t("Welcome sound")
+            description: I18n.t("Once when you log in, not when the shell restarts")
+            Row {
+                spacing: Theme.spacing.sm
+                TextButton {
+                    text: I18n.t("Play")
+                    onClicked: Sounds.test()
+                }
+                Switch {
+                    checked: Config.sound.welcome
+                    onClicked: Config.sound.welcome = !Config.sound.welcome
+                }
+            }
+        }
+        SettingRow {
+            label: I18n.t("Speaker silent?")
+            description: I18n.t("Turns the sound services and the card on, unmutes, then plays a sound on each output and keeps the one you hear")
+            TextButton {
+                text: I18n.t("Check sound")
+                onClicked: Sounds.checkSpeakers()
+            }
+        }
+    }
+
+    Section {
         title: I18n.t("Lock")
         note: I18n.t("SxMlock hands the password to PAM (/etc/pam.d/login, like hyprlock) and never stores it. For hypridle, set lock_cmd = qs -c sxmshell ipc call lock lock.")
 

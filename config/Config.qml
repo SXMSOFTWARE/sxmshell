@@ -21,6 +21,7 @@ Singleton {
     property bool ready: false
 
     readonly property alias theme: adapter.theme
+    readonly property alias sound: adapter.sound
     readonly property alias bar: adapter.bar
     readonly property alias workspaces: adapter.workspaces
     readonly property alias dock: adapter.dock
@@ -89,6 +90,11 @@ Singleton {
         JsonAdapter {
             id: adapter
 
+            // Shell sounds: a tick when the volume changes, a bell at login.
+            property JsonObject sound: JsonObject {
+                property bool feedback: true
+                property bool welcome: true
+            }
             property JsonObject theme: JsonObject {
                 // crimson | ocean | emerald | violet | amber | graphite | custom
                 property string preset: "crimson"

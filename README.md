@@ -38,7 +38,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **SxMsettings** | `Super + ,`. Account (profile photo, name), appearance, layout, displays, dock and launcher, mascot, notifications, clock and weather, system, shortcuts and about. Changes apply live and are written to `config.json`. |
 | **Profile** | Your photo in the control center and on the lock screen, the cat when there is none. A picture chosen in Settings is copied to `~/.face`, so SDDM shows it too. |
 | **Clipboard history** | `Super + V`. Text and pictures from `cliphist`, filtered as you type; links, paths and color codes are marked, pictures show a thumbnail. Enter copies, Delete forgets. |
-| **Screenshots** | `Super + Shift + S` opens a small bar: region, window (pick one of the windows on screen) or screen, each on a number key. Copy, save, edit in satty/swappy and a delay stick between captures. `Print` takes the focused screen, `Shift + Print` a region. grim + slurp. |
+| **Screenshots** | `Super + Shift + S` or `Print` freezes the screen: drag a region, then draw on it (pen, arrow, box, marker, text, six theme colors, Ctrl+Z). `Ctrl+C` puts the edited region on the clipboard, `Ctrl+S` saves it, `Enter` does both as Settings says. `Shift + Print` takes the whole focused screen; the region / window / screen bar with a delay is `qs -c sxmshell ipc call screenshot open`. grim + wl-clipboard. |
 | **Wallpaper picker** | `Super + W`. The wallpaper folder as a grid; picking one sets it with swww, growing out of the thumbnail (hyprpaper works too). Arrows and Enter, `R` for a random one. Optionally the accent colors follow it (matugen). `Tab` switches to **Live**: videos from `~/Videos/Wallpapers` (mpvpaper) and Wallpaper Engine items straight from Steam's workshop folder (scenes and web items with linux-wallpaperengine, video items with mpvpaper). Play one item on every screen or a different one per screen; videos get thumbnails (ffmpegthumbnailer or ffmpeg), and a scene's preview sets the accent colors. Frame rate, sound and pausing apply at once; optionally the players stop on battery and the item's still picture shows. A picture stops them, and they come back at login. With *A picture per workspace* (Settings → Appearance) each workspace can have its own picture, swapped on that screen as you switch. |
 | **Workspace overview** | `Super + Tab`. Every workspace as a map of its windows (from `hyprctl`), app icons in place. Arrows and Enter, a number to jump, click a window to focus it. |
 | **Displays** | Settings → Displays: resolution and refresh rate, scale (only values that give whole logical pixels), rotation, position, adaptive sync and on/off per screen, with a map of the arrangement. Apply tries it through `hyprctl keyword monitor` and goes back by itself after 15 s unless you keep it; Save writes `~/.config/hypr/sxmshell-monitors.conf` for `hyprland.conf` to source. |
@@ -93,7 +93,7 @@ Hyprland:
 | `Super + Q` | close the window |
 | `Super + Enter` | terminal (kitty) |
 | `Super + F` / `Super + T` | fullscreen / floating window |
-| `Super + Shift + S` | screenshot (`Print`: screen, `Shift + Print`: region) |
+| `Super + Shift + S` | screenshot editor (`Print` too; `Shift + Print`: whole screen) |
 | `Super + Shift + N` | Silent mode |
 
 ```sh

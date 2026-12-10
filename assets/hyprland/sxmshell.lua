@@ -36,12 +36,12 @@ local shortcuts = {
     { "SUPER + COMMA",     "settings",          "settings toggle" },
     { "SUPER + L",         "lock",              "lock lock" },
     { "SUPER + V",         "clipboard",         "clipboard toggle" },
-    { "SUPER + SHIFT + S", "screenshot",        "screenshot open" },
+    { "SUPER + SHIFT + S", "screenshot",        "screenshot edit" },
     { "SUPER + W",         "wallpaper",         "wallpaper toggle" },
     { "SUPER + ESCAPE",    "power",             "power toggle" },
     { "SUPER + TAB",       "overview",          "overview toggle" },
-    { "Print",             "screenshot-screen", "screenshot capture screen" },
-    { "SHIFT + Print",     "screenshot-region", "screenshot capture region" },
+    { "Print",             "screenshot",        "screenshot edit" },
+    { "SHIFT + Print",     "screenshot-screen", "screenshot capture screen" },
 }
 
 local function action(name, ipc)
@@ -92,7 +92,8 @@ end)
 
 local instant = {
     "launcher", "controlcenter", "settings", "clipboard", "screenshot",
-    "screenshot-countdown", "wallpaper", "power", "updates", "overview", "polkit",
+    "screenshot-countdown", "screenshot-editor", "wallpaper", "power", "updates",
+    "overview", "polkit", "notifications", "menu",
 }
 for _, ns in ipairs(instant) do
     try("layer rule " .. ns, function()

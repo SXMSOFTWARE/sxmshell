@@ -53,6 +53,9 @@ Scope {
         source: Qt.resolvedUrl("modules/screenshot/ScreenshotBar.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/screenshot/ScreenshotEditor.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/wallpaper/WallpaperPicker.qml")
     }
     SafeModule {

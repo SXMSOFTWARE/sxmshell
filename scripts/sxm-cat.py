@@ -1,0 +1,462 @@
+#!/usr/bin/env python3
+"""The SxM cat in the terminal (kitty or any truecolor terminal).
+
+    sxm-cat              idle: blinks, twitches an ear, glances around
+    sxm-cat --spin       the logo turns in 3D, shaded with ASCII
+    sxm-cat --once       one still frame (for a shell greeting)
+
+The shape comes from components/mascot/CatPaths.js, the same paths the shell
+draws, and the colours from the shell's palette (~/.cache/sxmshell/palette.json,
+written by the shell whenever the theme changes). No dependencies.
+"""
+
+import argparse
+import json
+import math
+import os
+import re
+import shutil
+import signal
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+CAT_JS = os.path.join(os.path.dirname(HERE), "components", "mascot", "CatPaths.js")
+
+EMPTY, BODY, EYE, PUPIL, NOSE = 0, 1, 2, 3, 4
+RAMP = ".:-=+*#%@"
+VIEW_W, VIEW_H = 100.0, 120.0
+DEPTH = 14.0
+
+# Used only when the shell has not written its palette yet.
+DEFAULT_PALETTE = {"fg": "#e8e6e3", "dim": "#6b6966", "accent": "#e5484d", "bg": "#141414"}
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+# ---------------------------------------------------------------- geometry
+
+def _read_js():
+    with open(CAT_JS, encoding="utf-8") as f:
+        return f.read()
+
+
+def load_parts(js=None):
+    js = js if js is not None else _read_js()
+    block = js[js.index("var parts"):]
+    block = block[: block.index("};")]
+    return dict(re.findall(r'(\w+):\s*"([^"]+)"', block))
+
+
+def _numbers(js, name, keys):
+    m = re.search(r"var\s+" + name + r"\s*=\s*\{([^}]*)\}", js)
+    vals = dict((k, float(v)) for k, v in re.findall(r"(\w+):\s*(-?[\d.]+)", m.group(1)))
+    return tuple(vals[k] for k in keys)
+
+
+_JS = _read_js()
+PARTS = load_parts(_JS)
+PIVOTS = {"earL": _numbers(_JS, "earPivotL", ["x", "y"]), "earR": _numbers(_JS, "earPivotR", ["x", "y"])}
+PUPILS = {"eyeL": _numbers(_JS, "pupilL", ["cx", "cy", "rx", "ry"]), "eyeR": _numbers(_JS, "pupilR", ["cx", "cy", "rx", "ry"])}
+
+
+def flatten(d, steps=10):
+    """Absolute M/L/C/Q/Z path data to polygons (lists of (x, y))."""
+    tokens = re.findall(r"[MLCQZ]|-?\d+(?:\.\d+)?", d)
+    polys, cur, i, cmd = [], None, 0, None
+    pos = (0.0, 0.0)
+
+    def nums(n):
+        nonlocal i
+        out = [float(t) for t in tokens[i:i + n]]
+        i += n
+        return out
+
+    while i < len(tokens):
+        t = tokens[i]
+        if t in "MLCQZ":
+            cmd = t
+            i += 1
+            if cmd == "Z":
+                if cur:
+                    polys.append(cur)
+                cur = None
+                continue
+        if cmd == "M":
+            x, y = nums(2)
+            cur = [(x, y)]
+            pos = (x, y)
+            cmd = "L"
+        elif cmd == "L":
+            x, y = nums(2)
+            cur.append((x, y))
+            pos = (x, y)
+        elif cmd == "C":
+            x1, y1, x2, y2, x, y = nums(6)
+            x0, y0 = pos
+            for k in range(1, steps + 1):
+                u = k / steps
+                a, b, c, e = (1 - u) ** 3, 3 * (1 - u) ** 2 * u, 3 * (1 - u) * u * u, u ** 3
+                cur.append((a * x0 + b * x1 + c * x2 + e * x, a * y0 + b * y1 + c * y2 + e * y))
+            pos = (x, y)
+        elif cmd == "Q":
+            x1, y1, x, y = nums(4)
+            x0, y0 = pos
+            for k in range(1, steps + 1):
+                u = k / steps
+                a, b, c = (1 - u) ** 2, 2 * (1 - u) * u, u * u
+                cur.append((a * x0 + b * x1 + c * x, a * y0 + b * y1 + c * y))
+            pos = (x, y)
+        else:
+            i += 1
+    if cur:
+        polys.append(cur)
+    return polys
+
+
+def inside(poly, x, y):
+    """Even-odd point in polygon."""
+    hit = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            hit = not hit
+        j = i
+    return hit
+
+
+def rotate(points, pivot, deg):
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    px, py = pivot
+    return [(px + (x - px) * c - (y - py) * s, py + (x - px) * s + (y - py) * c) for x, y in points]
+
+
+def _bbox(poly):
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+_POLYS = {name: flatten(d)[0] for name, d in PARTS.items()}
+
+
+# ---------------------------------------------------------------- the face
+
+class Pose:
+    """blink 0 (open) .. 1 (shut); earL/earR in degrees; look -1 .. 1."""
+
+    def __init__(self, blink=0.0, earL=0.0, earR=0.0, look=0.0):
+        self.blink, self.earL, self.earR, self.look = blink, earL, earR, look
+
+    def __repr__(self):
+        return "Pose(blink=%.2f, earL=%.1f, earR=%.1f, look=%.2f)" % (self.blink, self.earL, self.earR, self.look)
+
+
+def raster(pose, w, h, holes=False):
+    """The cat as a w x h grid of EMPTY/BODY/EYE/PUPIL/NOSE.
+
+    holes=True leaves eyes and pupils EMPTY (the 3D logo is cut through)."""
+    body = [_POLYS["head"], _POLYS["dripMain"], _POLYS["dripSide"], _POLYS["dripDot"],
+            rotate(_POLYS["earL"], PIVOTS["earL"], pose.earL),
+            rotate(_POLYS["earR"], PIVOTS["earR"], pose.earR)]
+    boxes = [_bbox(p) for p in body]
+    eyes = []
+    for name in ("eyeL", "eyeR"):
+        poly = _POLYS[name]
+        x0, y0, x1, y1 = _bbox(poly)
+        lid = y0 + max(0.0, min(1.0, pose.blink)) * (y1 - y0)
+        cx, cy, rx, ry = PUPILS[name]
+        eyes.append((poly, (x0, y0, x1, y1), lid, (cx + 4.0 * pose.look, cy, rx, ry)))
+    nose = _POLYS["nose"]
+    nb = _bbox(nose)
+
+    sx, sy = VIEW_W / w, VIEW_H / h
+    grid = []
+    for j in range(h):
+        y = (j + 0.5) * sy
+        row = []
+        for i in range(w):
+            x = (i + 0.5) * sx
+            v = EMPTY
+            for poly, (x0, y0, x1, y1) in zip(body, boxes):
+                if x0 <= x <= x1 and y0 <= y <= y1 and inside(poly, x, y):
+                    v = BODY
+                    break
+            if v == BODY:
+                for poly, (x0, y0, x1, y1), lid, (cx, cy, rx, ry) in eyes:
+                    if x0 <= x <= x1 and y0 <= y <= y1 and inside(poly, x, y):
+                        if y < lid:
+                            v = BODY
+                        elif ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
+                            v = EMPTY if holes else PUPIL
+                        else:
+                            v = EMPTY if holes else EYE
+                        break
+                if v == BODY and nb[0] <= x <= nb[2] and nb[1] <= y <= nb[3] and inside(nose, x, y):
+                    v = NOSE
+            row.append(v)
+        grid.append(row)
+    return grid
+
+
+# ---------------------------------------------------------------- output
+
+def _rgb(hex_):
+    return int(hex_[1:3], 16), int(hex_[3:5], 16), int(hex_[5:7], 16)
+
+
+def _fg(rgb):
+    return "\x1b[38;2;%d;%d;%dm" % rgb
+
+
+def _bg(rgb):
+    return "\x1b[48;2;%d;%d;%dm" % rgb
+
+
+RESET = "\x1b[0m"
+
+
+def render(pose, cols, rows, palette, color=True):
+    """Half-block picture: each cell is two square pixels."""
+    s = min(cols / VIEW_W, rows * 2 / VIEW_H)
+    cw, ch = max(1, int(VIEW_W * s)), max(1, int(VIEW_H * s))
+    cat = raster(pose, cw, ch)
+    ox, oy = (cols - cw) // 2, (rows * 2 - ch) // 2
+    fill = {BODY: _rgb(palette["fg"]), PUPIL: _rgb(palette["fg"]), NOSE: _rgb(palette["accent"])}
+
+    def px(i, j):
+        i, j = i - ox, j - oy
+        if 0 <= i < cw and 0 <= j < ch:
+            return fill.get(cat[j][i])
+        return None
+
+    lines = []
+    for r in range(rows):
+        out, last = [], None
+        for c in range(cols):
+            a, b = px(c, 2 * r), px(c, 2 * r + 1)
+            if a is None and b is None:
+                ch_, code = " ", RESET
+            elif a == b:
+                ch_, code = "█", _fg(a)
+            elif b is None:
+                ch_, code = "▀", RESET + _fg(a)
+            elif a is None:
+                ch_, code = "▄", RESET + _fg(b)
+            else:
+                ch_, code = "▀", _fg(a) + _bg(b)
+            if color and code != last:
+                out.append(code)
+                last = code
+            out.append(ch_)
+        if color:
+            out.append(RESET)
+        lines.append("".join(out))
+    return lines
+
+
+_SOLIDS = {}
+
+
+def _solid(res_w, res_h):
+    """Surface samples of the extruded logo: (x, y, z, nx, ny, nz, nose)."""
+    key = (res_w, res_h)
+    if key in _SOLIDS:
+        return _SOLIDS[key]
+    g = raster(Pose(), res_w, res_h, holes=True)
+    sx, sy = VIEW_W / res_w, VIEW_H / res_h
+    step = max(sx, 0.5)
+    pts = []
+    half = DEPTH / 2
+    for j in range(res_h):
+        for i in range(res_w):
+            v = g[j][i]
+            if v == EMPTY:
+                continue
+            x, y = (i + 0.5) * sx - VIEW_W / 2, (j + 0.5) * sy - VIEW_H / 2
+            nose = v == NOSE
+            pts.append((x, y, half, 0.0, 0.0, 1.0, nose))
+            pts.append((x, y, -half, 0.0, 0.0, -1.0, False))
+            nx = ny = 0.0
+            for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ii, jj = i + di, j + dj
+                if not (0 <= ii < res_w and 0 <= jj < res_h) or g[jj][ii] == EMPTY:
+                    nx += di
+                    ny += dj
+            if nx or ny:
+                n = math.hypot(nx, ny)
+                z = -half
+                while z <= half:
+                    pts.append((x, y, z, nx / n, ny / n, 0.0, False))
+                    z += step
+    _SOLIDS[key] = pts
+    return pts
+
+
+LIGHT = (lambda v: tuple(c / math.sqrt(sum(k * k for k in v)) for c in v))((-0.5, -0.6, 1.0))
+
+
+def spin_frame(deg, cols, rows, palette, color=True):
+    """The logo extruded and turned deg degrees about its vertical axis."""
+    s = min(cols / 110.0, rows * 2 / 125.0)
+    res_w = max(8, int(VIEW_W * s * 1.6))
+    res_h = max(8, int(VIEW_H * s * 1.6))
+    a = math.radians(deg)
+    c, sn = math.cos(a), math.sin(a)
+    lx, ly, lz = LIGHT
+    zbuf = [[-1e9] * cols for _ in range(rows)]
+    lum = [[None] * cols for _ in range(rows)]
+    nose = [[False] * cols for _ in range(rows)]
+    for x, y, z, nx, ny, nz, isnose in _solid(res_w, res_h):
+        xr = x * c + z * sn
+        zr = -x * sn + z * c
+        col = int(cols / 2 + xr * s)
+        row = int(rows / 2 + y * s / 2)
+        if 0 <= col < cols and 0 <= row < rows and zr > zbuf[row][col]:
+            nxr = nx * c + nz * sn
+            nzr = -nx * sn + nz * c
+            if nzr < -0.05 and nz != 0:
+                continue
+            zbuf[row][col] = zr
+            lum[row][col] = max(0.0, nxr * lx + ny * ly + nzr * lz)
+            nose[row][col] = isnose
+    fg, dim, acc = _rgb(palette["fg"]), _rgb(palette["dim"]), _rgb(palette["accent"])
+    lines = []
+    for r in range(rows):
+        out, last = [], None
+        for col in range(cols):
+            v = lum[r][col]
+            if v is None:
+                ch_, code = " ", RESET
+            else:
+                k = min(len(RAMP) - 1, int(v * len(RAMP)))
+                ch_ = RAMP[k]
+                if nose[r][col]:
+                    rgb = acc
+                else:
+                    t = 0.25 + 0.75 * v
+                    rgb = tuple(int(d + (f - d) * t) for d, f in zip(dim, fg))
+                code = _fg(rgb)
+            if color and code != last:
+                out.append(code)
+                last = code
+            out.append(ch_)
+        if color:
+            out.append(RESET)
+        lines.append("".join(out))
+    return lines
+
+
+# ---------------------------------------------------------------- palette
+
+def palette_path():
+    cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
+    return os.path.join(cache, "sxmshell", "palette.json")
+
+
+def load_palette(path=None):
+    pal = dict(DEFAULT_PALETTE)
+    try:
+        with open(path or palette_path(), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return pal
+    for k in DEFAULT_PALETTE:
+        v = data.get(k)
+        if isinstance(v, str) and HEX.match(v):
+            pal[k] = v
+    return pal
+
+
+# ---------------------------------------------------------------- timeline
+
+def _bump(t, start, length):
+    """0 -> 1 -> 0 over [start, start + length]."""
+    if start <= t <= start + length:
+        return math.sin(math.pi * (t - start) / length)
+    return 0.0
+
+
+def idle_pose(t):
+    """A 12 s loop: blinks at 3.6, 7.6 and 11.6 s, the left ear twitches at
+    5 s and the right at 9 s, a glance right at 6.4 s and left at 10 s."""
+    u = t % 12.0
+    blink = max(_bump(u % 4.0, 3.6, 0.3), 0.0)
+    blink = 1.0 if blink > 0.85 else blink
+    earL = -18.0 * _bump(u, 5.0, 0.25) + 8.0 * _bump(u, 5.25, 0.25)
+    earR = 16.0 * _bump(u, 9.0, 0.3)
+    look = 0.0
+    if 6.4 <= u <= 8.4:
+        look = min(1.0, (u - 6.4) / 0.25, (8.4 - u) / 0.25)
+    elif 10.0 <= u <= 11.0:
+        look = -min(1.0, (u - 10.0) / 0.25, (11.0 - u) / 0.25)
+    return Pose(blink=blink, earL=earL, earR=earR, look=look)
+
+
+# ---------------------------------------------------------------- main
+
+def _size(arg, spin):
+    if arg:
+        c, r = arg.lower().split("x")
+        return max(10, int(c)), max(6, int(r))
+    term = shutil.get_terminal_size((80, 24))
+    rows = max(6, min(term.lines - 2, 30))
+    cols = min(term.columns - 1, int(rows * (2.2 if spin else 1.7)))
+    return max(10, cols), rows
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="sxm-cat", description="The SxM cat in the terminal.")
+    ap.add_argument("--spin", action="store_true", help="turn the logo in 3D")
+    ap.add_argument("--once", action="store_true", help="print one still frame and exit")
+    ap.add_argument("--size", help="COLSxROWS (default: fits the terminal)")
+    ap.add_argument("--fps", type=float, default=0, help="frames per second (default 15 spin, 12 idle)")
+    ap.add_argument("--speed", type=float, default=90, help="spin: degrees per second")
+    ap.add_argument("--seconds", type=float, default=0, help="stop after this long (default: until Ctrl+C)")
+    ap.add_argument("--no-color", action="store_true", help="plain characters")
+    args = ap.parse_args(argv)
+
+    cols, rows = _size(args.size, args.spin)
+    pal = load_palette()
+    color = not args.no_color and os.environ.get("NO_COLOR") is None
+
+    def frame(t):
+        if args.spin:
+            return spin_frame((t * args.speed + 25) % 360, cols, rows, pal, color)
+        return render(idle_pose(t), cols, rows, pal, color)
+
+    if args.once:
+        sys.stdout.write("\n".join(frame(0)) + "\n")
+        return 0
+
+    fps = args.fps or (15 if args.spin else 12)
+    out = sys.stdout
+    stop = []
+    signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
+    out.write("\x1b[?25l")
+    start = time.monotonic()
+    first = True
+    try:
+        while not stop:
+            t = time.monotonic() - start
+            if args.seconds and t >= args.seconds:
+                break
+            lines = frame(t)
+            if not first:
+                out.write("\x1b[%dA\r" % rows)
+            out.write("\n".join(lines) + "\n")
+            out.flush()
+            first = False
+            time.sleep(max(0.0, 1.0 / fps - (time.monotonic() - start - t)))
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write(RESET + "\x1b[?25h")
+        out.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

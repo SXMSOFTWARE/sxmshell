@@ -128,6 +128,10 @@ link_shell() {
     fi
     run ln -sfn "$REPO" "$TARGET"
     say "Linked $TARGET -> $REPO"
+    # The terminal cat: sxm-cat, sxm-cat --spin.
+    run mkdir -p "$HOME/.local/bin"
+    run ln -sfn "$REPO/scripts/sxm-cat.py" "$HOME/.local/bin/sxm-cat"
+    say "Linked ~/.local/bin/sxm-cat"
 }
 
 backup_hypr() {

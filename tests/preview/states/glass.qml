@@ -38,6 +38,11 @@ QtObject {
             const bar = StubDesktop.windows.find(w => w.namespace === "sxmshell-bar" && w.visible);
             if (!bar || root.rims(bar.contentItem) < 1)
                 console.warn("no rim on the bar");
+            // The terminal cat reads the theme from here.
+            const run = StubDesktop.started.filter(c => c.indexOf("/sxmshell/palette.json") >= 0).pop() ?? "";
+            const pal = run ? JSON.parse(run.slice(run.indexOf("{"))) : null;
+            if (!pal || !/^#[0-9a-f]{6}$/.test(pal.fg) || !/^#[0-9a-f]{6}$/.test(pal.accent) || !pal.dim || !pal.bg)
+                console.warn("palette:", run);
             const cmd = StubDesktop.detached.find(c => c.indexOf("decoration:blur:vibrancy 0.2") >= 0);
             if (!cmd)
                 console.warn("glass blur not applied:", JSON.stringify(StubDesktop.detached));

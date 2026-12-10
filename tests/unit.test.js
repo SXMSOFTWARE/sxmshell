@@ -1483,4 +1483,18 @@ test("Polkit.actionLabel: well-known actions in words, others empty", () => {
     assert.strictEqual(PK.actionLabel(""), "");
 });
 
+test("Widgets.parseInstall: installed ids and errors from widget-install.sh", () => {
+    const r = WG.parseInstall("#installed org.example.a /w/org.example.a\n#error org.sxmshell.clock: built-in names are reserved\n\n#installed org.example.b /w/org.example.b\n");
+    assert.deepStrictEqual(plain(r.installed), ["org.example.a", "org.example.b"]);
+    assert.deepStrictEqual(plain(r.errors), ["org.sxmshell.clock: built-in names are reserved"]);
+    assert.deepStrictEqual(plain(WG.parseInstall("")), { installed: [], errors: [] });
+});
+test("Widgets.sourceUrl: what the install field accepts", () => {
+    assert.strictEqual(WG.sourceUrl("  someone/sxm-widgets "), "someone/sxm-widgets");
+    assert.strictEqual(WG.sourceUrl("https://github.com/someone/sxm-widgets"), "https://github.com/someone/sxm-widgets");
+    assert.strictEqual(WG.sourceUrl("https://codeberg.org/a/b.git"), "https://codeberg.org/a/b.git");
+    for (const bad of ["", "ssh://h/x", "ext::sh", "-x", "foo", "http://example.com/x", "a/b/c", "https://"])
+        assert.strictEqual(WG.sourceUrl(bad), "", bad);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

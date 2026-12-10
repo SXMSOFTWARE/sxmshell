@@ -133,6 +133,77 @@ Singleton {
         editing = !editing;
     }
 
+    // Installing from a repository (scripts/widget-install.sh). Installed
+    // widgets are third-party: nothing runs until approved, and an update
+    // (a new version) needs approving again.
+    property bool installing: false
+    property string installStatus: ""
+    property string installError: ""
+
+    function install(text) {
+        const url = W.sourceUrl(text);
+        if (url === "") {
+            installStatus = "";
+            installError = I18n.t("Not a repository address: use https://… or owner/repo");
+            return;
+        }
+        runInstall(["sh", Paths.script("widget-install.sh"), url, userDir], url);
+    }
+    function update(widgetId) {
+        const url = (Config.widgets.sources ?? {})[widgetId];
+        if (!url)
+            return;
+        runInstall(["sh", Paths.script("widget-install.sh"), "--update", url, userDir], url);
+    }
+    function runInstall(cmd, url) {
+        if (installing)
+            return;
+        installing = true;
+        installStatus = I18n.t("Downloading %1", [url]);
+        installError = "";
+        installer.url = url;
+        installer.command = cmd;
+        installer.running = true;
+    }
+    // Removes a third-party widget from disk, from the desktop, and its
+    // approval and source.
+    function uninstall(widgetId) {
+        const e = entry(widgetId);
+        if (!e || e.builtIn)
+            return;
+        Config.widgets.instances = instances.filter(i => i.widget !== widgetId);
+        revoke(widgetId);
+        const s = Object.assign({}, Config.widgets.sources);
+        delete s[widgetId];
+        Config.widgets.sources = s;
+        remover.command = ["sh", Paths.script("widget-remove.sh"), userDir, widgetId];
+        remover.running = true;
+    }
+
+    Process {
+        id: installer
+        property string url: ""
+        stdout: StdioCollector {
+            id: installOut
+        }
+        onExited: code => {
+            const r = W.parseInstall(installOut.text);
+            const s = Object.assign({}, Config.widgets.sources);
+            for (const id of r.installed)
+                s[id] = installer.url;
+            if (r.installed.length)
+                Config.widgets.sources = s;
+            root.installStatus = r.installed.length ? I18n.t("Installed %1", [r.installed.join(", ")]) : "";
+            root.installError = r.errors.join("; ") || (code !== 0 && !r.installed.length ? I18n.t("Could not install") : "");
+            root.installing = false;
+            root.refresh();
+        }
+    }
+    Process {
+        id: remover
+        onExited: root.refresh()
+    }
+
     Component.onCompleted: refresh()
 
     Process {

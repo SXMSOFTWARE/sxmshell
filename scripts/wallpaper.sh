@@ -12,17 +12,20 @@ case $outputs in *[!A-Za-z0-9_.,-]*) echo "bad screen names: $outputs" >&2; exit
 
 [ -r "$file" ] || { echo "cannot read $file" >&2; exit 4; }
 
-if command -v swww >/dev/null; then
-    if ! swww query >/dev/null 2>&1; then
-        setsid -f swww-daemon >/dev/null 2>&1
+# swww was renamed awww; either works.
+sw=""
+for c in swww awww; do command -v "$c" >/dev/null && { sw=$c; break; }; done
+if [ -n "$sw" ]; then
+    if ! "$sw" query >/dev/null 2>&1; then
+        setsid -f "$sw-daemon" >/dev/null 2>&1
         i=0
-        until swww query >/dev/null 2>&1; do
+        until "$sw" query >/dev/null 2>&1; do
             i=$((i + 1))
-            [ "$i" -gt 30 ] && { echo "swww-daemon did not start" >&2; exit 4; }
+            [ "$i" -gt 30 ] && { echo "$sw-daemon did not start" >&2; exit 4; }
             sleep 0.1
         done
     fi
-    swww img ${outputs:+-o "$outputs"} "$file" --transition-type "$type" --transition-pos "$pos" \
+    "$sw" img ${outputs:+-o "$outputs"} "$file" --transition-type "$type" --transition-pos "$pos" \
         --transition-duration 1.2 --transition-fps 60 || exit 4
 elif pgrep -x hyprpaper >/dev/null; then
     hyprctl hyprpaper preload "$file" >/dev/null || exit 4
@@ -35,6 +38,6 @@ elif pgrep -x hyprpaper >/dev/null; then
     fi
     hyprctl hyprpaper unload unused >/dev/null 2>&1
 else
-    echo "no wallpaper daemon: install swww (or run hyprpaper)" >&2
+    echo "no wallpaper daemon: install swww or awww (or run hyprpaper)" >&2
     exit 3
 fi

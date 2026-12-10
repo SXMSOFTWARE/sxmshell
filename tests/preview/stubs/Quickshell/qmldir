@@ -14,3 +14,4 @@ PanelWindow 1.0 PanelWindow.qml
 PanelAnchors 1.0 PanelAnchors.qml
 PanelMargins 1.0 PanelMargins.qml
 PersistentProperties 1.0 PersistentProperties.qml
+QsMenuOpener 1.0 QsMenuOpener.qml

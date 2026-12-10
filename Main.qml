@@ -8,6 +8,9 @@ import qs.core
 // in a user edit) never takes down the rest of the shell.
 Scope {
     SafeModule {
+        source: Qt.resolvedUrl("modules/background/Background.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/frame/FrameModule.qml")
     }
     SafeModule {
@@ -57,6 +60,9 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/power/PowerMenu.qml")
+    }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/menu/ContextMenu.qml")
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/updates/UpdatesWindow.qml")

@@ -9,12 +9,24 @@ import qs.integrations
 import "../themes/Import.js" as Import
 import "../core/Wallpaper.js" as W
 
-// The wallpaper: which one is showing (asked from swww / hyprpaper at
-// start) and setting a new one through scripts/wallpaper.sh.
+// The wallpaper. By default the shell draws it itself (modules/background,
+// wallpaper.backend "shell"): nothing else has to run. With backend "swww"
+// it is set through scripts/wallpaper.sh (swww/awww or hyprpaper) and asked
+// from them at start.
 Singleton {
     id: root
 
     property string current: ""
+    // The shell draws the wallpaper (modules/background/Background.qml).
+    readonly property bool shellDraws: Config.wallpaper.backend !== "swww"
+    // Where the last change starts its transition ("x,y" fractions from the
+    // bottom left, like swww) and which one: grow | fade | wipe | none.
+    property string lastPos: "0.5,0.5"
+    property string lastTransition: "fade"
+    // What a screen shows: its own picture, else the shared one, else ours.
+    function wallpaperFor(name) {
+        return shown[name] || current || defaultPath;
+    }
     property bool busy: false
     property string error: ""
     property string _pending: ""
@@ -76,6 +88,13 @@ Singleton {
     function nextJob() {
         if (_queue.length === 0)
             return;
+        if (shellDraws) {
+            // `shown` already has it; the background windows follow.
+            lastTransition = _queue[_queue.length - 1].type;
+            lastPos = _queue[_queue.length - 1].pos;
+            _queue = [];
+            return;
+        }
         const job = _queue[0];
         _queue = _queue.slice(1);
         wsApply.command = [Paths.scripts + "/wallpaper.sh", job.path, job.type, job.pos, job.outputs.join(",")];
@@ -103,8 +122,30 @@ Singleton {
         error = "";
         _done = false;
         _pending = path;
+        lastPos = pos || "0.5,0.5";
+        lastTransition = Config.wallpaper.transition;
+        if (shellDraws) {
+            _done = true;
+            busy = false;
+            _applied();
+            return;
+        }
         apply.command = [Paths.scripts + "/wallpaper.sh", path, Config.wallpaper.transition, pos || "0.5,0.5"];
         apply.running = true;
+    }
+
+    // set() went through: every screen shows it now; screens on a workspace
+    // with their own picture get that back. Colours follow the new picture.
+    function _applied() {
+        current = _pending;
+        const s = {};
+        for (const scr of Quickshell.screens)
+            s[scr.name] = _pending;
+        shown = s;
+        applyWorkspaces();
+        Config.theme.wallpaper = _pending;
+        if (Config.wallpaper.syncColors)
+            ThemeImport.fromWallpaper();
     }
 
     // The shell's own picture, shown when nothing else was ever set.
@@ -124,9 +165,27 @@ Singleton {
         if (_detectStarted || !Config.ready)
             return;
         _detectStarted = true;
+        refresh();
+    }
+    // What is showing now. The shell's own background shows the last
+    // picture (or ours); swww/hyprpaper are asked.
+    function refresh() {
+        if (shellDraws) {
+            const p = Config.theme.wallpaper || defaultPath;
+            current = p;
+            const s = {};
+            for (const scr of Quickshell.screens)
+                s[scr.name] = p;
+            shown = s;
+            lastTransition = "none";
+            applyWorkspaces();
+            return;
+        }
+        detect.running = false;
         detect.running = true;
     }
     Component.onCompleted: _detect()
+    onShellDrawsChanged: if (Config.ready) refresh()
     property Connections _ready: Connections {
         target: Config
         function onReadyChanged() {
@@ -136,7 +195,7 @@ Singleton {
 
     Process {
         id: detect
-        command: ["sh", "-c", "swww query 2>/dev/null; hyprctl hyprpaper listactive 2>/dev/null"]
+        command: ["sh", "-c", "swww query 2>/dev/null || awww query 2>/dev/null; hyprctl hyprpaper listactive 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = Import.parseSwwwQuery(text) || Import.parseHyprpaperActive(text);
@@ -166,18 +225,7 @@ Singleton {
                 Qt.callLater(() => root.error = applyErr.text.trim() || "Could not set the wallpaper");
                 return;
             }
-            root.current = root._pending;
-            // Every screen shows it now; screens on a workspace with its
-            // own picture get that back.
-            const s = {};
-            for (const scr of Quickshell.screens)
-                s[scr.name] = root._pending;
-            root.shown = s;
-            root.applyWorkspaces();
-            // Colors follow the wallpaper the user just picked.
-            Config.theme.wallpaper = root._pending;
-            if (Config.wallpaper.syncColors)
-                ThemeImport.fromWallpaper();
+            root._applied();
         }
         // sh always starts, but keep the picker usable if it somehow does not.
         onRunningChanged: if (!running)

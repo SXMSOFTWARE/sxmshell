@@ -112,7 +112,7 @@ ColumnLayout {
 
     Section {
         title: I18n.t("Wallpaper")
-        note: I18n.t("Super+W opens the picker. It sets the wallpaper with swww, or with hyprpaper when that is what runs.")
+        note: I18n.t("Super+W opens the picker. The shell draws the wallpaper itself; choose swww if you would rather it set the picture with swww, awww or hyprpaper.")
 
         SettingRow {
             label: I18n.t("Folder")
@@ -134,6 +134,14 @@ ColumnLayout {
                         ShellState.toggleWallpaper();
                     }
                 }
+            }
+        }
+        SettingRow {
+            label: I18n.t("Drawn by")
+            Choice {
+                options: [{ id: "shell", label: I18n.t("Shell") }, { id: "swww", label: "swww / hyprpaper" }]
+                value: Config.wallpaper.backend
+                onPicked: id => Config.wallpaper.backend = id
             }
         }
         SettingRow {

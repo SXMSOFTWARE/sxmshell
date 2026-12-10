@@ -270,6 +270,9 @@ Singleton {
             // Super+W picker. Sets it with swww (or a running hyprpaper).
             property JsonObject wallpaper: JsonObject {
                 property string folder: "~/Pictures/Wallpapers"
+                // shell: the shell draws it (nothing else needed) | swww:
+                // scripts/wallpaper.sh with swww/awww or hyprpaper.
+                property string backend: "shell"
                 // swww transition: grow (from the picked thumbnail) | fade | wipe | none
                 property string transition: "grow"
                 // Take the accent colors from each new wallpaper (matugen).

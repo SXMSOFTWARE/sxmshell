@@ -269,6 +269,10 @@ Singleton {
                 property string transition: "grow"
                 // Take the accent colors from each new wallpaper (matugen).
                 property bool syncColors: false
+                // A picture per workspace: { "3": path }; workspaces without
+                // one show the shared wallpaper.
+                property bool perWorkspace: false
+                property var workspaces: ({})
                 // Live wallpapers: videos (mpvpaper) and Wallpaper Engine
                 // items from Steam's workshop (linux-wallpaperengine).
                 property JsonObject live: JsonObject {

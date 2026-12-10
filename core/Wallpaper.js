@@ -31,3 +31,30 @@ function transitionPos(x, y, width, height) {
         return "0.500,0.500";
     return clamp01(x / width).toFixed(3) + "," + clamp01(1 - y / height).toFixed(3);
 }
+
+// A picture per workspace (wallpaper.workspaces: { "3": path }).
+// screens: [{ name, workspace }]; fallback: the shared wallpaper; shown:
+// { output: path } already on screen. Returns [{ output, path }] for the
+// screens that need a new picture.
+function workspaceChanges(screens, map, fallback, shown) {
+    map = map || {};
+    shown = shown || {};
+    const out = [];
+    for (const s of screens) {
+        const path = map[String(s.workspace)] || fallback || "";
+        if (path !== "" && shown[s.name] !== path)
+            out.push({ output: s.name, path: path });
+    }
+    return out;
+}
+
+function groupByPath(changes) {
+    const groups = [];
+    for (const c of changes) {
+        let g = groups.find(x => x.path === c.path);
+        if (!g)
+            groups.push(g = { path: c.path, outputs: [] });
+        g.outputs.push(c.output);
+    }
+    return groups;
+}

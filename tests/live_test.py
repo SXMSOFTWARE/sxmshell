@@ -192,5 +192,60 @@ class Thumbs(unittest.TestCase):
             self.assertEqual(r.stdout.strip(), "#none")
 
 
+WALLPAPER = os.path.join(ROOT, "scripts", "wallpaper.sh")
+
+
+class WallpaperOutputs(unittest.TestCase):
+    """wallpaper.sh FILE TYPE POS OUTPUTS sets only those screens."""
+
+    def run_with(self, tools, *args):
+        d = self.tmp.name
+        for name, body in tools.items():
+            write(d + "/bin/" + name, "#!/bin/sh\n" + body)
+            os.chmod(d + "/bin/" + name, 0o755)
+        env = dict(os.environ, PATH=d + "/bin:/usr/bin:/bin", LOG=d + "/log")
+        return subprocess.run(["sh", WALLPAPER] + list(args), capture_output=True, text=True, env=env)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        write(self.tmp.name + "/sea.jpg", "x")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def log(self):
+        with open(self.tmp.name + "/log") as f:
+            return f.read().splitlines()
+
+    def test_swww_gets_the_outputs(self):
+        swww = 'echo "swww $*" >> "$LOG"\n'
+        r = self.run_with({"swww": swww}, self.tmp.name + "/sea.jpg", "fade", "0.5,0.5", "DP-1,HDMI-A-1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        img = [l for l in self.log() if l.startswith("swww img")]
+        self.assertEqual(len(img), 1)
+        self.assertIn("-o DP-1,HDMI-A-1", img[0])
+
+    def test_without_outputs_every_screen(self):
+        swww = 'echo "swww $*" >> "$LOG"\n'
+        self.run_with({"swww": swww}, self.tmp.name + "/sea.jpg")
+        img = [l for l in self.log() if l.startswith("swww img")][0]
+        self.assertNotIn(" -o ", img)
+
+    def test_hyprpaper_one_line_per_output(self):
+        hyprctl = 'echo "hyprctl $*" >> "$LOG"\n'
+        pgrep = "exit 0\n"
+        r = self.run_with({"hyprctl": hyprctl, "pgrep": pgrep}, self.tmp.name + "/sea.jpg", "fade", "0.5,0.5", "DP-1,HDMI-A-1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = self.tmp.name + "/sea.jpg"
+        lines = self.log()
+        self.assertIn("hyprctl hyprpaper wallpaper DP-1," + f, lines)
+        self.assertIn("hyprctl hyprpaper wallpaper HDMI-A-1," + f, lines)
+
+    def test_odd_output_names_are_refused(self):
+        swww = 'echo "swww $*" >> "$LOG"\n'
+        r = self.run_with({"swww": swww}, self.tmp.name + "/sea.jpg", "fade", "0.5,0.5", "DP-1;rm -rf")
+        self.assertEqual(r.returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

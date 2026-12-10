@@ -98,6 +98,8 @@ Singleton {
                 property int blurSize: 8
                 property int blurPasses: 3
                 property bool applyCompositorBlur: false
+                // Window borders and corners in Hyprland follow the theme.
+                property bool hyprlandColors: true
                 property real shadow: 0.3
                 // Multiplier: 2 = twice as fast, 0 = no animations.
                 property real animationSpeed: 1.0

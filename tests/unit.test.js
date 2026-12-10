@@ -1594,4 +1594,33 @@ test("Hypr.dispatchText keeps the classic text unless the config is Lua", () => 
     assert.strictEqual(HY.isLuaProbe(""), false);
 });
 
+test("Hypr.hyprColor turns #rrggbb into Hyprland's rgba() with an alpha", () => {
+    assert.strictEqual(HY.hyprColor("#DC143C", 0xee), "rgba(dc143cee)");
+    assert.strictEqual(HY.hyprColor("#ffdc143c", 0xff), "rgba(dc143cff)");
+    assert.strictEqual(HY.hyprColor("red", 0xff), "");
+});
+
+test("Hypr.themeLua writes borders, rounding and (only when asked) blur", () => {
+    const t = { active: ["#dc143c", "#ff2d55"], inactive: "#3a2a2e", rounding: 12 };
+    const lua = HY.themeLua(t);
+    assert.ok(lua.includes('active_border = { colors = { "rgba(dc143cee)", "rgba(ff2d55ee)" }, angle = 45 }'), lua);
+    assert.ok(lua.includes('inactive_border = "rgba(3a2a2eaa)"'), lua);
+    assert.ok(lua.includes("rounding = 12"), lua);
+    assert.ok(!lua.includes("blur"), lua);
+    const withBlur = HY.themeLua(Object.assign({ blur: { enabled: true, size: 8, passes: 2, vibrancy: 0.2, noise: 0.01 } }, t));
+    assert.ok(withBlur.includes("blur = { enabled = true, size = 8, passes = 2, vibrancy = 0.2, noise = 0.01 }"), withBlur);
+});
+
+test("Hypr.themeLua skips colours it cannot read instead of writing bad Lua", () => {
+    const lua = HY.themeLua({ active: ['"); os.exit("', "#ff2d55"], inactive: "#3a2a2e", rounding: 12.7 });
+    assert.ok(!lua.includes("os.exit"), lua);
+    assert.ok(lua.includes('colors = { "rgba(ff2d55ee)" }'), lua);
+    assert.ok(lua.includes("rounding = 13"), lua);
+});
+
+test("Hypr.themeKeywords gives the same theme as hyprctl keywords", () => {
+    const k = HY.themeKeywords({ active: ["#dc143c", "#ff2d55"], inactive: "#3a2a2e", rounding: 12 });
+    assert.strictEqual(k, "keyword general:col.active_border rgba(dc143cee) rgba(ff2d55ee) 45deg ; keyword general:col.inactive_border rgba(3a2a2eaa) ; keyword decoration:rounding 12");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

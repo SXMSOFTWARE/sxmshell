@@ -4,12 +4,63 @@ import Quickshell.Io
 import qs.config
 import qs.integrations
 import qs.themes
+import "Hypr.js" as Hypr
 
 // Pushes theme settings that live in the compositor (blur) to Hyprland when
 // theme.applyCompositorBlur is enabled. The glass material brings its own
 // blur (a little larger, with vibrancy and noise).
 Scope {
     id: root
+
+    // Window borders and corners: the theme's colours in Hyprland. With a Lua
+    // config the theme (and blur, when applied) goes to sxmshell-theme.lua,
+    // which sxmshell.lua loads; a classic config gets hyprctl keywords.
+    readonly property var hyprTheme: {
+        const t = {
+            active: [hex(Theme.colors.primary), hex(Theme.colors.accent)],
+            inactive: hex(Theme.colors.outlineVariant),
+            rounding: Theme.shape.large
+        };
+        if (Config.theme.applyCompositorBlur) {
+            const g = Theme.material.blur;
+            t.blur = g ? {
+                enabled: Config.theme.blur,
+                size: Math.max(g.size, Config.theme.blurSize),
+                passes: Math.max(g.passes, Config.theme.blurPasses),
+                vibrancy: g.vibrancy,
+                noise: g.noise
+            } : {
+                enabled: Config.theme.blur,
+                size: Config.theme.blurSize,
+                passes: Config.theme.blurPasses,
+                vibrancy: 0.1696,
+                noise: 0.0117
+            };
+        }
+        return t;
+    }
+    readonly property bool hyprReady: Config.ready && Compositor.isHyprland && Compositor.probed && Config.theme.hyprlandColors
+    onHyprThemeChanged: if (hyprReady)
+        hyprWrite.restart()
+    onHyprReadyChanged: if (hyprReady)
+        hyprWrite.restart()
+
+    Timer {
+        id: hyprWrite
+        interval: 400
+        onTriggered: {
+            hyprWriter.running = false;
+            if (Compositor.luaConfig)
+                // Reload only when the file really changed.
+                hyprWriter.command = ["sh", "-c", "f=$1; mkdir -p \"${f%/*}\" && printf '%s' \"$2\" > \"$f.tmp\" && if cmp -s \"$f.tmp\" \"$f\"; then rm -f \"$f.tmp\"; else mv \"$f.tmp\" \"$f\" && hyprctl reload >/dev/null; fi", "sh", Paths.configHome + "/hypr/sxmshell-theme.lua", Hypr.themeLua(root.hyprTheme)];
+            else
+                hyprWriter.command = ["hyprctl", "--batch", Hypr.themeKeywords(root.hyprTheme)];
+            hyprWriter.running = true;
+        }
+    }
+    Process {
+        id: hyprWriter
+    }
 
     readonly property var blurState: [Config.theme.applyCompositorBlur, Config.theme.blur, Config.theme.blurSize, Config.theme.blurPasses, Theme.material]
 

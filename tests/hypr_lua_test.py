@@ -17,7 +17,7 @@ LUA = next((shutil.which(n) for n in ("lua5.4", "lua", "luajit", "lua5.3") if sh
 # like a Hyprland that lacks them or rejects their arguments.
 HARNESS = r"""
 local opts = OPTIONS
-local log = { binds = {}, layer_rules = {}, on = {}, exec = {}, started = {} }
+local log = { binds = {}, layer_rules = {}, on = {}, exec = {}, started = {}, configs = {} }
 local function act(kind, arg) return { kind = kind, arg = arg } end
 hl = {
   dsp = {
@@ -32,10 +32,11 @@ hl = {
   end,
   on = function(ev, fn) log.on[#log.on + 1] = ev; if ev == "hyprland.start" then fn() end end,
   exec_cmd = function(c) log.exec[#log.exec + 1] = c end,
+  config = function(t) log.configs[#log.configs + 1] = t end,
 }
 if opts.global then hl.dsp.global = function(name) return act("global", name) end end
 if opts.global_fails then hl.dsp.global = function() error("bad args") end end
-package.path = DIR .. "/?.lua;" .. package.path
+package.path = DIR .. "/?.lua;" .. EXTRA .. "/?.lua;" .. package.path
 for _, m in ipairs(MODULES) do require(m) end
 local function enc(v)
   local t = type(v)
@@ -52,13 +53,16 @@ print(enc(log))
 """
 
 
-def run(modules=("sxmshell",), **opts):
+def run(modules=("sxmshell",), files=None, **opts):
     with tempfile.TemporaryDirectory() as d:
+        for name, text in (files or {}).items():
+            with open(os.path.join(d, name), "w") as f:
+                f.write(text)
         script = os.path.join(d, "h.lua")
         lua_opts = "{" + ",".join(f"{k}=true" for k, v in opts.items() if v) + "}"
         mods = "{" + ",".join(f'"{m}"' for m in modules) + "}"
         with open(script, "w") as f:
-            f.write(f"OPTIONS={lua_opts}\nDIR={json.dumps(ASSETS)}\nMODULES={mods}\n" + HARNESS)
+            f.write(f"OPTIONS={lua_opts}\nDIR={json.dumps(ASSETS)}\nEXTRA={json.dumps(d)}\nMODULES={mods}\n" + HARNESS)
         p = subprocess.run([LUA, script], capture_output=True, text=True)
         if p.returncode != 0:
             raise AssertionError(p.stderr)
@@ -119,6 +123,25 @@ class Integration(unittest.TestCase):
 
     def test_no_warning_when_everything_worked(self):
         self.assertFalse([c for c in run()["exec"] if "notify-send" in c])
+
+    def test_hides_hyprlands_own_wallpaper_and_logo(self):
+        misc = [c["misc"] for c in run()["configs"] if "misc" in c]
+        self.assertEqual(misc, [{"disable_hyprland_logo": True, "force_default_wallpaper": 0}])
+
+    def test_loads_the_theme_the_shell_wrote(self):
+        theme = 'hl.config({ general = { col = { inactive_border = "rgba(3a2a2eaa)" } } })\n'
+        log = run(files={"sxmshell-theme.lua": theme})
+        self.assertIn({"general": {"col": {"inactive_border": "rgba(3a2a2eaa)"}}}, log["configs"])
+        self.assertFalse([c for c in log["exec"] if "notify-send" in c])
+
+    def test_no_theme_file_yet_is_not_a_problem(self):
+        self.assertFalse([c for c in run()["exec"] if "notify-send" in c])
+
+    def test_broken_theme_file_is_reported(self):
+        log = run(files={"sxmshell-theme.lua": "hl.config({ \n"})
+        warn = [c for c in log["exec"] if "notify-send" in c]
+        self.assertEqual(len(warn), 1)
+        self.assertIn("theme", warn[0])
 
     def test_media_keys(self):
         b = keys(run(modules=("sxmshell-media-keys",)))

@@ -397,10 +397,18 @@ ColumnLayout {
         }
         SettingRow {
             label: I18n.t("Set Hyprland's blur")
-            description: I18n.t("Applies the blur with hyprctl while the shell runs (glass adds vibrancy and a little noise). Off: your hyprland.conf decides.")
+            description: I18n.t("Applies the blur with hyprctl while the shell runs (glass adds vibrancy and a little noise). Off: your Hyprland config decides.")
             Switch {
                 checked: Config.theme.applyCompositorBlur
                 onClicked: Config.theme.applyCompositorBlur = !Config.theme.applyCompositorBlur
+            }
+        }
+        SettingRow {
+            label: I18n.t("Window borders in theme colours")
+            description: I18n.t("Hyprland's window borders and corners follow the theme. Off: your Hyprland config decides.")
+            Switch {
+                checked: Config.theme.hyprlandColors
+                onClicked: Config.theme.hyprlandColors = !Config.theme.hyprlandColors
             }
         }
         SettingRow {

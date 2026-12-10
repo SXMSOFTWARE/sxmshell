@@ -88,11 +88,27 @@ for _, ns in ipairs(instant) do
     end)
 end
 
+-- Hyprland's own logo and anime wallpapers would show under the shell's.
+try("misc", function()
+    hl.config({ misc = { disable_hyprland_logo = true, force_default_wallpaper = 0 } })
+end)
+
+-- Window borders, corners (and blur, when the shell applies it) in the
+-- shell's theme colours. The shell writes ~/.config/hypr/sxmshell-theme.lua
+-- whenever the theme changes and reloads Hyprland; until then there is none.
+try("theme", function()
+    package.loaded["sxmshell-theme"] = nil
+    local ok, err = pcall(require, "sxmshell-theme")
+    if not ok and not tostring(err):find("module 'sxmshell-theme' not found", 1, true) then
+        error(err, 0)
+    end
+end)
+
 if #problems > 0 then
     for _, p in ipairs(problems) do
         print("sxmshell: skipped " .. p)
     end
     -- Plain text only inside the shell's single quotes.
-    local msg = (#problems .. " part(s) skipped: " .. problems[1]):gsub("[^%w%s%.,:_%-%+%(%)]", " ")
+    local msg = (#problems .. " part(s) skipped: " .. problems[1]):gsub("[^%w%.,:_%-%+%(%) ]", " "):gsub(" +", " ")
     hl.exec_cmd("sh -c 'sleep 6; notify-send SxMshell \"" .. msg .. "\"'")
 end

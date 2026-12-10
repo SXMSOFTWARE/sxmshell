@@ -22,12 +22,17 @@ Singleton {
     // Hyprland with a Lua config (hyprland.lua) takes Lua in dispatch and has
     // no "keyword" request; see core/Hypr.js.
     property bool luaConfig: false
+    // True once the probe below has answered.
+    property bool probed: false
 
     Process {
         running: root.isHyprland
         command: ["sh", "-c", "test -f \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua\" && echo lua || echo conf"]
         stdout: StdioCollector {
-            onStreamFinished: root.luaConfig = Hypr.isLuaProbe(text)
+            onStreamFinished: {
+                root.luaConfig = Hypr.isLuaProbe(text);
+                root.probed = true;
+            }
         }
     }
 

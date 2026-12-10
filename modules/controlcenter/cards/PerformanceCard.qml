@@ -5,6 +5,7 @@ import qs.components
 import qs.services
 import qs.themes
 import "../../../core/Utils.js" as Utils
+import qs.core
 
 // System readout in mono: name, value, a hairline meter. Neutral unless a
 // value crosses its warning line.
@@ -12,32 +13,32 @@ ColumnLayout {
     spacing: Theme.spacing.sm
 
     Metric {
-        label: "cpu"
+        label: I18n.t("cpu")
         value: SystemUsage.cpu
         text: Utils.percent(SystemUsage.cpu) + (SystemUsage.hasTemp ? "  " + Math.round(SystemUsage.cpuTemp) + "°C" : "")
         alert: SystemUsage.cpuTemp >= Config.system.tempWarning
     }
     Metric {
-        label: "mem"
+        label: I18n.t("mem")
         value: SystemUsage.memPercent
         text: Utils.formatBytes(SystemUsage.memUsed) + " / " + Utils.formatBytes(SystemUsage.memTotal)
     }
     Metric {
         visible: SystemUsage.swapTotal > 0
-        label: "swap"
+        label: I18n.t("swap")
         value: SystemUsage.swapPercent
         text: Utils.formatBytes(SystemUsage.swapUsed) + " / " + Utils.formatBytes(SystemUsage.swapTotal)
     }
     Metric {
         visible: Gpu.available
-        label: "gpu"
+        label: I18n.t("gpu")
         value: Math.max(0, Gpu.usage)
         text: (Gpu.usage >= 0 ? Math.round(Gpu.usage * 100) + "%" : "") + (Gpu.temp >= 0 ? "  " + Math.round(Gpu.temp) + "°C" : "")
         alert: Gpu.temp >= Config.system.tempWarning
     }
     Metric {
         visible: Power.hasBattery
-        label: "bat"
+        label: I18n.t("bat")
         value: Power.percentage
         text: Utils.percent(Power.percentage) + (Power.charging ? "  charging" : Power.timeToEmpty > 0 ? "  " + Utils.formatDuration(Power.timeToEmpty) + " left" : "")
         alert: Power.percentage < 0.15 && !Power.charging

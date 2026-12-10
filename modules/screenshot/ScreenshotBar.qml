@@ -20,9 +20,9 @@ Scope {
     id: scope
 
     readonly property var modes: [
-        { id: "region", icon: "crop", label: "Region" },
-        { id: "window", icon: "select_window", label: "Window" },
-        { id: "screen", icon: "desktop_windows", label: "Screen" }
+        { id: "region", icon: "crop", label: I18n.t("Region") },
+        { id: "window", icon: "select_window", label: I18n.t("Window") },
+        { id: "screen", icon: "desktop_windows", label: I18n.t("Screen") }
     ]
     readonly property var delays: [0, 3, 5, 10]
     readonly property var editors: ["", "satty", "swappy"]
@@ -192,10 +192,10 @@ Scope {
 
                     Repeater {
                         model: [
-                            { key: "C", label: "Copy", value: Config.screenshot.copy ? "on" : "off", on: Config.screenshot.copy },
-                            { key: "S", label: "Save", value: Config.screenshot.save ? "on" : "off", on: Config.screenshot.save },
-                            { key: "E", label: "Edit", value: Config.screenshot.editor || "off", on: Config.screenshot.editor !== "" },
-                            { key: "D", label: "Delay", value: Config.screenshot.delay + "s", on: Config.screenshot.delay > 0 }
+                            { key: "C", label: I18n.t("Copy"), value: Config.screenshot.copy ? "on" : "off", on: Config.screenshot.copy },
+                            { key: "S", label: I18n.t("Save"), value: Config.screenshot.save ? "on" : "off", on: Config.screenshot.save },
+                            { key: "E", label: I18n.t("Edit"), value: Config.screenshot.editor || "off", on: Config.screenshot.editor !== "" },
+                            { key: "D", label: I18n.t("Delay"), value: Config.screenshot.delay + "s", on: Config.screenshot.delay > 0 }
                         ]
 
                         Rectangle {
@@ -251,7 +251,7 @@ Scope {
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     visible: !Config.screenshot.copy && !Config.screenshot.save && Config.screenshot.editor === ""
-                    text: "Copy and save are both off: the capture would go nowhere"
+                    text: I18n.t("Copy and save are both off: the capture would go nowhere")
                     font.pixelSize: Theme.font.small
                     color: Theme.colors.accent
                 }

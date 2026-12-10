@@ -4,39 +4,40 @@ import qs.config
 import qs.components
 import qs.themes
 import qs.modules.settings.parts
+import qs.core
 
 ColumnLayout {
     spacing: Theme.spacing.xl
 
     Section {
-        title: "Dock"
-        note: "Pinned apps: right-click an icon in the dock, or edit dock.pinned in config.json"
+        title: I18n.t("Dock")
+        note: I18n.t("Pinned apps: right-click an icon in the dock, or edit dock.pinned in config.json")
 
         SettingRow {
-            label: "Show the dock"
-            description: "Some layouts (Minimal) turn it off"
+            label: I18n.t("Show the dock")
+            description: I18n.t("Some layouts (Minimal) turn it off")
             Switch {
                 checked: Config.dock.enabled
                 onClicked: Config.dock.enabled = !Config.dock.enabled
             }
         }
         SettingRow {
-            label: "Position"
+            label: I18n.t("Position")
             Choice {
-                options: [{ id: "bottom", label: "Bottom" }, { id: "left", label: "Left" }, { id: "right", label: "Right" }]
+                options: [{ id: "bottom", label: I18n.t("Bottom") }, { id: "left", label: I18n.t("Left") }, { id: "right", label: I18n.t("Right") }]
                 value: Config.dock.position
                 onPicked: id => Config.dock.position = id
             }
         }
         SettingRow {
-            label: "Hide until the pointer reaches the edge"
+            label: I18n.t("Hide until the pointer reaches the edge")
             Switch {
                 checked: Config.dock.autoHide
                 onClicked: Config.dock.autoHide = !Config.dock.autoHide
             }
         }
         SettingRow {
-            label: "Icon size"
+            label: I18n.t("Icon size")
             NumberSlider {
                 from: 32
                 to: 64
@@ -47,17 +48,17 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Running apps"
-            description: "Also show apps that are open but not pinned"
+            label: I18n.t("Running apps")
+            description: I18n.t("Also show apps that are open but not pinned")
             Switch {
                 checked: Config.dock.showRunning
                 onClicked: Config.dock.showRunning = !Config.dock.showRunning
             }
         }
         SettingRow {
-            label: "Screens"
+            label: I18n.t("Screens")
             Choice {
-                options: [{ id: "primary", label: "Primary" }, { id: "all", label: "All" }]
+                options: [{ id: "primary", label: I18n.t("Primary") }, { id: "all", label: I18n.t("All") }]
                 value: Config.dock.screens
                 onPicked: id => Config.dock.screens = id
             }
@@ -65,34 +66,34 @@ ColumnLayout {
     }
 
     Section {
-        title: "Launcher"
+        title: I18n.t("Launcher")
 
         SettingRow {
-            label: "Layout"
+            label: I18n.t("Layout")
             Choice {
-                options: [{ id: "list", label: "List" }, { id: "grid", label: "Grid" }]
+                options: [{ id: "list", label: I18n.t("List") }, { id: "grid", label: I18n.t("Grid") }]
                 value: Config.launcher.layout
                 onPicked: id => Config.launcher.layout = id
             }
         }
         SettingRow {
-            label: "Recent apps"
+            label: I18n.t("Recent apps")
             Switch {
                 checked: Config.launcher.showRecents
                 onClicked: Config.launcher.showRecents = !Config.launcher.showRecents
             }
         }
         SettingRow {
-            label: "Shell commands"
-            description: "Type " + Config.launcher.commandPrefix + " then a command to run it"
+            label: I18n.t("Shell commands")
+            description: I18n.t("Type %1 then a command to run it", [Config.launcher.commandPrefix])
             Switch {
                 checked: Config.launcher.allowCommands
                 onClicked: Config.launcher.allowCommands = !Config.launcher.allowCommands
             }
         }
         SettingRow {
-            label: "Web search"
-            description: "Type ? then words; %s is where they go"
+            label: I18n.t("Web search")
+            description: I18n.t("Type ? then words; %s is where they go")
             Field {
                 implicitWidth: 260
                 mono: true
@@ -104,8 +105,8 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Terminal"
-            description: "For terminal apps, commands and system upgrades"
+            label: I18n.t("Terminal")
+            description: I18n.t("For terminal apps, commands and system upgrades")
             Field {
                 implicitWidth: 160
                 mono: true
@@ -116,24 +117,24 @@ ColumnLayout {
     }
 
     Section {
-        title: "Control center"
+        title: I18n.t("Control center")
 
         SettingRow {
-            label: "Now playing"
+            label: I18n.t("Now playing")
             Switch {
                 checked: Config.controlCenter.showMedia
                 onClicked: Config.controlCenter.showMedia = !Config.controlCenter.showMedia
             }
         }
         SettingRow {
-            label: "System readout"
+            label: I18n.t("System readout")
             Switch {
                 checked: Config.controlCenter.showPerformance
                 onClicked: Config.controlCenter.showPerformance = !Config.controlCenter.showPerformance
             }
         }
         SettingRow {
-            label: "Notification history"
+            label: I18n.t("Notification history")
             Switch {
                 checked: Config.controlCenter.showNotifications
                 onClicked: Config.controlCenter.showNotifications = !Config.controlCenter.showNotifications

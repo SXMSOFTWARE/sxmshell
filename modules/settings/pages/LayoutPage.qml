@@ -205,8 +205,8 @@ ColumnLayout {
     // Only with more than one screen: each can have its own layout.
     Section {
         visible: Quickshell.screens.length > 1
-        title: "Per screen"
-        note: "A screen set to Same uses the layout picked above. Popups (control center, calendar) follow the main layout."
+        title: I18n.t("Per screen")
+        note: I18n.t("A screen set to Same uses the layout picked above. Popups (control center, calendar) follow the main layout.")
 
         Repeater {
             model: Quickshell.screens
@@ -219,7 +219,7 @@ ColumnLayout {
                     mono: false
                     options: [""].concat(LayoutManager.builtIn)
                     value: Config.layout.screens?.[screenRow.modelData.name] ?? ""
-                    label: v => v === "" ? "Same (" + (LayoutManager.defs[LayoutManager.id]?.name ?? LayoutManager.id) + ")" : (LayoutManager.defs[v]?.name ?? v)
+                    label: v => v === "" ? I18n.t("Same (%1)", [LayoutManager.defs[LayoutManager.id]?.name ?? LayoutManager.id]) : (LayoutManager.defs[v]?.name ?? v)
                     onPicked: v => {
                         const m = Object.assign({}, Config.layout.screens);
                         if (v === "")
@@ -234,34 +234,34 @@ ColumnLayout {
     }
 
     Section {
-        title: "Bar"
+        title: I18n.t("Bar")
 
         SettingRow {
-            label: "Show the bar"
+            label: I18n.t("Show the bar")
             Switch {
                 checked: Config.bar.enabled
                 onClicked: Config.bar.enabled = !Config.bar.enabled
             }
         }
         SettingRow {
-            label: "Position"
-            description: "Cat Island only appears with the bar at the top"
+            label: I18n.t("Position")
+            description: I18n.t("Cat Island only appears with the bar at the top")
             Choice {
-                options: [{ id: "top", label: "Top" }, { id: "bottom", label: "Bottom" }]
+                options: [{ id: "top", label: I18n.t("Top") }, { id: "bottom", label: I18n.t("Bottom") }]
                 value: Config.bar.position
                 onPicked: id => Config.bar.position = id
             }
         }
         SettingRow {
-            label: "Floating groups"
-            description: "Detached islands with a gap to the edge (not in strip layouts)"
+            label: I18n.t("Floating groups")
+            description: I18n.t("Detached islands with a gap to the edge (not in strip layouts)")
             Switch {
                 checked: Config.bar.floating
                 onClicked: Config.bar.floating = !Config.bar.floating
             }
         }
         SettingRow {
-            label: "Height"
+            label: I18n.t("Height")
             NumberSlider {
                 from: 28
                 to: 48
@@ -272,8 +272,8 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Gray tray icons"
-            description: "Draw app icons in the tray without their colors"
+            label: I18n.t("Gray tray icons")
+            description: I18n.t("Draw app icons in the tray without their colors")
             Switch {
                 checked: Config.bar.trayMonochrome
                 onClicked: Config.bar.trayMonochrome = !Config.bar.trayMonochrome
@@ -282,10 +282,10 @@ ColumnLayout {
     }
 
     Section {
-        title: "Workspaces"
+        title: I18n.t("Workspaces")
 
         SettingRow {
-            label: "Count"
+            label: I18n.t("Count")
             NumberSlider {
                 from: 1
                 to: 10
@@ -295,22 +295,22 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Numbers"
-            description: "Off shows small dots"
+            label: I18n.t("Numbers")
+            description: I18n.t("Off shows small dots")
             Switch {
                 checked: Config.workspaces.showNumbers
                 onClicked: Config.workspaces.showNumbers = !Config.workspaces.showNumbers
             }
         }
         SettingRow {
-            label: "Show empty workspaces"
+            label: I18n.t("Show empty workspaces")
             Switch {
                 checked: Config.workspaces.showEmpty
                 onClicked: Config.workspaces.showEmpty = !Config.workspaces.showEmpty
             }
         }
         SettingRow {
-            label: "Per monitor"
+            label: I18n.t("Per monitor")
             Switch {
                 checked: Config.workspaces.perMonitor
                 onClicked: Config.workspaces.perMonitor = !Config.workspaces.perMonitor

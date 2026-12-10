@@ -9,7 +9,7 @@ import qs.modules.bar
 // Bell with unread count; shows a "do not disturb" icon while DND is on.
 BarButton {
     horizontalPadding: Theme.spacing.sm
-    tooltip: Notifications.dnd ? "Do not disturb" : Notifications.count + " notification" + (Notifications.count === 1 ? "" : "s")
+    tooltip: Notifications.dnd ? I18n.t("Do not disturb") : (Notifications.count === 1 ? I18n.t("1 notification") : I18n.t("%1 notifications", [Notifications.count]))
 
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)

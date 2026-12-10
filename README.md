@@ -50,6 +50,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **SxMnotifications** | freedesktop notification server: popups with actions and inline reply (chat apps that offer it), history grouped by app, Silent mode, per-app mute, position. |
 | **Updates** | Click the update count: every pending package with the part of the version that changes, AUR packages and reboot-only ones marked, and the Arch news posted since your last `pacman -Syu`. A manual-intervention post makes Upgrade ask twice. `checkupdates` plus `paru -Qua` / `yay -Qua`, checked hourly. Upgrading opens your terminal; the shell never sees your sudo password. |
 | **Maintenance** | Settings → System: orphaned packages, the size of the package cache and what `paccache` would free, failed system and user units, `.pacnew` files. Each fix (`pacman -Rns`, `paccache -r`, `pacdiff`) opens in your terminal, where sudo asks. Checked only when you look. |
+| **Language** | English and Turkish (Settings → Appearance → Language, or `locale.language` in `config.json`; `auto` follows `LANG`). Day and month names follow it too. A language is one file, `i18n/<code>.json`, mapping the English text to the translation; anything missing stays English. |
 | **Layouts** | `catisland` (island with cat ears and the cat dock), `islands`, `minimal` (one strip, no dock), `classic` (full strip and a dock), `frame` (a thin rounded frame around the screen) and `dockcentric` (no top bar; status and clock live in the dock). JSON files, switchable live. With more than one screen each can have its own layout (Settings → Layout → Per screen, or `layout.screens` in `config.json`). Layouts without the island show volume and brightness in a small pill at the bottom centre. |
 | **Theme** | Graphite surfaces with one accent. Seeds from a preset, a hex value, the wallpaper (matugen), pywal / wallust or a base16 scheme. Light / dark, radius, transparency, surface tint, motion speed. Contrast is unit tested. |
 | **SxM cat** | The mascot in the dock: blinks, peeks in with the unread count, sleeps in Silent mode, looks tired on low battery. Every moment can be switched off; it never animates over a fullscreen app. |
@@ -187,6 +188,8 @@ başarısız servisler ve .pacnew dosyaları için bakım bölümü vardır. Aya
 konum ve VRR ayarlanır; değişiklik 15 saniye içinde onaylanmazsa kendiliğinden geri alınır. Birden fazla ekranda her ekrana ayrı yerleşim verilebilir. Adası olmayan yerleşimlerde ses ve parlaklık ekranın altında küçük
 bir göstergede belirir. Saate tıklayınca takvim ve hava durumu açılır. Renkler hazır bir
 ön ayardan, duvar kağıdından (matugen), pywal'dan veya bir base16 şemasından alınabilir.
+
+Arayüz Türkçe kullanılabilir: Ayarlar → Görünüm → Dil (ya da `LANG` Türkçe ise otomatik).
 
 Varsayılan yerleşim **Kedi Adası**dır: üst ortada kedi kulaklı, duruma göre şekil
 değiştiren bir ada (saat, müzik, bildirim, ses/parlaklık). SxM kedisi dock'ta durur,

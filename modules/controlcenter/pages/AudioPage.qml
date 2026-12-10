@@ -6,17 +6,18 @@ import qs.components
 import qs.services
 import qs.themes
 import qs.modules.controlcenter
+import qs.core
 
 ColumnLayout {
     spacing: Theme.spacing.sm
 
     PageHeader {
         Layout.fillWidth: true
-        title: "Sound"
+        title: I18n.t("Sound")
     }
 
     StyledText {
-        text: "Output"
+        text: I18n.t("Output")
         font.weight: Font.Medium
         color: Theme.colors.primary
     }
@@ -45,7 +46,7 @@ ColumnLayout {
 
     StyledText {
         Layout.topMargin: Theme.spacing.sm
-        text: "Input"
+        text: I18n.t("Input")
         font.weight: Font.Medium
         color: Theme.colors.primary
     }

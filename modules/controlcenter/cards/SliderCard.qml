@@ -28,7 +28,7 @@ ColumnLayout {
             icon: "chevron_right"
             size: 28
             iconSize: 18
-            tooltip: "Output devices"
+            tooltip: I18n.t("Output devices")
             onClicked: ShellState.controlCenterPage = "audio"
         }
     }
@@ -51,7 +51,7 @@ ColumnLayout {
             icon: "chevron_right"
             size: 28
             iconSize: 18
-            tooltip: "Input devices"
+            tooltip: I18n.t("Input devices")
             onClicked: ShellState.controlCenterPage = "audio"
         }
     }

@@ -7,6 +7,7 @@ import qs.components
 import qs.services
 import qs.themes
 import qs.modules.settings.parts
+import qs.core
 
 ColumnLayout {
     id: root
@@ -53,13 +54,13 @@ ColumnLayout {
                 Layout.topMargin: Theme.spacing.sm
                 spacing: Theme.spacing.sm
                 TextButton {
-                    text: "Choose a file"
+                    text: I18n.t("Choose a file")
                     primary: true
                     onClicked: chooser.running = true
                 }
                 TextButton {
                     visible: Config.session.avatar !== "none"
-                    text: "No photo"
+                    text: I18n.t("No photo")
                     onClicked: Profile.removeAvatar()
                 }
             }
@@ -67,7 +68,7 @@ ColumnLayout {
     }
 
     Section {
-        title: "From Pictures"
+        title: I18n.t("From Pictures")
         note: Profile.status !== "" ? Profile.status : "The picture is copied to ~/.face, which login screens such as SDDM read too. An existing ~/.face is kept as ~/.face.sxm-backup."
 
         Item {
@@ -86,18 +87,18 @@ ColumnLayout {
             StyledText {
                 anchors.centerIn: parent
                 visible: grid.empty
-                text: "No pictures in ~/Pictures"
+                text: I18n.t("No pictures in ~/Pictures")
                 color: Theme.colors.outline
             }
         }
     }
 
     Section {
-        title: "Name"
+        title: I18n.t("Name")
 
         SettingRow {
-            label: "Shown as"
-            description: "Empty uses the full name from your account"
+            label: I18n.t("Shown as")
+            description: I18n.t("Empty uses the full name from your account")
             Field {
                 implicitWidth: 200
                 placeholder: Profile.gecos || Profile.login

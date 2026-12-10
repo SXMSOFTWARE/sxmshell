@@ -59,7 +59,7 @@ ColumnLayout {
             }
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Settings"
+                text: I18n.t("Settings")
                 color: settingsArea.containsMouse ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
             }
         }

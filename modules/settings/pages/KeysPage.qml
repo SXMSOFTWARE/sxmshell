@@ -16,24 +16,24 @@ ColumnLayout {
     spacing: Theme.spacing.xl
 
     Section {
-        title: "Shell"
-        note: "Bound in assets/hyprland/sxmshell.conf as Hyprland global shortcuts, so no process starts on a key press."
+        title: I18n.t("Shell")
+        note: I18n.t("Bound in assets/hyprland/sxmshell.conf as Hyprland global shortcuts, so no process starts on a key press.")
 
         Repeater {
             model: [
-                { keys: ["Super", "Space"], label: "Launcher" },
-                { keys: ["Super", "A"], label: "Control center" },
-                { keys: ["Super", ","], label: "Settings" },
-                { keys: ["Super", "L"], label: "Lock" },
-                { keys: ["Super", "Esc"], label: "Power menu" },
-                { keys: ["Super", "V"], label: "Clipboard history" },
-                { keys: ["Super", "Shift", "S"], label: "Screenshot" },
-                { keys: ["Super", "W"], label: "Wallpaper" },
-                { keys: ["Super", "Tab"], label: "Workspace overview" },
-                { keys: ["Print"], label: "Screenshot of the screen" },
-                { keys: ["Shift", "Print"], label: "Screenshot of a region" },
-                { keys: ["Super", "Shift", "N"], label: "Silent mode" },
-                { keys: ["Super", "Shift", "F"], label: "Focus session" }
+                { keys: ["Super", "Space"], label: I18n.t("Launcher") },
+                { keys: ["Super", "A"], label: I18n.t("Control center") },
+                { keys: ["Super", ","], label: I18n.t("Settings") },
+                { keys: ["Super", "L"], label: I18n.t("Lock") },
+                { keys: ["Super", "Esc"], label: I18n.t("Power menu") },
+                { keys: ["Super", "V"], label: I18n.t("Clipboard history") },
+                { keys: ["Super", "Shift", "S"], label: I18n.t("Screenshot") },
+                { keys: ["Super", "W"], label: I18n.t("Wallpaper") },
+                { keys: ["Super", "Tab"], label: I18n.t("Workspace overview") },
+                { keys: ["Print"], label: I18n.t("Screenshot of the screen") },
+                { keys: ["Shift", "Print"], label: I18n.t("Screenshot of a region") },
+                { keys: ["Super", "Shift", "N"], label: I18n.t("Silent mode") },
+                { keys: ["Super", "Shift", "F"], label: I18n.t("Focus session") }
             ]
             SettingRow {
                 id: bind
@@ -47,20 +47,20 @@ ColumnLayout {
     }
 
     Section {
-        title: "Launcher"
+        title: I18n.t("Launcher")
 
         Repeater {
             model: [
-                { keys: ["↑", "↓"], label: "Move" },
-                { keys: ["Enter"], label: "Open" },
-                { keys: ["Tab"], label: "Next category" },
-                { keys: ["Ctrl", "F"], label: "Favorite" },
-                { keys: [">"], label: "Run a shell command" },
-                { keys: ["="], label: "Calculator (Enter copies)" },
-                { keys: [":"], label: "Emoji (Enter copies)" },
-                { keys: ["/"], label: "Files in your home" },
-                { keys: ["?"], label: "Web search" },
-                { keys: ["Esc"], label: "Close" }
+                { keys: ["↑", "↓"], label: I18n.t("Move") },
+                { keys: ["Enter"], label: I18n.t("Open") },
+                { keys: ["Tab"], label: I18n.t("Next category") },
+                { keys: ["Ctrl", "F"], label: I18n.t("Favorite") },
+                { keys: [">"], label: I18n.t("Run a shell command") },
+                { keys: ["="], label: I18n.t("Calculator (Enter copies)") },
+                { keys: [":"], label: I18n.t("Emoji (Enter copies)") },
+                { keys: ["/"], label: I18n.t("Files in your home") },
+                { keys: ["?"], label: I18n.t("Web search") },
+                { keys: ["Esc"], label: I18n.t("Close") }
             ]
             SettingRow {
                 id: lbind
@@ -74,13 +74,13 @@ ColumnLayout {
     }
 
     Section {
-        title: "Hyprland"
-        note: "Add this line to ~/.config/hypr/hyprland.conf if the installer did not."
+        title: I18n.t("Hyprland")
+        note: I18n.t("Add this line to ~/.config/hypr/hyprland.conf if the installer did not.")
 
         SettingRow {
             label: root.sourceLine
             TextButton {
-                text: "Copy"
+                text: I18n.t("Copy")
                 icon: "content_copy"
                 onClicked: Quickshell.clipboardText = root.sourceLine
             }

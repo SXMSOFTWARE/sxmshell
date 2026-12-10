@@ -8,6 +8,7 @@ import qs.services
 import qs.services.bluetooth
 import qs.themes
 import qs.modules.controlcenter
+import qs.core
 
 ColumnLayout {
     spacing: Theme.spacing.sm
@@ -19,7 +20,7 @@ ColumnLayout {
 
     PageHeader {
         Layout.fillWidth: true
-        title: "Bluetooth"
+        title: I18n.t("Bluetooth")
         showSwitch: BluetoothStatus.available
         checked: BluetoothStatus.enabled
         onToggled: BluetoothStatus.toggle()
@@ -27,7 +28,7 @@ ColumnLayout {
 
     StyledText {
         Layout.fillWidth: true
-        text: !BluetoothStatus.available ? "No Bluetooth adapter found." : !BluetoothStatus.enabled ? "Bluetooth is off." : BluetoothStatus.discovering ? "Searching for devices…" : BluetoothStatus.devices.length + " devices"
+        text: !BluetoothStatus.available ? I18n.t("No Bluetooth adapter found.") : !BluetoothStatus.enabled ? I18n.t("Bluetooth is off.") : BluetoothStatus.discovering ? I18n.t("Searching for devices…") : I18n.t("%1 devices", [BluetoothStatus.devices.length])
         font.pixelSize: Theme.font.small
         color: Theme.colors.onSurfaceVariant
     }
@@ -41,7 +42,7 @@ ColumnLayout {
             Layout.fillWidth: true
             icon: BluetoothStatus.deviceIcon(modelData)
             title: modelData.name || modelData.address
-            subtitle: (modelData.connected ? "Connected" : modelData.paired ? "Paired" : "Available") + (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
+            subtitle: (modelData.connected ? I18n.t("Connected") : modelData.paired ? I18n.t("Paired") : I18n.t("Available")) + (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
             active: modelData.connected
             busy: modelData.state === BluetoothDeviceState.Connecting || modelData.state === BluetoothDeviceState.Disconnecting || modelData.pairing === true
             trailingIcon: modelData.paired ? "delete" : ""

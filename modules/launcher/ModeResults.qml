@@ -89,7 +89,7 @@ Item {
 
         StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: isNaN(root.result) ? (root.mode.text === "" ? "Type a sum: 2^10, sqrt(2), 18% * 240" : "…") : "= " + LM.formatNumber(root.result)
+            text: isNaN(root.result) ? (root.mode.text === "" ? I18n.t("Type a sum: 2^10, sqrt(2), 18% * 240") : "…") : "= " + LM.formatNumber(root.result)
             font.family: Theme.font.mono
             font.pixelSize: isNaN(root.result) ? Theme.font.body : 40
             color: isNaN(root.result) ? Theme.colors.outline : Theme.colors.onSurface
@@ -97,7 +97,7 @@ Item {
         StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: !isNaN(root.result)
-            text: "Enter copies it"
+            text: I18n.t("Enter copies it")
             font.pixelSize: Theme.font.small
             color: Theme.colors.outline
         }
@@ -117,7 +117,7 @@ Item {
         }
         StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.mode.text === "" ? "Type what to search for" : root.webUrl === "" ? "The search address in Settings must start with https://" : "Search " + (root.webUrl.split("/")[2] || "the web") + " for “" + root.mode.text + "”"
+            text: root.mode.text === "" ? I18n.t("Type what to search for") : root.webUrl === "" ? I18n.t("The search address in Settings must start with https://") : I18n.t("Search %1 for “%2”", [root.webUrl.split("/")[2] || I18n.t("the web"), root.mode.text])
             color: Theme.colors.onSurfaceVariant
         }
     }
@@ -234,7 +234,7 @@ Item {
         StyledText {
             anchors.centerIn: parent
             visible: fileList.count === 0
-            text: root.mode.text.length < 2 ? "Type part of a file name" : finder.running ? "Searching" : "No files match"
+            text: root.mode.text.length < 2 ? I18n.t("Type part of a file name") : finder.running ? I18n.t("Searching") : I18n.t("No files match")
             color: Theme.colors.outline
         }
     }
@@ -242,7 +242,7 @@ Item {
     StyledText {
         anchors.centerIn: parent
         visible: root.mode.kind === "emoji" && root.emoji.length === 0
-        text: Emoji.loaded ? "No emoji match" : "Loading"
+        text: Emoji.loaded ? I18n.t("No emoji match") : I18n.t("Loading")
         color: Theme.colors.outline
     }
 }

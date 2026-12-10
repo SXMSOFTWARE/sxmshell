@@ -1066,4 +1066,31 @@ test("screenLayoutId: the screen's own layout when it is known", () => {
     assert.strictEqual(L.screenLayoutId({ "HDMI-A-1": "" }, "HDMI-A-1", "frame", known), "frame");
 });
 
+// ---- Translations (core/I18n.js + i18n/*.json) ------------------------------
+const I18N = tryLoad("core/I18n.js");
+test("I18n.js loads", () => assert.ok(!I18N.__error, I18N.__error));
+test("I18n.pickLanguage: setting wins, auto follows LANG", () => {
+    assert.strictEqual(I18N.pickLanguage("tr", "en_US.UTF-8", ["en", "tr"]), "tr");
+    assert.strictEqual(I18N.pickLanguage("en", "tr_TR.UTF-8", ["en", "tr"]), "en");
+    assert.strictEqual(I18N.pickLanguage("auto", "tr_TR.UTF-8", ["en", "tr"]), "tr");
+    assert.strictEqual(I18N.pickLanguage("auto", "de_DE.UTF-8", ["en", "tr"]), "en");
+    assert.strictEqual(I18N.pickLanguage("auto", "", ["en", "tr"]), "en");
+    assert.strictEqual(I18N.pickLanguage("xx", "tr_TR.UTF-8", ["en", "tr"]), "en");
+});
+test("I18n.translate: table entry, else the English, then %1 %2", () => {
+    const t = { "Settings": "Ayarlar", "Going back in %1 s": "%1 sn içinde geri alınıyor" };
+    assert.strictEqual(I18N.translate(t, "Settings"), "Ayarlar");
+    assert.strictEqual(I18N.translate(t, "Nope"), "Nope");
+    assert.strictEqual(I18N.translate(t, "Going back in %1 s", [12]), "12 sn içinde geri alınıyor");
+    assert.strictEqual(I18N.translate(null, "%1 of %2", [1, 3]), "1 of 3");
+});
+test("I18n.problems: empty values and placeholders that do not match", () => {
+    assert.deepStrictEqual(plain(I18N.problems({ "A %1": "B %1", "C": "", "D %1": "E" })), ["empty: C", "placeholders: D %1"]);
+});
+test("i18n/tr.json: parses and has no problems", () => {
+    const t = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "i18n", "tr.json"), "utf8"));
+    assert.ok(Object.keys(t).length > 200, "only " + Object.keys(t).length + " entries");
+    assert.deepStrictEqual(plain(I18N.problems(t)), []);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

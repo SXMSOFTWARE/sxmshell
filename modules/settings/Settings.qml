@@ -16,17 +16,17 @@ OverlayWindow {
     id: root
 
     readonly property var pages: [
-        { id: "account", label: "Account", icon: "account_circle" },
-        { id: "appearance", label: "Appearance", icon: "palette" },
-        { id: "layout", label: "Layout", icon: "dashboard" },
-        { id: "displays", label: "Displays", icon: "monitor" },
-        { id: "dock", label: "Dock and launcher", icon: "space_dashboard" },
-        { id: "mascot", label: "Mascot", icon: "pets" },
-        { id: "notifications", label: "Notifications", icon: "notifications" },
-        { id: "clock", label: "Clock and weather", icon: "calendar_month" },
-        { id: "system", label: "System", icon: "memory" },
-        { id: "keys", label: "Shortcuts", icon: "keyboard" },
-        { id: "about", label: "About", icon: "info" }
+        { id: "account", label: I18n.t("Account"), icon: "account_circle" },
+        { id: "appearance", label: I18n.t("Appearance"), icon: "palette" },
+        { id: "layout", label: I18n.t("Layout"), icon: "dashboard" },
+        { id: "displays", label: I18n.t("Displays"), icon: "monitor" },
+        { id: "dock", label: I18n.t("Dock and launcher"), icon: "space_dashboard" },
+        { id: "mascot", label: I18n.t("Mascot"), icon: "pets" },
+        { id: "notifications", label: I18n.t("Notifications"), icon: "notifications" },
+        { id: "clock", label: I18n.t("Clock and weather"), icon: "calendar_month" },
+        { id: "system", label: I18n.t("System"), icon: "memory" },
+        { id: "keys", label: I18n.t("Shortcuts"), icon: "keyboard" },
+        { id: "about", label: I18n.t("About"), icon: "info" }
     ]
     readonly property alias pageLoader: page
     readonly property var current: pages.find(p => p.id === ShellState.settingsPage) ?? pages[0]
@@ -127,7 +127,7 @@ OverlayWindow {
                             color: Theme.colors.onSurface
                         }
                         StyledText {
-                            text: "Settings"
+                            text: I18n.t("Settings")
                             font.pixelSize: Theme.font.title
                             font.weight: Font.Medium
                         }
@@ -193,7 +193,7 @@ OverlayWindow {
                             keys: ["Esc"]
                         }
                         Text {
-                            text: "close"
+                            text: I18n.t("close")
                             color: Theme.colors.outline
                             font.family: Theme.font.mono
                             font.pixelSize: 11

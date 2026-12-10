@@ -192,7 +192,7 @@ WlrLayershell {
                 size: root.iconSize
                 vertical: root.vertical
                 position: root.position
-                label: "Applications"
+                label: I18n.t("Applications")
                 active: ShellState.launcherOpen
                 iconName: "apps"
                 onClicked: ShellState.toggleLauncher()

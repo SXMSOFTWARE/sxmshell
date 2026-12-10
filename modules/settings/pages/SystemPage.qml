@@ -19,23 +19,23 @@ ColumnLayout {
     }
 
     Section {
-        title: "Updates"
-        note: "Checked with checkupdates (pacman-contrib), which uses a temporary copy of the sync database, so it never leaves pacman half-synced."
+        title: I18n.t("Updates")
+        note: I18n.t("Checked with checkupdates (pacman-contrib), which uses a temporary copy of the sync database, so it never leaves pacman half-synced.")
 
         SettingRow {
-            label: "Check for updates"
-            description: Updates.count >= 0 ? Updates.label + (Updates.aurHelper ? " (pacman + " + Updates.aurHelper + ")" : " (pacman)") : "Not checked yet"
+            label: I18n.t("Check for updates")
+            description: Updates.count >= 0 ? Updates.label + (Updates.aurHelper ? " (pacman + " + Updates.aurHelper + ")" : " (pacman)") : I18n.t("Not checked yet")
             Row {
                 spacing: Theme.spacing.sm
                 TextButton {
-                    text: Updates.checking ? "Checking" : "Check now"
+                    text: Updates.checking ? I18n.t("Checking") : I18n.t("Check now")
                     busy: Updates.checking
                     onClicked: Updates.check()
                 }
                 TextButton {
                     visible: Updates.count > 0
                     primary: true
-                    text: "Show"
+                    text: I18n.t("Show")
                     onClicked: {
                         ShellState.settingsOpen = false;
                         ShellState.toggleUpdates();
@@ -49,7 +49,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Every"
+            label: I18n.t("Every")
             NumberSlider {
                 from: 15
                 to: 360
@@ -60,17 +60,17 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Arch news"
-            description: "Posts on archlinux.org since your last full upgrade, above the update list"
+            label: I18n.t("Arch news")
+            description: I18n.t("Posts on archlinux.org since your last full upgrade, above the update list")
             Switch {
                 checked: Config.system.updates.news
                 onClicked: Config.system.updates.news = !Config.system.updates.news
             }
         }
         SettingRow {
-            label: "AUR helper"
+            label: I18n.t("AUR helper")
             Choice {
-                options: [{ id: "auto", label: "Auto" }, { id: "paru", label: "paru" }, { id: "yay", label: "yay" }, { id: "none", label: "None" }]
+                options: [{ id: "auto", label: I18n.t("Auto") }, { id: "paru", label: I18n.t("paru") }, { id: "yay", label: I18n.t("yay") }, { id: "none", label: I18n.t("None") }]
                 value: Config.system.updates.aurHelper
                 onPicked: id => Config.system.updates.aurHelper = id
             }
@@ -78,49 +78,49 @@ ColumnLayout {
     }
 
     Section {
-        title: "Maintenance"
-        note: Maintenance.checking ? "Checking" : Maintenance.checked ? Maintenance.summary : ""
+        title: I18n.t("Maintenance")
+        note: Maintenance.checking ? I18n.t("Checking") : Maintenance.checked ? Maintenance.summary : ""
 
         SettingRow {
-            label: "Orphaned packages"
-            description: Maintenance.state.orphans.length === 0 ? "None: every dependency is still needed" : "Needed by nothing (pacman -Qdt): " + page.names(Maintenance.state.orphans)
+            label: I18n.t("Orphaned packages")
+            description: Maintenance.state.orphans.length === 0 ? I18n.t("None: every dependency is still needed") : I18n.t("Needed by nothing (pacman -Qdt): %1", [page.names(Maintenance.state.orphans)])
             TextButton {
                 visible: Maintenance.state.orphans.length > 0
-                text: "Remove"
+                text: I18n.t("Remove")
                 onClicked: Maintenance.removeOrphans()
             }
         }
         SettingRow {
-            label: "Package cache"
+            label: I18n.t("Package cache")
             description: (Maintenance.state.cacheSize || "?") + " in /var/cache/pacman/pkg" + (Maintenance.state.cleanable.count > 0 ? ", " + Maintenance.state.cleanable.size + " of it in " + Maintenance.state.cleanable.count + " old versions" : "")
             TextButton {
                 visible: Maintenance.state.cleanable.count > 0
-                text: "Clean"
+                text: I18n.t("Clean")
                 onClicked: Maintenance.cleanCache()
             }
         }
         SettingRow {
-            label: "Failed units"
-            description: Maintenance.state.failed.length === 0 ? "None" : Maintenance.state.failed.map(f => f.unit + (f.user ? " (user)" : "")).join(", ")
+            label: I18n.t("Failed units")
+            description: Maintenance.state.failed.length === 0 ? I18n.t("None") : Maintenance.state.failed.map(f => f.unit + (f.user ? " (user)" : "")).join(", ")
             TextButton {
                 visible: Maintenance.state.failed.length > 0
-                text: "Show"
+                text: I18n.t("Show")
                 onClicked: Maintenance.showFailed()
             }
         }
         SettingRow {
-            label: ".pacnew files"
-            description: Maintenance.state.pacnew.length === 0 ? "None waiting to be merged" : page.names(Maintenance.state.pacnew)
+            label: I18n.t(".pacnew files")
+            description: Maintenance.state.pacnew.length === 0 ? I18n.t("None waiting to be merged") : page.names(Maintenance.state.pacnew)
             TextButton {
                 visible: Maintenance.state.pacnew.length > 0
-                text: "Merge"
+                text: I18n.t("Merge")
                 onClicked: Maintenance.mergePacnew()
             }
         }
         SettingRow {
-            label: "Check again"
+            label: I18n.t("Check again")
             TextButton {
-                text: Maintenance.checking ? "Checking" : "Check"
+                text: Maintenance.checking ? I18n.t("Checking") : I18n.t("Check")
                 busy: Maintenance.checking
                 onClicked: Maintenance.check()
             }
@@ -128,11 +128,11 @@ ColumnLayout {
     }
 
     Section {
-        title: "Sensors"
+        title: I18n.t("Sensors")
 
         SettingRow {
-            label: "Temperature warning"
-            description: "CPU and GPU readouts turn red above this"
+            label: I18n.t("Temperature warning")
+            description: I18n.t("CPU and GPU readouts turn red above this")
             NumberSlider {
                 from: 60
                 to: 100
@@ -143,7 +143,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Refresh"
+            label: I18n.t("Refresh")
             NumberSlider {
                 from: 1000
                 to: 10000
@@ -154,8 +154,8 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Night light"
-            description: "Color temperature for hyprsunset"
+            label: I18n.t("Night light")
+            description: I18n.t("Color temperature for hyprsunset")
             NumberSlider {
                 from: 2500
                 to: 6500
@@ -168,11 +168,11 @@ ColumnLayout {
     }
 
     Section {
-        title: "Screenshots"
-        note: "Super+Shift+S picks region, window or screen; Print takes the focused screen, Shift+Print a region. Captures use grim and slurp."
+        title: I18n.t("Screenshots")
+        note: I18n.t("Super+Shift+S picks region, window or screen; Print takes the focused screen, Shift+Print a region. Captures use grim and slurp.")
 
         SettingRow {
-            label: "Folder"
+            label: I18n.t("Folder")
             Field {
                 mono: true
                 text: Config.screenshot.directory
@@ -183,32 +183,32 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Copy to the clipboard"
+            label: I18n.t("Copy to the clipboard")
             Switch {
                 checked: Config.screenshot.copy
                 onClicked: Config.screenshot.copy = !Config.screenshot.copy
             }
         }
         SettingRow {
-            label: "Save a file"
-            description: "Off: the capture only goes to the clipboard"
+            label: I18n.t("Save a file")
+            description: I18n.t("Off: the capture only goes to the clipboard")
             Switch {
                 checked: Config.screenshot.save
                 onClicked: Config.screenshot.save = !Config.screenshot.save
             }
         }
         SettingRow {
-            label: "Edit first"
+            label: I18n.t("Edit first")
             Choice {
-                options: [{ id: "", label: "No" }, { id: "satty", label: "satty" }, { id: "swappy", label: "swappy" }]
+                options: [{ id: "", label: I18n.t("No") }, { id: "satty", label: I18n.t("satty") }, { id: "swappy", label: I18n.t("swappy") }]
                 value: Config.screenshot.editor
                 onPicked: id => Config.screenshot.editor = id
             }
         }
         SettingRow {
-            label: "Delay"
+            label: I18n.t("Delay")
             Choice {
-                options: [{ id: "0", label: "None" }, { id: "3", label: "3s" }, { id: "5", label: "5s" }, { id: "10", label: "10s" }]
+                options: [{ id: "0", label: I18n.t("None") }, { id: "3", label: I18n.t("3s") }, { id: "5", label: I18n.t("5s") }, { id: "10", label: I18n.t("10s") }]
                 value: String(Config.screenshot.delay)
                 onPicked: id => Config.screenshot.delay = Number(id)
             }
@@ -216,20 +216,20 @@ ColumnLayout {
     }
 
     Section {
-        title: "Lock"
-        note: "SxMlock hands the password to PAM (/etc/pam.d/login, like hyprlock) and never stores it. For hypridle, set lock_cmd = qs -c sxmshell ipc call lock lock."
+        title: I18n.t("Lock")
+        note: I18n.t("SxMlock hands the password to PAM (/etc/pam.d/login, like hyprlock) and never stores it. For hypridle, set lock_cmd = qs -c sxmshell ipc call lock lock.")
 
         SettingRow {
-            label: "Lock with"
+            label: I18n.t("Lock with")
             Choice {
-                options: [{ id: "sxmlock", label: "SxMlock" }, { id: "command", label: "Command" }]
+                options: [{ id: "sxmlock", label: I18n.t("SxMlock") }, { id: "command", label: I18n.t("Command") }]
                 value: Config.session.locker
                 onPicked: id => Config.session.locker = id
             }
         }
         SettingRow {
             visible: Config.session.locker === "command"
-            label: "Lock command"
+            label: I18n.t("Lock command")
             Field {
                 mono: true
                 text: Config.session.lockCommand.join(" ")
@@ -241,7 +241,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Lock before sleep"
+            label: I18n.t("Lock before sleep")
             Switch {
                 checked: Config.session.lockBeforeSleep
                 onClicked: Config.session.lockBeforeSleep = !Config.session.lockBeforeSleep
@@ -250,14 +250,14 @@ ColumnLayout {
     }
 
     Section {
-        title: "Session"
-        note: "Commands are split on spaces and run without a shell."
+        title: I18n.t("Session")
+        note: I18n.t("Commands are split on spaces and run without a shell.")
 
         Repeater {
             model: [
-                { key: "suspendCommand", label: "Sleep" },
-                { key: "rebootCommand", label: "Restart" },
-                { key: "poweroffCommand", label: "Shut down" }
+                { key: "suspendCommand", label: I18n.t("Sleep") },
+                { key: "rebootCommand", label: I18n.t("Restart") },
+                { key: "poweroffCommand", label: I18n.t("Shut down") }
             ]
             SettingRow {
                 id: cmd

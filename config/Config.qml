@@ -39,6 +39,7 @@ Singleton {
     readonly property alias identity: adapter.identity
     readonly property alias mascot: adapter.mascot
     readonly property alias layout: adapter.layout
+    readonly property alias locale: adapter.locale
 
     function save() {
         file.writeAdapter();
@@ -293,6 +294,10 @@ Singleton {
             // Overall layout. id: catisland | islands (see layouts/*.json).
             // overrides: partial layout definition merged over the chosen one,
             // e.g. { "bar": { "right": ["audio", "battery"] } }
+            // auto (from LANG) | en | tr
+            property JsonObject locale: JsonObject {
+                property string language: "auto"
+            }
             property JsonObject layout: JsonObject {
                 property string id: "catisland"
                 property var overrides: ({})

@@ -8,6 +8,7 @@ import qs.components.mascot
 import qs.services
 import qs.themes
 import qs.modules.settings.parts
+import qs.core
 
 ColumnLayout {
     spacing: Theme.spacing.xl
@@ -37,7 +38,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacing.xs
             StyledText {
-                text: "The SxM cat"
+                text: I18n.t("The SxM cat")
                 font.pixelSize: Theme.font.title
                 font.weight: Font.Medium
             }
@@ -45,7 +46,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone
-                text: "Opens the launcher from the dock, peeks in when a notification arrives, sleeps when Silent is on and looks tired when the battery runs low."
+                text: I18n.t("Opens the launcher from the dock, peeks in when a notification arrives, sleeps when Silent is on and looks tired when the battery runs low.")
                 color: Theme.colors.onSurfaceVariant
             }
             Text {
@@ -58,20 +59,20 @@ ColumnLayout {
     }
 
     Section {
-        title: "Where it lives"
+        title: I18n.t("Where it lives")
 
         SettingRow {
-            label: "Show the cat"
+            label: I18n.t("Show the cat")
             Switch {
                 checked: Config.mascot.enabled
                 onClicked: Config.mascot.enabled = !Config.mascot.enabled
             }
         }
         SettingRow {
-            label: "Placement"
-            description: "The launcher button it replaces"
+            label: I18n.t("Placement")
+            description: I18n.t("The launcher button it replaces")
             Choice {
-                options: [{ id: "dock", label: "Dock" }, { id: "bar", label: "Bar" }]
+                options: [{ id: "dock", label: I18n.t("Dock") }, { id: "bar", label: I18n.t("Bar") }]
                 value: Config.mascot.placement
                 onPicked: id => Config.mascot.placement = id
             }
@@ -79,17 +80,17 @@ ColumnLayout {
     }
 
     Section {
-        title: "What it does"
+        title: I18n.t("What it does")
 
         Repeater {
             model: [
-                { key: "blink", label: "Blinks", description: "Every 8 to 20 seconds" },
-                { key: "hover", label: "Looks up when hovered", description: "" },
-                { key: "notify", label: "Peeks in on notifications", description: "With the count; click it to open the control center" },
-                { key: "sleep", label: "Sleeps in Silent mode", description: "" },
-                { key: "tired", label: "Tired on low battery", description: "" },
-                { key: "loading", label: "Drips while an app starts", description: "" },
-                { key: "inkLauncher", label: "Ink launcher", description: "With identity set to Full" }
+                { key: "blink", label: I18n.t("Blinks"), description: I18n.t("Every 8 to 20 seconds") },
+                { key: "hover", label: I18n.t("Looks up when hovered"), description: "" },
+                { key: "notify", label: I18n.t("Peeks in on notifications"), description: I18n.t("With the count; click it to open the control center") },
+                { key: "sleep", label: I18n.t("Sleeps in Silent mode"), description: "" },
+                { key: "tired", label: I18n.t("Tired on low battery"), description: "" },
+                { key: "loading", label: I18n.t("Drips while an app starts"), description: "" },
+                { key: "inkLauncher", label: I18n.t("Ink launcher"), description: I18n.t("With identity set to Full") }
             ]
             SettingRow {
                 id: momentRow

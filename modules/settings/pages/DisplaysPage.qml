@@ -8,6 +8,7 @@ import qs.services
 import qs.themes
 import qs.modules.settings.parts
 import "../../../core/Displays.js" as D
+import qs.core
 
 // Monitors on Hyprland. Apply tries a change for 15 s; Keep holds it until
 // Hyprland reloads, Save writes it to a file hyprland.conf can source.
@@ -17,7 +18,7 @@ ColumnLayout {
     spacing: Theme.spacing.xl
 
     readonly property string sourceLine: "source = ~/.config/hypr/sxmshell-monitors.conf"
-    readonly property var rotations: [{ id: "0", label: "0°" }, { id: "1", label: "90°" }, { id: "2", label: "180°" }, { id: "3", label: "270°" }]
+    readonly property var rotations: [{ id: "0", label: I18n.t("0°") }, { id: "1", label: I18n.t("90°") }, { id: "2", label: I18n.t("180°") }, { id: "3", label: I18n.t("270°") }]
 
     Component.onCompleted: if (!Displays.confirming)
         Displays.refresh()
@@ -73,7 +74,7 @@ ColumnLayout {
         StyledText {
             anchors.centerIn: parent
             visible: !Displays.loaded
-            text: "Reading hyprctl monitors"
+            text: I18n.t("Reading hyprctl monitors")
             font.pixelSize: Theme.font.small
             color: Theme.colors.outline
         }
@@ -91,8 +92,8 @@ ColumnLayout {
             note: m.description
 
             SettingRow {
-                label: "Enabled"
-                description: Displays.monitors.filter(o => !o.disabled).length === 1 && !card.m.disabled ? "The last screen on stays on" : ""
+                label: I18n.t("Enabled")
+                description: Displays.monitors.filter(o => !o.disabled).length === 1 && !card.m.disabled ? I18n.t("The last screen on stays on") : ""
                 Switch {
                     checked: !card.m.disabled
                     onClicked: Displays.set(card.m.name, "disabled", !card.m.disabled)
@@ -100,7 +101,7 @@ ColumnLayout {
             }
             SettingRow {
                 visible: !card.m.disabled
-                label: "Resolution"
+                label: I18n.t("Resolution")
                 Dropdown {
                     options: card.m.modes
                     value: card.m.mode
@@ -110,8 +111,8 @@ ColumnLayout {
             }
             SettingRow {
                 visible: !card.m.disabled
-                label: "Scale"
-                description: "Whole logical pixels only"
+                label: I18n.t("Scale")
+                description: I18n.t("Whole logical pixels only")
                 Choice {
                     options: D.scalesFor(card.m.mode).map(s => ({ id: String(s), label: page.scaleLabel(s) }))
                     value: String(card.m.scale)
@@ -120,7 +121,7 @@ ColumnLayout {
             }
             SettingRow {
                 visible: !card.m.disabled
-                label: "Rotation"
+                label: I18n.t("Rotation")
                 Choice {
                     options: page.rotations
                     value: String(card.m.transform)
@@ -129,8 +130,8 @@ ColumnLayout {
             }
             SettingRow {
                 visible: !card.m.disabled
-                label: "Position"
-                description: "Top-left corner in logical pixels"
+                label: I18n.t("Position")
+                description: I18n.t("Top-left corner in logical pixels")
                 Field {
                     id: pos
                     implicitWidth: 120
@@ -147,8 +148,8 @@ ColumnLayout {
             }
             SettingRow {
                 visible: !card.m.disabled
-                label: "Adaptive sync"
-                description: "VRR, for screens that support it"
+                label: I18n.t("Adaptive sync")
+                description: I18n.t("VRR, for screens that support it")
                 Switch {
                     checked: card.m.vrr
                     onClicked: Displays.set(card.m.name, "vrr", !card.m.vrr)
@@ -158,50 +159,50 @@ ColumnLayout {
     }
 
     Section {
-        title: "Apply"
-        note: Displays.status !== "" ? Displays.status : "Saved rules take effect when hyprland.conf has: " + page.sourceLine
+        title: I18n.t("Apply")
+        note: Displays.status !== "" ? Displays.status : I18n.t("Saved rules take effect when hyprland.conf has: %1", [page.sourceLine])
 
         SettingRow {
-            label: Displays.confirming ? "Keep these settings?" : "Try the changes"
-            description: Displays.confirming ? "Going back in " + Displays.countdown + " s" : Displays.dirty ? "Goes back by itself after 15 s unless you keep it" : "Nothing changed"
+            label: Displays.confirming ? I18n.t("Keep these settings?") : I18n.t("Try the changes")
+            description: Displays.confirming ? I18n.t("Going back in %1 s", [Displays.countdown]) : Displays.dirty ? I18n.t("Goes back by itself after 15 s unless you keep it") : I18n.t("Nothing changed")
             Row {
                 spacing: Theme.spacing.sm
                 TextButton {
                     visible: !Displays.confirming
-                    text: "Reload"
+                    text: I18n.t("Reload")
                     onClicked: Displays.refresh()
                 }
                 TextButton {
                     visible: !Displays.confirming
                     primary: Displays.dirty
                     busy: !Displays.dirty
-                    text: "Apply"
+                    text: I18n.t("Apply")
                     onClicked: Displays.apply()
                 }
                 TextButton {
                     visible: Displays.confirming
-                    text: "Revert"
+                    text: I18n.t("Revert")
                     onClicked: Displays.revert()
                 }
                 TextButton {
                     visible: Displays.confirming
                     primary: true
-                    text: "Keep"
+                    text: I18n.t("Keep")
                     onClicked: Displays.keep()
                 }
             }
         }
         SettingRow {
-            label: "Save to a file"
-            description: "~/.config/hypr/sxmshell-monitors.conf"
+            label: I18n.t("Save to a file")
+            description: I18n.t("~/.config/hypr/sxmshell-monitors.conf")
             Row {
                 spacing: Theme.spacing.sm
                 TextButton {
-                    text: "Copy source line"
+                    text: I18n.t("Copy source line")
                     onClicked: Quickshell.clipboardText = page.sourceLine
                 }
                 TextButton {
-                    text: "Save"
+                    text: I18n.t("Save")
                     busy: Displays.confirming
                     onClicked: if (!Displays.confirming)
                         Displays.save()

@@ -8,6 +8,7 @@ import qs.services
 import qs.themes
 import qs.modules.notifications
 import "../../../core/NotifyGroups.js" as NG
+import qs.core
 
 // Notification history with clear-all.
 ColumnLayout {
@@ -17,7 +18,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.sm
         StyledText {
-            text: "Notifications"
+            text: I18n.t("Notifications")
             font.weight: Font.Medium
         }
         Text {
@@ -34,7 +35,7 @@ ColumnLayout {
         }
         StyledText {
             visible: Notifications.count > 0
-            text: "Clear"
+            text: I18n.t("Clear")
             font.pixelSize: Theme.font.label
             color: clearArea.containsMouse ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
 
@@ -64,7 +65,7 @@ ColumnLayout {
         Layout.bottomMargin: Theme.spacing.sm
         visible: Notifications.count === 0
         horizontalAlignment: Text.AlignHCenter
-        text: Focus.active ? "Focus session, " + Focus.label + " left" : Notifications.dnd ? "Silent mode is on" : "No notifications"
+        text: Focus.active ? I18n.t("Focus session, %1 left", [Focus.label]) : Notifications.dnd ? I18n.t("Silent mode is on") : I18n.t("No notifications")
         color: Theme.colors.onSurfaceVariant
     }
 
@@ -108,7 +109,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 StyledText {
-                    text: "Clear"
+                    text: I18n.t("Clear")
                     font.pixelSize: Theme.font.small
                     color: groupClear.containsMouse ? Theme.colors.onSurface : Theme.colors.outline
 

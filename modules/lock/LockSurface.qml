@@ -7,6 +7,7 @@ import qs.components
 import qs.components.mascot
 import qs.services
 import qs.themes
+import qs.core
 
 // One lock screen per monitor. Quiet on purpose: the time, who is logged
 // in, a password line and the cat. Nothing here can unlock without PAM.
@@ -161,7 +162,7 @@ WlSessionLockSurface {
                     anchors.leftMargin: Theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text === ""
-                    text: surface.lock.busy ? "Checking" : "Password"
+                    text: surface.lock.busy ? I18n.t("Checking") : I18n.t("Password")
                     color: Theme.colors.outline
                     font.family: Theme.font.family
                     font.pixelSize: Theme.font.body
@@ -238,19 +239,19 @@ WlSessionLockSurface {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: confirmOff.running
-                text: "again to shut down"
+                text: I18n.t("again to shut down")
                 color: Theme.colors.onSurfaceVariant
                 font.family: Theme.font.mono
                 font.pixelSize: 12
             }
             IconButton {
                 icon: "bedtime"
-                tooltip: "Sleep"
+                tooltip: I18n.t("Sleep")
                 onClicked: Quickshell.execDetached(Config.session.suspendCommand)
             }
             IconButton {
                 icon: "power_settings_new"
-                tooltip: "Shut down"
+                tooltip: I18n.t("Shut down")
                 toggled: confirmOff.running
                 onClicked: {
                     if (confirmOff.running) {

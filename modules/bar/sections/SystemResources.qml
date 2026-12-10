@@ -61,7 +61,7 @@ BarButton {
             id: metrics
             font.family: Theme.font.mono
             font.pixelSize: 12
-            text: "100%"
+            text: I18n.t("100%")
         }
     }
 }

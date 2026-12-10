@@ -99,7 +99,7 @@ OverlayWindow {
                 spacing: Theme.spacing.md
 
                 StyledText {
-                    text: "Wallpaper"
+                    text: I18n.t("Wallpaper")
                     font.pixelSize: Theme.font.title
                     color: Theme.colors.onSurface
                 }
@@ -112,7 +112,7 @@ OverlayWindow {
                     elide: Text.ElideMiddle
                 }
                 StyledText {
-                    text: "Colors from it"
+                    text: I18n.t("Colors from it")
                     font.pixelSize: Theme.font.label
                     color: Theme.colors.onSurfaceVariant
                 }
@@ -121,7 +121,7 @@ OverlayWindow {
                     onClicked: Config.wallpaper.syncColors = !Config.wallpaper.syncColors
                 }
                 TextButton {
-                    text: "Random"
+                    text: I18n.t("Random")
                     enabled: grid.count > 1
                     onClicked: root.random()
                 }
@@ -168,13 +168,13 @@ OverlayWindow {
                     }
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "No pictures in " + Config.wallpaper.folder
+                        text: I18n.t("No pictures in %1", [Config.wallpaper.folder])
                         color: Theme.colors.onSurfaceVariant
                     }
                     StyledText {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Put some there, or pick another folder in Settings → Appearance"
+                        text: I18n.t("Put some there, or pick another folder in Settings → Appearance")
                         font.pixelSize: Theme.font.small
                         color: Theme.colors.outline
                         wrapMode: Text.Wrap
@@ -188,7 +188,7 @@ OverlayWindow {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: Wallpaper.error !== "" ? Wallpaper.error : Wallpaper.busy ? "Setting" : Config.wallpaper.syncColors && ThemeImport.status !== "" ? ThemeImport.status : Wallpaper.current.replace(Paths.home, "~")
+                    text: Wallpaper.error !== "" ? Wallpaper.error : Wallpaper.busy ? I18n.t("Setting") : Config.wallpaper.syncColors && ThemeImport.status !== "" ? ThemeImport.status : Wallpaper.current.replace(Paths.home, "~")
                     font.family: Wallpaper.error === "" && !Wallpaper.busy ? Theme.font.mono : Theme.font.family
                     font.pixelSize: Theme.font.small
                     color: Wallpaper.error !== "" ? Theme.colors.accent : Theme.colors.outline
@@ -197,10 +197,10 @@ OverlayWindow {
 
                 Repeater {
                     model: [
-                        { keys: ["←", "→"], label: "move" },
-                        { keys: ["Enter"], label: "set" },
-                        { keys: ["R"], label: "random" },
-                        { keys: ["Esc"], label: "close" }
+                        { keys: ["←", "→"], label: I18n.t("move") },
+                        { keys: ["Enter"], label: I18n.t("set") },
+                        { keys: ["R"], label: I18n.t("random") },
+                        { keys: ["Esc"], label: I18n.t("close") }
                     ]
                     Row {
                         required property var modelData

@@ -261,7 +261,7 @@ OverlayWindow {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: search.text === ""
-                        text: "Search"
+                        text: I18n.t("Search")
                         font.pixelSize: Theme.font.title
                         color: Theme.colors.outline
                     }
@@ -277,11 +277,11 @@ OverlayWindow {
 
                     Repeater {
                         model: [
-                            { key: "=", label: "calc" },
-                            { key: ":", label: "emoji" },
-                            { key: "/", label: "files" },
-                            { key: "?", label: "web" }
-                        ].concat(Config.launcher.allowCommands && root.prefix !== "" ? [{ key: root.prefix, label: "run" }] : [])
+                            { key: "=", label: I18n.t("calc") },
+                            { key: ":", label: I18n.t("emoji") },
+                            { key: "/", label: I18n.t("files") },
+                            { key: "?", label: I18n.t("web") }
+                        ].concat(Config.launcher.allowCommands && root.prefix !== "" ? [{ key: root.prefix, label: I18n.t("run") }] : [])
 
                         Row {
                             required property var modelData
@@ -358,7 +358,7 @@ OverlayWindow {
                 visible: Config.launcher.showRecents && root.query === "" && root.category === "all" && recents.count > 0
 
                 StyledText {
-                    text: "Recent"
+                    text: I18n.t("Recent")
                     font.pixelSize: Theme.font.label
                     color: Theme.colors.outline
                 }
@@ -420,7 +420,7 @@ OverlayWindow {
                     }
                     StyledText {
                         Layout.fillWidth: true
-                        text: "Run: " + root.query.substring(root.prefix.length)
+                        text: I18n.t("Run: %1", [root.query.substring(root.prefix.length)])
                         font.family: Theme.font.mono
                     }
                 }
@@ -565,7 +565,7 @@ OverlayWindow {
                     }
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.category === "favorites" && root.query === "" ? "No favorites yet · right-click an app or press Ctrl+F" : "No matches"
+                        text: root.category === "favorites" && root.query === "" ? I18n.t("No favorites yet · right-click an app or press Ctrl+F") : I18n.t("No matches")
                         color: Theme.colors.onSurfaceVariant
                     }
                 }
@@ -580,16 +580,16 @@ OverlayWindow {
                     model: {
                         const k = root.lmode.kind;
                         if (k === "calc")
-                            return [{ keys: ["Enter"], label: "copy the result" }, { keys: ["Esc"], label: "close" }];
+                            return [{ keys: ["Enter"], label: I18n.t("copy the result") }, { keys: ["Esc"], label: I18n.t("close") }];
                         if (k === "emoji")
-                            return [{ keys: ["Tab"], label: "next" }, { keys: ["↑", "↓"], label: "row" }, { keys: ["Enter"], label: "copy" }, { keys: ["Esc"], label: "close" }];
+                            return [{ keys: ["Tab"], label: I18n.t("next") }, { keys: ["↑", "↓"], label: I18n.t("row") }, { keys: ["Enter"], label: I18n.t("copy") }, { keys: ["Esc"], label: I18n.t("close") }];
                         if (k === "files")
-                            return [{ keys: ["↑", "↓"], label: "move" }, { keys: ["Enter"], label: "open" }, { keys: ["Esc"], label: "close" }];
+                            return [{ keys: ["↑", "↓"], label: I18n.t("move") }, { keys: ["Enter"], label: I18n.t("open") }, { keys: ["Esc"], label: I18n.t("close") }];
                         if (k === "web")
-                            return [{ keys: ["Enter"], label: "search" }, { keys: ["Esc"], label: "close" }];
+                            return [{ keys: ["Enter"], label: I18n.t("search") }, { keys: ["Esc"], label: I18n.t("close") }];
                         if (k === "command")
-                            return [{ keys: ["Enter"], label: "run" }, { keys: ["Esc"], label: "close" }];
-                        return [{ keys: ["↑", "↓"], label: "move" }, { keys: ["Enter"], label: "open" }, { keys: ["Tab"], label: "category" }, { keys: ["Ctrl", "F"], label: "favorite" }, { keys: ["Esc"], label: "close" }];
+                            return [{ keys: ["Enter"], label: I18n.t("run") }, { keys: ["Esc"], label: I18n.t("close") }];
+                        return [{ keys: ["↑", "↓"], label: I18n.t("move") }, { keys: ["Enter"], label: I18n.t("open") }, { keys: ["Tab"], label: I18n.t("category") }, { keys: ["Ctrl", "F"], label: I18n.t("favorite") }, { keys: ["Esc"], label: I18n.t("close") }];
                     }
                     Row {
                         required property var modelData

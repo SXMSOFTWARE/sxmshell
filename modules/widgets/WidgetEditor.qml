@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import qs.integrations
 import Quickshell.Wayland
 import qs.core
 import qs.components
@@ -60,7 +61,7 @@ WlrLayershell {
     }
 
     Repeater {
-        model: Widgets.instances.filter(i => (Quickshell.screens.find(s => s.name === i.screen) ?? Quickshell.screens[0]) === root.modelData)
+        model: Widgets.instances.filter(i => (Quickshell.screens.find(s => s.name === i.screen) ?? Compositor.primaryScreen) === root.modelData)
 
         Rectangle {
             id: box

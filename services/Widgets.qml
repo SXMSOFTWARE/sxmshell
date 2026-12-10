@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import qs.integrations
 import Quickshell.Io
 import qs.config
 import qs.core
@@ -64,7 +65,7 @@ Singleton {
         const e = entry(widgetId);
         if (!e || e.errors.length)
             return "";
-        const scr = Quickshell.screens.find(s => s.name === screenName) ?? Quickshell.screens[0];
+        const scr = Quickshell.screens.find(s => s.name === screenName) ?? Compositor.primaryScreen;
         const inst = W.newInstance(e.manifest, instances, scr ? scr.name : screenName, scr?.width ?? 1920, scr?.height ?? 1080);
         Config.widgets.instances = instances.concat([inst]);
         return inst.id;

@@ -3,25 +3,33 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import qs.core
+import qs.integrations
 import "../core/Displays.js" as D
 
-// Monitors on Hyprland. Changes go out with `hyprctl keyword monitor` and
-// come back on their own after 15 s unless kept, so a mode the screen
-// cannot show never strands you. save() writes sxmshell-monitors.conf.
+// Monitors on Hyprland. A classic config gets `hyprctl keyword monitor`; a Lua
+// config (hyprland.lua) gets ~/.config/hypr/sxmshell-monitors.lua, which
+// sxmshell.lua loads, and a reload. Either way a change comes back on its own
+// after 15 s unless kept, so a mode the screen cannot show never strands you.
+// The primary screen sits at 0x0, opens workspace 1 and is X11's primary.
 Singleton {
     id: root
 
     // Working copy (what the page edits) and what is on screen now.
     property var monitors: []
     property var applied: []
+    property string primary: ""
+    property string appliedPrimary: ""
     property bool loaded: false
     // Applied, waiting for keep() before `countdown` runs out.
     property bool confirming: false
     property int countdown: 0
     property string status: ""
-    readonly property bool dirty: JSON.stringify(monitors.map(D.monitorLine)) !== JSON.stringify(applied.map(D.monitorLine))
-    readonly property string configFile: Paths.home + "/.config/hypr/sxmshell-monitors.conf"
+    readonly property bool lua: Compositor.luaConfig
+    readonly property bool dirty: primary !== appliedPrimary || JSON.stringify(monitors.map(D.monitorLine)) !== JSON.stringify(applied.map(D.monitorLine))
+    readonly property string configFile: Paths.configHome + "/hypr/sxmshell-monitors.conf"
+    readonly property string luaFile: Paths.configHome + "/hypr/sxmshell-monitors.lua"
 
     function refresh() {
         reader.running = false;
@@ -45,18 +53,49 @@ Singleton {
         monitors = next;
     }
 
-    function _run(lines) {
-        apply_.command = ["sh", "-c", "for l; do hyprctl keyword monitor \"$l\" >/dev/null || exit 1; done", "sh"].concat(lines);
+    // Dragged on the map and dropped at (x, y) logical pixels: snapped against
+    // the nearest screen, then the primary screen goes back to 0x0.
+    function moveTo(name, x, y) {
+        const p = D.snap(monitors, name, x, y);
+        monitors = D.normalize(monitors.map(m => m.name === name ? Object.assign({}, m, { x: p.x, y: p.y, position: "" }) : m), primary);
+    }
+
+    function setPrimary(name) {
+        if (!monitors.some(m => m.name === name && !m.disabled))
+            return;
+        primary = name;
+        monitors = D.normalize(monitors, name);
+    }
+
+    function _changed(lines) {
+        const before = applied.map(D.monitorLine);
+        return monitors.filter((m, i) => D.monitorLine(m) !== before[i]).map(D.monitorLine).concat(lines || []);
+    }
+
+    function _primaryRules(name) {
+        if (!D.goodName(name))
+            return [];
+        return ["workspace 1,monitor:" + name + ",default:true"];
+    }
+
+    function _send(list, prim, changedLines) {
+        if (lua) {
+            apply_.command = ["sh", "-c", "mkdir -p \"${1%/*}\" && printf '%s' \"$2\" > \"$1\" && hyprctl reload >/dev/null || exit 1; [ -n \"$3\" ] && command -v xrandr >/dev/null && xrandr --output \"$3\" --primary; exit 0", "sh", luaFile, D.luaText(list, prim), D.goodName(prim) ? prim : ""];
+        } else {
+            const rules = _primaryRules(prim).map(r => "workspace|" + r);
+            apply_.command = ["sh", "-c", "p=$1; shift; for l; do case $l in workspace\\|*) hyprctl keyword workspace \"${l#workspace|}\" >/dev/null || exit 1 ;; *) hyprctl keyword monitor \"$l\" >/dev/null || exit 1 ;; esac; done; [ -n \"$p\" ] && command -v xrandr >/dev/null && xrandr --output \"$p\" --primary; exit 0", "sh", D.goodName(prim) ? prim : ""].concat(changedLines).concat(rules);
+        }
         apply_.running = true;
     }
 
     function apply() {
         if (!dirty || confirming)
             return;
-        const before = applied.map(D.monitorLine);
         _previous = applied;
-        _run(monitors.filter((m, i) => D.monitorLine(m) !== before[i]).map(D.monitorLine));
+        _previousPrimary = appliedPrimary;
+        _send(monitors, primary, _changed());
         applied = monitors;
+        appliedPrimary = primary;
         confirming = true;
         countdown = 15;
         tick.restart();
@@ -64,24 +103,30 @@ Singleton {
     }
 
     property var _previous: []
+    property string _previousPrimary: ""
 
     function keep() {
         confirming = false;
         tick.stop();
-        status = "Applied until Hyprland reloads. Save to keep it.";
+        Config.displays.primary = appliedPrimary;
+        status = lua ? "Kept in ~/.config/hypr/sxmshell-monitors.lua" : "Applied until Hyprland reloads. Save to keep it.";
     }
 
     function revert() {
         tick.stop();
         confirming = false;
-        _run(_previous.map(D.monitorLine));
+        _send(_previous, _previousPrimary, _previous.map(D.monitorLine));
         applied = _previous;
         monitors = _previous;
+        appliedPrimary = _previousPrimary;
+        primary = _previousPrimary;
         status = "Went back to the previous settings";
     }
 
     function save() {
-        writer.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"", "sh", configFile, D.configText(applied)];
+        Config.displays.primary = appliedPrimary;
+        const file = lua ? luaFile : configFile;
+        writer.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"", "sh", file, lua ? D.luaText(applied, appliedPrimary) : D.configText(applied, appliedPrimary)];
         writer.running = true;
     }
 
@@ -102,8 +147,11 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const m = D.parseMonitors(text);
+                const p = m.some(x => x.name === Config.displays.primary) ? Config.displays.primary : "";
                 root.monitors = m;
                 root.applied = m;
+                root.primary = p;
+                root.appliedPrimary = p;
                 root.loaded = true;
             }
         }
@@ -113,12 +161,12 @@ Singleton {
         id: apply_
         onExited: code => {
             if (code !== 0)
-                root.status = "hyprctl refused a rule";
+                root.status = "Hyprland refused a rule";
         }
     }
 
     Process {
         id: writer
-        onExited: code => root.status = code === 0 ? "Saved to ~/.config/hypr/sxmshell-monitors.conf" : "Could not write " + root.configFile
+        onExited: code => root.status = code === 0 ? "Saved to " + (root.lua ? "~/.config/hypr/sxmshell-monitors.lua" : "~/.config/hypr/sxmshell-monitors.conf") : "Could not write " + (root.lua ? root.luaFile : root.configFile)
     }
 }

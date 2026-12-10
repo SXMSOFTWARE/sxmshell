@@ -34,6 +34,7 @@ Singleton {
     readonly property alias session: adapter.session
     readonly property alias screenshot: adapter.screenshot
     readonly property alias focus: adapter.focus
+    readonly property alias displays: adapter.displays
     readonly property alias wallpaper: adapter.wallpaper
     readonly property alias widgets: adapter.widgets
     readonly property alias identity: adapter.identity
@@ -299,6 +300,14 @@ Singleton {
 
             // Super+Shift+S / Print. Needs grim and slurp.
             // Focus sessions (Silent for a set time).
+            // Settings -> Displays.
+            property JsonObject displays: JsonObject {
+                // Primary screen (a monitor name, "" = none): at 0x0, opens
+                // workspace 1, X11's primary, and where shell windows go when
+                // no screen has focus.
+                property string primary: ""
+            }
+
             property JsonObject focus: JsonObject {
                 property int minutes: 25
             }

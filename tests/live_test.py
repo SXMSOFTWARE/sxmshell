@@ -103,6 +103,94 @@ class Player(unittest.TestCase):
             other.kill()
             other.wait()
 
+    def slot_pid(self, slot):
+        with open(self.tmp.name + "/sxmshell-live-%s.pid" % slot) as f:
+            return int(f.readline().strip())
+
+    def test_play_runs_one_player_per_slot_and_stop_ends_all(self):
+        old = subprocess.run(["sh", LIVE, "start", "sleep", "29"], env=self.env, check=True)
+        first = self.pid()
+        r = subprocess.run(["sh", LIVE, "play", "DP-1", "sleep", "30", "::", "HDMI-A-1", "sleep", "31"], env=self.env)
+        self.assertEqual(r.returncode, 0)
+        a, b = self.slot_pid("DP-1"), self.slot_pid("HDMI-A-1")
+        time.sleep(0.2)
+        self.assertFalse(self.alive(first), "play replaces whatever ran before")
+        self.assertTrue(self.alive(a))
+        self.assertTrue(self.alive(b))
+        # Playing again with fewer slots ends the ones left out.
+        subprocess.run(["sh", LIVE, "play", "all", "sleep", "32"], env=self.env, check=True)
+        time.sleep(0.2)
+        self.assertFalse(self.alive(a))
+        self.assertFalse(self.alive(b))
+        c = self.slot_pid("all")
+        self.assertTrue(self.alive(c))
+        subprocess.run(["sh", LIVE, "stop"], env=self.env, check=True)
+        time.sleep(0.2)
+        self.assertFalse(self.alive(c))
+        self.assertEqual([f for f in os.listdir(self.tmp.name) if f.endswith(".pid")], [])
+
+    def test_play_starts_the_others_when_one_player_is_missing(self):
+        r = subprocess.run(["sh", LIVE, "play", "DP-1", "no-such-player-xyz", "a", "::", "DP-2", "sleep", "30"],
+                           env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("no-such-player-xyz", r.stderr)
+        self.assertTrue(self.alive(self.slot_pid("DP-2")))
+
+    def test_play_refuses_odd_slot_names(self):
+        r = subprocess.run(["sh", LIVE, "play", "../x", "sleep", "30"], env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertFalse(os.path.exists(os.path.dirname(self.tmp.name) + "/x.pid"))
+
+
+THUMBS = os.path.join(ROOT, "scripts", "live-thumbs.sh")
+
+
+class Thumbs(unittest.TestCase):
+    def run_thumbs(self, d, tools, *args):
+        bin_ = d + "/bin"
+        os.makedirs(bin_, exist_ok=True)
+        for name, body in tools.items():
+            write(bin_ + "/" + name, "#!/bin/sh\n" + body)
+            os.chmod(bin_ + "/" + name, 0o755)
+        env = dict(os.environ, PATH=bin_ + ":/usr/bin:/bin")
+        # Hide the real tools if this machine has them.
+        env["SXM_THUMB_TOOLS"] = " ".join(tools) if tools else "none"
+        return subprocess.run(["sh", THUMBS] + list(args), capture_output=True, text=True, env=env)
+
+    def test_makes_missing_thumbnails_with_ffmpegthumbnailer(self):
+        with tempfile.TemporaryDirectory() as d:
+            write(d + "/sea.webm", "x")
+            write(d + "/rain.mp4", "x")
+            write(d + "/cache/old.jpg", "done")
+            # ffmpegthumbnailer -i SRC -o DEST ...: write the source name into DEST
+            tool = 'while [ $# -gt 0 ]; do case $1 in -i) s=$2; shift;; -o) o=$2; shift;; esac; shift; done; echo "$s" > "$o"\n'
+            r = self.run_thumbs(d, {"ffmpegthumbnailer": tool},
+                                d + "/sea.webm", d + "/cache/new.jpg", d + "/rain.mp4", d + "/cache/old.jpg")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            # Thumbnails made earlier are reported too, so the shell can use them.
+            self.assertEqual(r.stdout.splitlines(), ["#thumb " + d + "/cache/new.jpg", "#thumb " + d + "/cache/old.jpg"])
+            with open(d + "/cache/new.jpg") as f:
+                self.assertEqual(f.read().strip(), d + "/sea.webm")
+            with open(d + "/cache/old.jpg") as f:
+                self.assertEqual(f.read(), "done")
+
+    def test_falls_back_to_ffmpeg_and_reports_failures(self):
+        with tempfile.TemporaryDirectory() as d:
+            write(d + "/sea.webm", "x")
+            # ffmpeg ... DEST (last argument)
+            tool = 'for a; do last=$a; done; case "$*" in *broken*) exit 1;; esac; echo ok > "$last"\n'
+            r = self.run_thumbs(d, {"ffmpeg": tool},
+                                d + "/sea.webm", d + "/c/a.jpg", d + "/broken.webm", d + "/c/b.jpg")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.splitlines(), ["#thumb " + d + "/c/a.jpg", "#fail " + d + "/broken.webm"])
+            self.assertFalse(os.path.exists(d + "/c/b.jpg"), "no half-written thumbnail")
+
+    def test_without_tools_says_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.run_thumbs(d, {}, d + "/sea.webm", d + "/c/a.jpg")
+            self.assertEqual(r.returncode, 3)
+            self.assertEqual(r.stdout.strip(), "#none")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

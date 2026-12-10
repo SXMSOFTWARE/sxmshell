@@ -34,7 +34,7 @@ QtObject {
                 console.warn("items:", JSON.stringify(titles));
             w.setLive(titles.indexOf("Koi pond"));
             const run = root.lastLive();
-            if (run.indexOf("start linux-wallpaperengine --silent --fps 30 --screen-root DP-1 --bg ") < 0 || !run.endsWith("/workshop/2002"))
+            if (run.indexOf("play all linux-wallpaperengine --silent --fps 30 --screen-root DP-1 --bg ") < 0 || !run.endsWith("/workshop/2002"))
                 console.warn("scene command:", run);
         }
     }
@@ -56,7 +56,7 @@ QtObject {
         onTriggered: {
             root.picker().setLive(LiveWallpaper.items.findIndex(i => i.title === "Slow nebula"));
             const run = root.lastLive();
-            if (run.indexOf("start mpvpaper -p -o no-audio loop-file=inf panscan=1.0 hwdec=auto DP-1 ") < 0 || !run.endsWith("/workshop/2001/nebula.mp4"))
+            if (run.indexOf("play all mpvpaper -p -o no-audio loop-file=inf panscan=1.0 hwdec=auto DP-1 ") < 0 || !run.endsWith("/workshop/2001/nebula.mp4"))
                 console.warn("video command:", run);
             if (Config.wallpaper.live.current.path !== LiveWallpaper.current.path)
                 console.warn("not remembered for the next login:", JSON.stringify(Config.wallpaper.live.current));

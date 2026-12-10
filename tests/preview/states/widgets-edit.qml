@@ -11,7 +11,7 @@ QtObject {
 
     property bool checked: false
     property int grabAt: 1100
-    property int finishAt: 1500
+    property int finishAt: 1900
 
     property Timer edit: Timer {
         interval: 700

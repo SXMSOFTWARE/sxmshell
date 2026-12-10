@@ -1623,4 +1623,12 @@ test("Hypr.themeKeywords gives the same theme as hyprctl keywords", () => {
     assert.strictEqual(k, "keyword general:col.active_border rgba(dc143cee) rgba(ff2d55ee) 45deg ; keyword general:col.inactive_border rgba(3a2a2eaa) ; keyword decoration:rounding 12");
 });
 
+test("Wallpaper.startupPick: nothing showing at login brings back the last picture, else the default", () => {
+    const D = "/shell/assets/wallpapers/sxm-default.jpg";
+    assert.strictEqual(WP.startupPick("", "/p/dunes.jpg", false, D), "/p/dunes.jpg");
+    assert.strictEqual(WP.startupPick("", "", false, D), D);
+    assert.strictEqual(WP.startupPick("/p/lake.jpg", "/p/dunes.jpg", false, D), "");
+    assert.strictEqual(WP.startupPick("", "/p/dunes.jpg", true, D), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

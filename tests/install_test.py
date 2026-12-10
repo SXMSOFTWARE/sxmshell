@@ -149,6 +149,33 @@ class Terminal(Lua):
         self.install()
         self.assertEqual(self.read(".config", "hypr", "hypridle.conf").count("ipc call lock lock"), 1)
 
+    def test_browsers_scroll_with_the_middle_button(self):
+        profiles = [
+            (".mozilla", "firefox", "abc.default-release"),
+            (".var", "app", "app.zen_browser.zen", ".zen", "xyz.Default (release)"),
+            (".zen", "q1.Default"),
+        ]
+        for parts in profiles:
+            d = os.path.join(self.home, *parts)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, "prefs.js"), "w") as f:
+                f.write("// prefs\n")
+        # A folder without prefs.js is not a profile.
+        os.makedirs(os.path.join(self.home, ".zen", "Crash Reports"), exist_ok=True)
+        with open(os.path.join(self.home, *profiles[0], "user.js"), "w") as f:
+            f.write('user_pref("browser.startup.page", 3);\n')
+        self.install()
+        self.install()
+        for parts in profiles:
+            t = self.read(*parts, "user.js")
+            self.assertEqual(t.count('user_pref("general.autoScroll", true);'), 1, parts)
+        self.assertIn("browser.startup.page", self.read(*profiles[0], "user.js"))
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".zen", "Crash Reports", "user.js")))
+        self.install("--uninstall")
+        self.assertNotIn("autoScroll", self.read(*profiles[0], "user.js"))
+        self.assertIn("browser.startup.page", self.read(*profiles[0], "user.js"))
+        self.assertFalse(os.path.exists(os.path.join(self.home, *profiles[1], "user.js")))
+
     def sddm_install(self, *args, palette=None):
         themes = os.path.join(self.home, "themes")
         confd = os.path.join(self.home, "sddm.conf.d")

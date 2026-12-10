@@ -447,6 +447,44 @@ unsetup_terminal() {
     return 0
 }
 
+# Firefox and Zen (also as flatpaks): the middle button scrolls pages
+# (general.autoScroll is off by default on Linux). One line in each
+# profile's user.js, marked so uninstall takes only that line away.
+AUTOSCROLL_LINE='user_pref("general.autoScroll", true); // sxmshell'
+browser_profiles() {
+    local base d
+    for base in "$HOME/.mozilla/firefox" "$HOME/.zen" \
+        "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox" \
+        "$HOME/.var/app/app.zen_browser.zen/.zen" \
+        "$HOME/.var/app/io.github.zen_browser.zen/.zen"; do
+        [ -d "$base" ] || continue
+        for d in "$base"/*/; do
+            [ -f "$d/prefs.js" ] && printf '%s\n' "${d%/}"
+        done
+    done
+    return 0
+}
+
+setup_browser_scroll() {
+    [ "$DRY" = 1 ] && return
+    local p
+    while IFS= read -r p; do
+        grep -qF "$AUTOSCROLL_LINE" "$p/user.js" 2>/dev/null && continue
+        printf '%s\n' "$AUTOSCROLL_LINE" >>"$p/user.js"
+        say "Middle-click scrolling on in ${p/#$HOME/~}"
+    done < <(browser_profiles)
+}
+
+unsetup_browser_scroll() {
+    [ "$DRY" = 1 ] && return
+    local p
+    while IFS= read -r p; do
+        [ -f "$p/user.js" ] || continue
+        grep -vF "$AUTOSCROLL_LINE" "$p/user.js" >"$p/user.js.sxm" || true
+        if [ -s "$p/user.js.sxm" ]; then mv "$p/user.js.sxm" "$p/user.js"; else rm -f "$p/user.js.sxm" "$p/user.js"; fi
+    done < <(browser_profiles)
+}
+
 unconfigure_hyprland() {
     unconfigure_hyprland_lua
     [ -f "$HYPR_CONF" ] || return 0
@@ -482,6 +520,7 @@ case "$MODE" in
         setup_hypridle
         setup_login_screen
         setup_terminal
+        setup_browser_scroll
         restart_shell
         ;;
     update)
@@ -493,6 +532,7 @@ case "$MODE" in
         unconfigure_hyprland
         unsetup_login_screen
         unsetup_terminal
+        unsetup_browser_scroll
         [ -L "$TARGET" ] && run rm "$TARGET"
         say "Uninstalled. Settings kept in $CONFIG_HOME/sxmshell (delete it to reset)."
         ;;

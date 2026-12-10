@@ -23,6 +23,14 @@ QtObject {
     property bool failed: false
     // Every value submit() got (states check the dialog passes it through).
     property var submitted: []
+    // Choosing another identity starts a fresh attempt, as the real agent does.
+    property int restarts: 0
+    onSelectedIdentityChanged: {
+        restarts += 1;
+        supplementaryMessage = "";
+        supplementaryIsError = false;
+        isResponseRequired = true;
+    }
 
     signal authenticationSucceeded
     signal authenticationFailed

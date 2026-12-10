@@ -1466,4 +1466,21 @@ test("Cava.barVisible: always, or while something plays", () => {
     assert.strictEqual(CV.barVisible("off", false), false);
 });
 
+const PK = tryLoad("core/Polkit.js");
+test("Polkit.identityLabel: names first, then the user or group from the string", () => {
+    assert.strictEqual(PK.identityLabel({ displayName: "Deniz Kaya", string: "unix-user:deniz" }), "Deniz Kaya");
+    assert.strictEqual(PK.identityLabel({ displayName: "", string: "unix-user:root" }), "root");
+    assert.strictEqual(PK.identityLabel({ string: "unix-group:wheel", isGroup: true }), "group wheel");
+    assert.strictEqual(PK.identityLabel(null), "");
+});
+test("Polkit.actionLabel: well-known actions in words, others empty", () => {
+    assert.strictEqual(PK.actionLabel("org.freedesktop.policykit.exec"), "Run a program as administrator");
+    assert.strictEqual(PK.actionLabel("org.freedesktop.udisks2.filesystem-mount-system"), "Mount or change disks");
+    assert.strictEqual(PK.actionLabel("org.freedesktop.systemd1.manage-units"), "Manage system services");
+    assert.strictEqual(PK.actionLabel("org.freedesktop.NetworkManager.settings.modify.system"), "Change network settings");
+    assert.strictEqual(PK.actionLabel("org.freedesktop.login1.reboot-multiple-sessions"), "Power off or restart");
+    assert.strictEqual(PK.actionLabel("org.example.unknown"), "");
+    assert.strictEqual(PK.actionLabel(""), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

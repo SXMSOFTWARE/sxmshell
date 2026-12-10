@@ -6,13 +6,17 @@ import Quickshell.Services.Polkit
 import qs.components
 import qs.core
 import qs.integrations
+import qs.modules.settings.parts
 import qs.themes
+import "../../core/Polkit.js" as PK
 
 // The password box for anything that asks polkit for rights (pkexec,
 // package managers, disk mounts, system settings). The shell registers as
 // the session's polkit agent; the typed password goes straight to polkit
 // through submit() and the field is emptied right after, so the shell
-// never keeps it.
+// never keeps it. When polkit offers several identities (you, root, the
+// members of wheel) the box lets you pick who authenticates; Details shows
+// the action id.
 OverlayWindow {
     id: root
 
@@ -21,9 +25,31 @@ OverlayWindow {
     readonly property string notice: flow ? flow.supplementaryMessage : ""
     readonly property bool noticeIsError: flow ? flow.supplementaryIsError : false
     readonly property bool waiting: flow !== null && !flow.isResponseRequired
-    readonly property string who: {
-        const id = flow ? flow.selectedIdentity : null;
-        return id ? (id.displayName || id.string) : "";
+    readonly property var identities: {
+        const out = [];
+        const list = flow ? flow.identities : null;
+        if (list)
+            for (let i = 0; i < list.length; i++)
+                out.push(list[i]);
+        return out;
+    }
+    readonly property var identityLabels: identities.map(id => {
+        const label = PK.identityLabel(id);
+        return label.indexOf("group ") === 0 ? I18n.t("group %1", [label.slice(6)]) : label;
+    })
+    readonly property int identityIndex: flow ? identities.indexOf(flow.selectedIdentity) : -1
+    readonly property string who: PK.identityLabel(flow ? flow.selectedIdentity : null)
+    readonly property string action: PK.actionLabel(flow ? flow.actionId : "")
+    property bool showDetails: false
+
+    // Switching identity starts a fresh attempt: nothing typed carries over.
+    function pickIdentity(index) {
+        const id = identities[index];
+        if (!flow || !id || id === flow.selectedIdentity)
+            return;
+        input.text = "";
+        flow.selectedIdentity = id;
+        input.forceActiveFocus();
     }
 
     screen: Compositor.focusedScreen
@@ -35,6 +61,7 @@ OverlayWindow {
 
     onOpenChanged: {
         input.text = "";
+        showDetails = false;
         if (open)
             input.forceActiveFocus();
     }
@@ -129,6 +156,15 @@ OverlayWindow {
             }
 
             StyledText {
+                objectName: "polkitAction"
+                visible: root.action !== ""
+                text: I18n.t(root.action)
+                font.pixelSize: Theme.font.small
+                font.weight: Font.Medium
+                color: Theme.colors.onSurface
+            }
+
+            StyledText {
                 width: parent.width
                 text: root.flow ? root.flow.message : ""
                 wrapMode: Text.Wrap
@@ -138,8 +174,16 @@ OverlayWindow {
                 color: Theme.colors.onSurfaceVariant
             }
 
+            Choice {
+                objectName: "identityPicker"
+                visible: root.identities.length > 1
+                options: root.identityLabels.map((label, i) => ({ id: String(i), label: label }))
+                value: String(root.identityIndex)
+                onPicked: id => root.pickIdentity(Number(id))
+            }
+
             StyledText {
-                visible: root.who !== ""
+                visible: root.who !== "" && root.identities.length <= 1
                 text: I18n.t("As %1", [root.who])
                 font.family: Theme.font.mono
                 font.pixelSize: Theme.font.label
@@ -202,9 +246,35 @@ OverlayWindow {
                 color: root.noticeIsError ? Theme.colors.error : Theme.colors.onSurfaceVariant
             }
 
+            StyledText {
+                objectName: "polkitDetails"
+                width: parent.width
+                visible: root.showDetails
+                text: I18n.t("Action: %1", [root.flow ? root.flow.actionId : ""]) + "\n" + I18n.t("The password goes straight to polkit; the shell does not keep it.")
+                wrapMode: Text.Wrap
+                font.family: Theme.font.mono
+                font.pixelSize: Theme.font.label
+                color: Theme.colors.outline
+            }
+
             Item {
                 width: parent.width
                 height: 36
+
+                StyledText {
+                    id: detailsToggle
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.showDetails ? I18n.t("Hide details") : I18n.t("Details")
+                    font.pixelSize: Theme.font.label
+                    color: Theme.colors.onSurfaceVariant
+                    StateLayer {
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        radius: Theme.shape.small
+                        onClicked: root.showDetails = !root.showDetails
+                    }
+                }
 
                 Row {
                     anchors.right: parent.right

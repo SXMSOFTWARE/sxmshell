@@ -1,22 +1,56 @@
 #!/bin/sh
-# Screen recording with wf-recorder (services/Recorder.qml runs it and
-# stops it with SIGINT, which wf-recorder takes as "finish the file").
+# Screen recording with wf-recorder (services/Recorder.qml runs it).
 #   record.sh MODE OUTPUT AUDIO FILE
-#   MODE    region (pick with slurp) | screen (the output OUTPUT)
-#   AUDIO   a PulseAudio/PipeWire source, e.g. the default sink's
-#           ".monitor"; empty = no sound
-# Exit: 2 region not picked, 3 a tool is missing.
+#   MODE    region (picked with slurp) | screen (OUTPUT, or picked with
+#           slurp -o when empty: wf-recorder would otherwise ask on stdin)
+#   AUDIO   a source to record, e.g. the default output's ".monitor";
+#           empty = no sound
+# Prints "#recording" when wf-recorder runs (the shell's clock starts
+# there), "#noaudio" when it had to record without sound.
+# SIGINT to wf-recorder finishes the file. Exit: 2 nothing picked, 3 a tool is
+# missing, else wf-recorder's.
 mode=$1 output=$2 audio=$3 file=$4
 
 command -v wf-recorder >/dev/null || { echo "wf-recorder is not installed" >&2; exit 3; }
-mkdir -p "$(dirname "$file")"
-set -- -f "$file"
-if [ "$mode" = region ]; then
+if [ "$mode" = region ] || [ -z "$output" ]; then
     command -v slurp >/dev/null || { echo "slurp is not installed" >&2; exit 3; }
-    geom=$(slurp) || exit 2
-    set -- "$@" -g "$geom"
-elif [ -n "$output" ]; then
-    set -- "$@" -o "$output"
 fi
-[ -n "$audio" ] && set -- "$@" "--audio=$audio"
-exec wf-recorder "$@"
+mkdir -p "$(dirname "$file")"
+
+if [ "$mode" = region ]; then
+    geom=$(slurp) || exit 2
+    set -- -g "$geom"
+else
+    [ -n "$output" ] || output=$(slurp -o -f %o) || exit 2
+    set -- -o "$output"
+fi
+
+# wf-recorder with more than one audio backend takes PulseAudio names
+# ("….monitor") only from the pulse one.
+backend=""
+if [ -n "$audio" ] && wf-recorder --help 2>&1 | grep -q -- --audio-backend; then
+    backend="--audio-backend=pulse"
+fi
+
+# In the foreground, so SIGINT reaches it: the shell stops a recording
+# with pkill -INT -P <this script> wf-recorder, which finishes the file.
+record() {
+    echo "#recording"
+    wf-recorder -f "$file" "$@" </dev/null
+}
+
+if [ -n "$audio" ]; then
+    started=$(date +%s)
+    # shellcheck disable=SC2086 # $backend is one word or nothing
+    record "$@" $backend "--audio=$audio" && exit 0
+    code=$?
+    # Failed at once: most likely the sound; record without it.
+    if [ $(($(date +%s) - started)) -lt 3 ]; then
+        echo "#noaudio"
+        rm -f "$file"
+        record "$@"
+        exit $?
+    fi
+    exit "$code"
+fi
+record "$@"

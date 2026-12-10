@@ -6,7 +6,8 @@ import qs.components
 import qs.services
 import qs.themes
 
-// Settings with detail pages, then plain switches and tools.
+// Settings with detail pages, then plain switches. Recording, colour and
+// text tools are in the screenshot bar (Super+Shift+S) and on keys.
 ColumnLayout {
     spacing: Theme.spacing.sm
 
@@ -60,63 +61,9 @@ ColumnLayout {
             title: I18n.t("Profile")
             subtitle: Profiles.label(Profiles.active)
             active: Profiles.active !== ""
-            // Click: the next profile (none, game, work, presentation).
-            onToggled: {
-                const order = [""].concat(Profiles.list);
-                const next = order[(order.indexOf(Profiles.active) + 1) % order.length];
-                Profiles.set(next === "" ? Profiles.active : next);
-            }
-        }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Theme.spacing.sm
-
-        ToggleChip {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            icon: "coffee"
-            label: I18n.t("Awake")
-            tooltip: Caffeine.reason === "fullscreen" ? I18n.t("Staying awake: a window is fullscreen") : I18n.t("Stay awake: no dimming, locking or sleep")
-            active: Caffeine.active
-            onToggled: Caffeine.toggle()
-        }
-        ToggleChip {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            icon: "sports_esports"
-            label: I18n.t("Game")
-            tooltip: GameMode.gameRunning && !GameMode.manual ? I18n.t("Game mode: on while a game runs") : I18n.t("Game mode: performance, silent, no animations")
-            active: GameMode.active
-            onToggled: GameMode.toggle()
-        }
-        ToggleChip {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            icon: Recorder.recording ? "stop_circle" : "screen_record"
-            label: Recorder.recording ? Recorder.time : I18n.t("Record")
-            tooltip: Recorder.recording ? I18n.t("Stop recording") : I18n.t("Record a region of the screen")
-            active: Recorder.recording
-            onToggled: Recorder.toggle("region")
-        }
-        ToggleChip {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            icon: "colorize"
-            label: I18n.t("Colour")
-            tooltip: I18n.t("Pick a colour from the screen")
-            active: false
-            onToggled: ColorPicker.pick()
-        }
-        ToggleChip {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            icon: "text_select_start"
-            label: I18n.t("Text")
-            tooltip: I18n.t("Copy text from the screen")
-            active: false
-            onToggled: Ocr.read()
+            hasDetails: true
+            onToggled: ShellState.controlCenterPage = "profile"
+            onDetailsRequested: ShellState.controlCenterPage = "profile"
         }
     }
 
@@ -159,6 +106,15 @@ ColumnLayout {
             tooltip: I18n.t("Color mode")
             active: Theme.dark
             onToggled: Config.theme.mode = Theme.dark ? "light" : "dark"
+        }
+        ToggleChip {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: "coffee"
+            label: I18n.t("Awake")
+            tooltip: Caffeine.reason === "fullscreen" ? I18n.t("Staying awake: a window is fullscreen") : I18n.t("Stay awake: no dimming, locking or sleep")
+            active: Caffeine.active
+            onToggled: Caffeine.toggle()
         }
         ToggleChip {
             Layout.fillWidth: true

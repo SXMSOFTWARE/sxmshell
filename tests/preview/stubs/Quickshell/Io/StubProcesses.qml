@@ -30,7 +30,7 @@ QtObject {
         { match: "hyprsunset", persistent: true, out: "" },
         { match: "hyprctl devices -j", out: '{"mice":[],"keyboards":[{"name":"power-button","layout":"us","active_keymap":"English (US)","main":false},{"name":"at-translated-set-2-keyboard","layout":"tr,us","variant":",","active_keymap":"Turkish","main":true}]}' },
         { match: "systemd-inhibit", persistent: true, out: "" },
-        { match: "record.sh", persistent: true, out: "" },
+        { match: "record.sh", persistent: true, out: "#recording\n" },
         { match: "ocr.sh", out: "Merhaba dünya\nSxMshell\n" },
         { match: "command -v mullvad", out: "#p mullvad\nConnected to se-got-wg-001 in Gothenburg, Sweden\n#c 0\n#p tailscale\nTailscale is stopped.\n#c 1\n#nm\nWork VPN:vpn:no\nwg-home:wireguard:no\nSxM-Home 5G:802-11-wireless:yes\n" },
         { match: "settings/pages", out: 'AppearancePage.qml:        title: I18n.t("Color")\nAppearancePage.qml:            label: I18n.t("Mouse cursor")\nAppearancePage.qml:            label: I18n.t("Window animations")\nSystemPage.qml:        title: I18n.t("Sounds")\nSystemPage.qml:            label: I18n.t("Volume change sound")\nSystemPage.qml:            label: I18n.t("Record sound")\n' },

@@ -2,6 +2,9 @@
 writes the arguments it got to a log). Run: python3 tests/tools_test.py"""
 
 import os
+import re
+import signal
+import time
 import shutil
 import subprocess
 import tempfile
@@ -19,7 +22,7 @@ class Fakes:
         self.log = os.path.join(self.dir, "log")
         open(self.log, "w").close()
         # Basic tools the scripts use, from the real system.
-        for t in ("sh", "dirname", "mkdir", "grep", "tr", "printf", "cat", "tail", "head"):
+        for t in ("sh", "dirname", "mkdir", "grep", "tr", "printf", "cat", "tail", "head", "date", "rm", "kill", "sleep"):
             p = shutil.which(t)
             if p:
                 os.symlink(p, os.path.join(self.bin, t))
@@ -62,6 +65,60 @@ class Record(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("wf-recorder -f %s -o DP-1\n" % self.out, log)
         self.assertNotIn("slurp", log)
+
+    def test_says_when_it_records(self):
+        # The shell starts its clock on "#recording", not before (picking
+        # a region can take a while).
+        self.f.tool("slurp", "echo '10,20 300x200'")
+        self.f.tool("wf-recorder")
+        r, _ = self.f.run("record.sh", "region", "", "", self.out)
+        self.assertIn("#recording", r.stdout)
+
+    def test_screen_picks_an_output_when_none_given(self):
+        # With two monitors wf-recorder would ask on stdin and hang.
+        self.f.tool("slurp", 'if [ "$1" = -o ]; then echo HDMI-A-1; else exit 1; fi')
+        self.f.tool("wf-recorder")
+        r, log = self.f.run("record.sh", "screen", "", "", self.out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("slurp -o -f %o", log)
+        self.assertIn("-o HDMI-A-1", log)
+
+    def test_records_without_sound_when_the_sound_fails(self):
+        self.f.tool("slurp", "echo '0,0 10x10'")
+        self.f.tool("wf-recorder", 'case "$*" in *--audio*) echo "Failed to connect to audio" >&2; exit 1 ;; esac')
+        r, log = self.f.run("record.sh", "region", "", "bad.monitor", self.out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(log.count("wf-recorder -f"), 2, log)
+        self.assertIn("#noaudio", r.stdout)
+
+    def test_pulse_backend_where_wf_recorder_has_several(self):
+        self.f.tool("slurp", "echo '0,0 10x10'")
+        self.f.tool("wf-recorder", 'case "$1" in --help) echo "  --audio-backend   pipewire or pulse" ;; esac')
+        r, log = self.f.run("record.sh", "region", "", "x.monitor", self.out)
+        self.assertIn("--audio-backend=pulse --audio=x.monitor", log)
+
+    def test_sigint_to_the_recorder_finishes(self):
+        # How the shell stops it: SIGINT to wf-recorder, the script's child.
+        self.f.tool("wf-recorder", "trap 'echo got-int >> %s; exit 0' INT; echo ready >> %s; while :; do sleep 0.05; done" % (self.f.log, self.f.log))
+        env = {"PATH": self.f.bin, "HOME": self.f.dir}
+        p = subprocess.Popen([os.path.join(SCRIPTS, "record.sh"), "screen", "DP-1", "", self.out], env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+        self.assertEqual(p.stdout.readline().strip(), "#recording")
+        child = ""
+        for _ in range(50):
+            child = subprocess.run(["pgrep", "-P", str(p.pid), "-f", "wf-recorder"], capture_output=True, text=True).stdout.split()
+            with open(self.f.log) as f:
+                ready = "ready" in f.read()
+            if child and ready:
+                break
+            time.sleep(0.05)
+        self.assertTrue(child, "wf-recorder not running")
+        os.kill(int(child[0]), signal.SIGINT)
+        self.assertEqual(p.wait(timeout=5), 0)
+        p.stdout.close()
+        p.stderr.close()
+        with open(self.f.log) as f:
+            self.assertIn("got-int", f.read())
 
     def test_cancelled_region(self):
         self.f.tool("slurp", "exit 1")
@@ -119,6 +176,21 @@ class Ocr(unittest.TestCase):
         r, _ = self.f.run("ocr.sh")
         self.assertEqual(r.returncode, 3)
         self.assertIn("tesseract", r.stderr)
+
+
+class GameScan(unittest.TestCase):
+    """The game check in services/GameMode.qml runs as sh -c "...": pgrep -f
+    must not find that sh itself (its command line holds the patterns)."""
+
+    def test_no_game_found_when_none_runs(self):
+        with open(os.path.join(ROOT, "services", "GameMode.qml")) as f:
+            qml = f.read()
+        m = re.search(r'command: \["sh", "-c", "(.*?)"\]', qml)
+        self.assertIsNotNone(m)
+        if not shutil.which("pgrep"):
+            self.skipTest("pgrep missing")
+        r = subprocess.run(["sh", "-c", m.group(1)], capture_output=True, timeout=10)
+        self.assertNotEqual(r.returncode, 0, "the scan found itself as a game")
 
 
 if __name__ == "__main__":

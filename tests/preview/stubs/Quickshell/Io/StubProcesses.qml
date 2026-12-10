@@ -24,6 +24,7 @@ QtObject {
         { match: "gpu-detect.sh", out: "vendor=none\n" },
         { match: "nmcli monitor", persistent: true, out: "" },
         { match: "nmcli radio wifi;", out: "#radio\nenabled\n#dev\nwifi:connected:SxM-Home 5G\nethernet:unavailable:\nloopback:connected (externally):lo\n#wifi\n*:SxM-Home 5G:86:WPA2\n :SxM-Home:71:WPA2\n :Kafe\\: Misafir:54:\n :TurkTelekom_ZT8E1:38:WPA2 WPA3\n :Komsu-Net:22:WPA2\n#saved\nSxM-Home 5G:802-11-wireless\nSxM-Home:802-11-wireless\nlo:loopback\n" },
+        { match: "brightness.sh", out: "#detect\nDisplay 1\n   I2C bus:          /dev/i2c-4\n   DRM connector:    card1-HDMI-A-1\n   Monitor:          DEL:DELL U2720Q:AB12\n\n#vcp 4\nVCP 10 C 35 100\n#backlight\nintel_backlight,backlight,72000,60%,120000\n" },
         { match: "brightnessctl -m", out: "intel_backlight,backlight,72000,60%,120000\n" },
         { match: "hyprsunset", persistent: true, out: "" },
         { match: "exec cava -p", persistent: true, out: "37;51;64;73;76;73;63;49;35;22;15;16;24;38;56;73;86;92;91;81;66;49;32;19;13;13;18;27;38;46;51;52;48;40;31;21;13;8;5;5;6;9;11;13;14;13;11;9;\n" },

@@ -24,8 +24,11 @@ ColumnLayout {
     property string dragging: ""
     readonly property var rotations: [{ id: "0", label: I18n.t("0°") }, { id: "1", label: I18n.t("90°") }, { id: "2", label: I18n.t("180°") }, { id: "3", label: I18n.t("270°") }]
 
-    Component.onCompleted: if (!Displays.confirming)
-        Displays.refresh()
+    Component.onCompleted: {
+        if (!Displays.confirming)
+            Displays.refresh();
+        Brightness.refreshMonitors();
+    }
 
     function scaleLabel(s) {
         return (Math.round(s * 100) / 100).toString() + "×";
@@ -176,6 +179,22 @@ ColumnLayout {
                 Switch {
                     checked: !card.m.disabled
                     onClicked: Displays.set(card.m.name, "disabled", !card.m.disabled)
+                }
+            }
+            SettingRow {
+                id: bright
+                readonly property var output: Brightness.forOutput(card.m.name)
+                objectName: "brightness-" + card.m.name
+                visible: !card.m.disabled && (!!output || Brightness.scanned)
+                label: I18n.t("Brightness")
+                description: output ? (output.kind === "ddc" ? I18n.t("Over the monitor's DDC/CI") : "") : I18n.t("Not adjustable: turn on DDC/CI in the monitor's menu and install ddcutil")
+                NumberSlider {
+                    visible: !!bright.output
+                    from: 0.01
+                    to: 1
+                    value: bright.output && bright.output.value >= 0 ? bright.output.value : 0.5
+                    format: v => Math.round(v * 100) + "%"
+                    onMoved: Brightness.setOutput(card.m.name, value)
                 }
             }
             SettingRow {

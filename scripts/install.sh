@@ -54,6 +54,7 @@ PACMAN_PKGS=(
     bluez bluez-utils
     upower power-profiles-daemon
     brightnessctl playerctl
+    ddcutil                        # external monitor brightness (Settings -> Displays)
     hyprsunset
     inter-font ttf-jetbrains-mono papirus-icon-theme
     libnotify
@@ -130,6 +131,11 @@ install_packages() {
         run sudo systemctl enable --now "$s.service" || warn "Could not enable $s"
     done
     run fc-cache -f
+    # ddcutil reaches monitors over I2C: load i2c-dev now and at every boot.
+    if [ ! -f /etc/modules-load.d/i2c-dev.conf ]; then
+        run sudo sh -c 'echo i2c-dev > /etc/modules-load.d/i2c-dev.conf' || warn "Could not set up i2c-dev"
+        run sudo modprobe i2c-dev || true
+    fi
 }
 
 link_shell() {

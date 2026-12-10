@@ -1911,4 +1911,67 @@ test("Logind.isLock: our session's Lock signal only", () => {
     assert.strictEqual(LG.isLock("/org/freedesktop/login1/session/_32: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])", p), false);
 });
 
+// --- per-monitor brightness ---------------------------------------------------
+const BR = tryLoad("core/BrightnessParse.js");
+const BR_OUT = [
+    "#detect",
+    "Display 1",
+    "   I2C bus:          /dev/i2c-4",
+    "   DRM connector:    card1-DP-1",
+    "   Monitor:          DEL:DELL U2720Q:AB12",
+    "",
+    "Display 2",
+    "   I2C bus:          /dev/i2c-7",
+    "   DRM connector:    card1-HDMI-A-1",
+    "   Monitor:          GSM:LG ULTRAGEAR:",
+    "",
+    "Invalid display",
+    "   I2C bus:          /dev/i2c-9",
+    "   DRM connector:    card1-DP-2",
+    "",
+    "#vcp 4",
+    "VCP 10 C 35 100",
+    "#vcp 7",
+    "Display not found",
+    "#backlight",
+    "intel_backlight,backlight,600,50%,1200",
+    ""
+].join("\n");
+
+test("Brightness.parse: ddc monitors by connector, with their value", () => {
+    assert.ok(!BR.__error, "BrightnessParse.js did not load: " + BR.__error);
+    const r = BR.parse(BR_OUT);
+    const dp = r.find(m => m.output === "DP-1");
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(dp)), { kind: "ddc", output: "DP-1", id: "4", value: 0.35 });
+    // Found but its value could not be read: listed, value unknown.
+    const hdmi = r.find(m => m.output === "HDMI-A-1");
+    assert.strictEqual(hdmi.kind, "ddc");
+    assert.strictEqual(hdmi.value, -1);
+    // "Invalid display" (no DDC) is not offered.
+    assert.ok(!r.find(m => m.output === "DP-2"));
+});
+
+test("Brightness.parse: a backlight is the internal panel", () => {
+    const b = BR.parse(BR_OUT).find(m => m.kind === "backlight");
+    assert.strictEqual(b.id, "intel_backlight");
+    assert.strictEqual(b.output, "");
+    assert.strictEqual(b.value, 0.5);
+    assert.strictEqual(BR.parse("").length, 0);
+    assert.strictEqual(BR.parse("#detect\nNo displays found.\n#backlight\n").length, 0);
+});
+
+test("Brightness.internal: eDP, LVDS and DSI outputs", () => {
+    assert.ok(BR.internal("eDP-1"));
+    assert.ok(BR.internal("LVDS-1"));
+    assert.ok(BR.internal("DSI-1"));
+    assert.ok(!BR.internal("DP-1"));
+    assert.ok(!BR.internal("HDMI-A-1"));
+});
+
+test("Brightness.command: ddcutil by bus, brightnessctl by device, clamped", () => {
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(BR.command({ kind: "ddc", id: "4" }, 0.42))), ["ddcutil", "--bus", "4", "--noverify", "setvcp", "10", "42"]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(BR.command({ kind: "backlight", id: "intel_backlight" }, 0))), ["brightnessctl", "-q", "-d", "intel_backlight", "set", "1%"]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(BR.command({ kind: "ddc", id: "4" }, 7))), ["ddcutil", "--bus", "4", "--noverify", "setvcp", "10", "100"]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

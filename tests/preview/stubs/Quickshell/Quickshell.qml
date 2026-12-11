@@ -15,6 +15,7 @@ QtObject {
     }
     function reload(hard) {
         console.log("[stub] reload", hard);
+        StubDesktop.reloads += 1;
     }
     function iconPath(icon, fallback) {
         if (!icon)

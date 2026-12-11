@@ -13,7 +13,18 @@ GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes"
 export GIT_TERMINAL_PROMPT GIT_ASKPASS SSH_ASKPASS GIT_SSH_COMMAND
 git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
 git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "error not a git checkout"; exit 0; }
-up=$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null) || { echo "error no upstream branch"; exit 0; }
+upstream() { git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null; }
+# A branch switched to from FETCH_HEAD has no upstream: follow the branch of
+# the same name on origin when there is one (scripts/install.sh does too).
+if ! up=$(upstream); then
+    branch=$(git -C "$dir" symbolic-ref --quiet --short HEAD) || { echo "error no upstream branch"; exit 0; }
+    if ! git -C "$dir" fetch --quiet origin "+refs/heads/$branch:refs/remotes/origin/$branch" 2>/dev/null ||
+        ! git -C "$dir" branch --quiet --set-upstream-to="origin/$branch" "$branch" >/dev/null 2>&1 ||
+        ! up=$(upstream); then
+        echo "error no upstream branch"
+        exit 0
+    fi
+fi
 case $1 in
     check)
         git -C "$dir" fetch --quiet 2>/dev/null || { echo "error could not reach the remote"; exit 0; }

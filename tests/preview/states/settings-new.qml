@@ -112,6 +112,8 @@ QtObject {
                 console.warn("driver card:", GpuDriver.state);
             if (!StubDesktop.detached.some(c => c.indexOf("notify-send") >= 0 && c.indexOf("NVIDIA") >= 0))
                 console.warn("no driver notification");
+            // The click-to-update path (shell-autoupdate.qml has the other).
+            Config.shellUpdates.auto = false;
             ShellUpdate.check();
         }
     }

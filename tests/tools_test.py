@@ -316,6 +316,27 @@ class SelfUpdate(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.clone, "new.txt")))
         self.assertFalse(os.path.exists(self.marker), "the checkout's post-merge hook ran")
 
+    def test_a_branch_without_upstream_follows_origin(self):
+        # Switched to from FETCH_HEAD: the branch tracks nothing.
+        self.git(self.work, "checkout", "-qb", "feature/x")
+        with open(os.path.join(self.work, "feat.txt"), "w") as f:
+            f.write("x\n")
+        self.git(self.work, "add", ".")
+        self.git(self.work, "commit", "-qm", "feat")
+        self.git(self.work, "push", "-q", self.remote, "feature/x")
+        self.git(self.clone, "fetch", "-q", "origin", "feature/x")
+        self.git(self.clone, "checkout", "-qb", "feature/x", "FETCH_HEAD~1")
+        out = self.run_update("check")
+        self.assertIn("behind 1", out)
+        self.assertIn("log feat", out)
+        out = self.run_update("apply")
+        self.assertTrue(out.startswith("updated "), out)
+        self.assertTrue(os.path.exists(os.path.join(self.clone, "feat.txt")))
+
+    def test_a_branch_origin_lacks_says_so(self):
+        self.git(self.clone, "checkout", "-qb", "mine")
+        self.assertEqual(self.run_update("check").strip(), "error no upstream branch")
+
 
 if __name__ == "__main__":
     unittest.main()

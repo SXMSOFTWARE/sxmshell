@@ -144,7 +144,7 @@ ColumnLayout {
 
     Section {
         title: I18n.t("Shell updates")
-        note: I18n.t("New versions come from the shell's git checkout. Only a clean fast-forward is applied: your own changes are never thrown away. Quickshell reloads the changed files by itself.")
+        note: I18n.t("New versions come from the shell's git checkout. Only a clean fast-forward is applied: your own changes are never thrown away.")
 
         SettingRow {
             label: I18n.t("Look for updates")
@@ -184,6 +184,25 @@ ColumnLayout {
             Switch {
                 checked: Config.shellUpdates.check
                 onClicked: Config.shellUpdates.check = !Config.shellUpdates.check
+            }
+        }
+        SettingRow {
+            visible: Config.shellUpdates.check
+            label: I18n.t("How often")
+            Choice {
+                options: [1, 3, 12, 24].map(h => ({ id: String(h), label: I18n.t("%1 h", [h]) }))
+                value: String(Config.shellUpdates.intervalHours)
+                onPicked: id => Config.shellUpdates.intervalHours = Number(id)
+            }
+        }
+        SettingRow {
+            visible: Config.shellUpdates.check
+            label: I18n.t("Install by itself")
+            description: I18n.t("Updates are installed and the shell reloads, no terminal needed. You get a notification with what changed.")
+            Switch {
+                objectName: "shellUpdateAuto"
+                checked: Config.shellUpdates.auto
+                onClicked: Config.shellUpdates.auto = !Config.shellUpdates.auto
             }
         }
     }

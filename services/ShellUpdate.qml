@@ -8,8 +8,9 @@ import qs.core
 import "../core/SelfUpdate.js" as SU
 
 // The shell's own updates from its git checkout: looked for every few
-// hours (Settings -> About), applied with one click (fast-forward only;
-// Quickshell then reloads the changed files by itself).
+// hours (Settings -> About) and, with Config.shellUpdates.auto, installed
+// by themselves (fast-forward only), then the shell reloads. Without it,
+// one click in Settings installs them.
 Singleton {
     id: root
 
@@ -54,6 +55,12 @@ Singleton {
         onTriggered: root.check()
     }
 
+    Timer {
+        id: reloader
+        interval: 1500
+        onTriggered: Quickshell.reload(false)
+    }
+
     Process {
         id: checker
         command: ["sh", Paths.script("self-update.sh"), "check"]
@@ -62,7 +69,9 @@ Singleton {
                 root.result = SU.parse(text);
                 root.checkedAt = Date.now();
                 root.checking = false;
-                if (root.available && !root._told) {
+                if (SU.autoApply(root.result, Config.shellUpdates.auto)) {
+                    root.apply();
+                } else if (root.available && !root._told) {
                     root._told = true;
                     Quickshell.execDetached(["notify-send", "-a", "SxMshell", "-i", "system-software-update", I18n.t("SxMshell update available"), I18n.t("%1 changes. Settings → About → Update", [root.result.behind])]);
                 }
@@ -78,8 +87,13 @@ Singleton {
                 const r = SU.parse(text);
                 root.applying = false;
                 if (r.ok) {
+                    const log = root.result.log;
                     root.applied = r.updated;
                     root.result = SU.parse("behind 0");
+                    Quickshell.execDetached(["notify-send", "-a", "SxMshell", "-i", "system-software-update", I18n.t("SxMshell updated"), SU.appliedBody(r.updated, log)]);
+                    // Changed QML is reloaded as it lands; this makes sure
+                    // the whole shell runs the new version together.
+                    reloader.start();
                 } else {
                     root.result = r;
                 }

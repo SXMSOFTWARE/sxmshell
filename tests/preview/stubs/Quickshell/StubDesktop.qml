@@ -14,6 +14,8 @@ QtObject {
     property var fixedDate: null
     // Every execDetached command line, newest last (states check these).
     property var detached: []
+    // Quickshell.reload() calls.
+    property int reloads: 0
     // Every Hyprland.dispatch() argument, newest last.
     property var dispatched: []
     // Every IdleMonitor made (states set isIdle on them).

@@ -315,7 +315,10 @@ Singleton {
             // The shell's own updates from its git checkout.
             property JsonObject shellUpdates: JsonObject {
                 property bool check: true
-                property int intervalHours: 12
+                // Install what it finds by itself (a clean fast-forward only)
+                // and reload the shell, instead of waiting for a click.
+                property bool auto: true
+                property int intervalHours: 3
             }
 
             // The welcome screen: done once it was finished or skipped.

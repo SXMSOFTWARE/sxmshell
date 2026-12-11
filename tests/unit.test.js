@@ -2786,6 +2786,18 @@ test("self update states", () => {
     assert.strictEqual(SU.state(e), "error");
     assert.strictEqual(e.error, "not a git checkout");
 });
+test("self update: what installs by itself, and its notification", () => {
+    const avail = SU.parse("behind 2\nahead 0\ndirty 0\n");
+    assert.ok(SU.autoApply(avail, true));
+    assert.ok(!SU.autoApply(avail, false));
+    assert.ok(!SU.autoApply(SU.parse("behind 2\ndirty 1\n"), true));
+    assert.ok(!SU.autoApply(SU.parse("behind 2\nahead 1\n"), true));
+    assert.ok(!SU.autoApply(SU.parse("error no upstream branch\n"), true));
+    assert.ok(!SU.autoApply(SU.parse("behind 0\n"), true));
+    assert.strictEqual(SU.appliedBody("a..b", ["One", "Two"]), "· One\n· Two");
+    assert.strictEqual(SU.appliedBody("a..b", ["1", "2", "3", "4", "5"]), "· 1\n· 2\n· 3\n+2");
+    assert.strictEqual(SU.appliedBody("a..b", []), "");
+});
 
 // ---- Processes (core/Processes.js) ---------------------------------------
 const PRC = tryLoad("core/Processes.js");

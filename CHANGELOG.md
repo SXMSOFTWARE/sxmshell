@@ -9,6 +9,11 @@ needs a run on Hyprland.
 
 ### Added
 
+- Shell updates install by themselves: when a clean fast-forward is
+  waiting, it is pulled, the shell reloads and a notification lists what
+  changed (Settings → About → Install by itself; looks every 3 hours by
+  default, 1/3/12/24 to pick). A checkout whose branch tracks nothing
+  follows the branch of the same name on origin.
 - **SxMcellar** (`Super + Shift + W`): Windows programs with Wine, each in
   its own cellar (Wine prefix). Templates for music production (FL Studio,
   ASIO), everyday programs and games; installers find their new programs

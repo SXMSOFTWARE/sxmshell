@@ -55,3 +55,18 @@ function state(r) {
         return "local-changes";
     return "available";
 }
+
+// Whether a check's result is installed without a click: only a clean
+// fast-forward (state "available"), only when automatic updates are on.
+function autoApply(r, auto) {
+    return !!auto && state(r) === "available";
+}
+
+// The notification after an update: "OLD..NEW" and the first few changes.
+function appliedBody(updated, log, max) {
+    const lines = (log || []).slice(0, max || 3).map(l => "· " + l);
+    const more = (log || []).length - lines.length;
+    if (more > 0)
+        lines.push("+" + more);
+    return lines.join("\n");
+}

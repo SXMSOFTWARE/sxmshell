@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- SxMshell housekeeping (scripts/sxm-maint.sh, copied by scripts/install.sh).
+     Every run asks for an administrator's password. -->
+<policyconfig>
+  <vendor>SxMshell</vendor>
+  <vendor_url>https://github.com/SXMSOFTWARE/sxmshell</vendor_url>
+  <action id="org.sxmshell.maintenance">
+    <description>Package housekeeping</description>
+    <description xml:lang="tr">Paket bakımı</description>
+    <message>Remove orphaned packages or clean the package cache</message>
+    <message xml:lang="tr">Sahipsiz paketleri kaldır veya paket önbelleğini temizle</message>
+    <icon_name>system-software-update</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/sxmshell/sxm-maint</annotate>
+  </action>
+</policyconfig>

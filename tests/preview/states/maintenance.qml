@@ -31,7 +31,8 @@ QtObject {
             Config.system.privileged = "dialog";
             Maintenance.cleanCache();
             const run = StubDesktop.started[StubDesktop.started.length - 1] || "";
-            if (run !== "pkexec sh -c paccache -r && paccache -ruk0")
+            // The fixed helper, never a shell line, goes to pkexec.
+            if (run.indexOf("exec pkexec") < 0 || !run.endsWith("/usr/lib/sxmshell/sxm-maint " + StubDesktop.shellDir + "/scripts/sxm-maint.sh cache"))
                 console.warn("dialog clean command:", run);
             Maintenance.mergePacnew();
             const merge = StubDesktop.detached[StubDesktop.detached.length - 1] || "";

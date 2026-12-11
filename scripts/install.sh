@@ -380,6 +380,33 @@ SDDM_CONF_FILE="zz-sxmshell.conf"
 SUDO="${SXM_SUDO-sudo}"
 PALETTE="${XDG_CACHE_HOME:-$HOME/.cache}/sxmshell/palette.json"
 
+# Housekeeping helper (scripts/sxm-maint.sh): Settings -> System ->
+# Maintenance runs it through pkexec, and its polkit action names the step
+# in the password box. A root-owned copy, so the user can't change what
+# runs as root; every run still asks for the password.
+MAINT_DIR="${SXM_MAINT_DIR:-/usr/lib/sxmshell}"
+POLKIT_ACTIONS="${SXM_POLKIT_ACTIONS:-/usr/share/polkit-1/actions}"
+MAINT_POLICY="org.sxmshell.maintenance.policy"
+
+setup_maint_helper() {
+    if cmp -s "$REPO/scripts/sxm-maint.sh" "$MAINT_DIR/sxm-maint" &&
+        cmp -s "$REPO/assets/polkit/$MAINT_POLICY" "$POLKIT_ACTIONS/$MAINT_POLICY"; then
+        return 0
+    fi
+    if ! run $SUDO install -Dm755 "$REPO/scripts/sxm-maint.sh" "$MAINT_DIR/sxm-maint" ||
+        ! run $SUDO install -Dm644 "$REPO/assets/polkit/$MAINT_POLICY" "$POLKIT_ACTIONS/$MAINT_POLICY"; then
+        warn "Could not install the housekeeping helper; Maintenance fixes still work through a terminal"
+        return 0
+    fi
+    say "Housekeeping helper: $MAINT_DIR/sxm-maint (asks for the password every time)"
+}
+
+unsetup_maint_helper() {
+    [ -e "$MAINT_DIR/sxm-maint" ] || [ -e "$POLKIT_ACTIONS/$MAINT_POLICY" ] || return 0
+    run $SUDO rm -f "$MAINT_DIR/sxm-maint" "$POLKIT_ACTIONS/$MAINT_POLICY"
+    run $SUDO rmdir "$MAINT_DIR" 2>/dev/null || true
+}
+
 sddm_active() {
     [ "${SXM_FORCE_SDDM:-}" = 1 ] && return 0
     command -v systemctl >/dev/null && systemctl is-enabled --quiet sddm 2>/dev/null
@@ -599,6 +626,10 @@ case "$MODE" in
         link_shell
         configure_hyprland
         setup_hypridle
+        # Root, like the packages: skipped with --no-packages.
+        if [ "$PACKAGES" = 1 ] || [ "${SXM_FORCE_MAINT:-}" = 1 ]; then
+            setup_maint_helper
+        fi
         setup_login_screen
         setup_terminal
         setup_browser_scroll
@@ -612,6 +643,7 @@ case "$MODE" in
         run pkill -f "qs -c sxmshell" || true
         unconfigure_hyprland
         unsetup_login_screen
+        unsetup_maint_helper
         unsetup_terminal
         unsetup_browser_scroll
         [ -L "$TARGET" ] && run rm "$TARGET"

@@ -239,6 +239,38 @@ class Terminal(Lua):
         with open(os.path.join(themes, "sxmshell", "theme.conf")) as f:
             self.assertIn("accent=#e5484d", f.read())
 
+    def maint_install(self, *args, force=True):
+        lib = os.path.join(self.home, "usr-lib-sxmshell")
+        actions = os.path.join(self.home, "polkit-actions")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("HYPR", "XDG_CONFIG", "XDG_CACHE"))}
+        env.update(HOME=self.home, PATH=self.bin + ":" + os.environ["PATH"], SXM_SUDO="",
+                   SXM_MAINT_DIR=lib, SXM_POLKIT_ACTIONS=actions)
+        if force:
+            env["SXM_FORCE_MAINT"] = "1"
+        p = subprocess.run(["bash", INSTALL, "--no-packages", "--yes", *args], env=env, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return lib, actions, p.stdout + p.stderr
+
+    def test_housekeeping_helper_and_its_polkit_action(self):
+        lib, actions, out = self.maint_install()
+        helper = os.path.join(lib, "sxm-maint")
+        policy = os.path.join(actions, "org.sxmshell.maintenance.policy")
+        self.assertTrue(os.access(helper, os.X_OK))
+        with open(policy) as f:
+            self.assertIn("<annotate key=\"org.freedesktop.policykit.exec.path\">/usr/lib/sxmshell/sxm-maint</annotate>", f.read())
+        self.assertIn("Housekeeping helper", out)
+        # Same files: the second run leaves them alone.
+        _, _, out = self.maint_install()
+        self.assertNotIn("Housekeeping helper", out)
+        self.maint_install("--uninstall")
+        self.assertFalse(os.path.exists(helper))
+        self.assertFalse(os.path.exists(policy))
+
+    def test_no_packages_skips_the_root_helper(self):
+        lib, actions, _ = self.maint_install(force=False)
+        self.assertFalse(os.path.exists(lib))
+        self.assertFalse(os.path.exists(actions))
+
     def test_no_hypridle_conf_is_left_alone(self):
         self.install()
         self.assertFalse(os.path.exists(os.path.join(self.hypr, "hypridle.conf")))

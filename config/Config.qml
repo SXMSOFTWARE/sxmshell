@@ -403,6 +403,13 @@ Singleton {
                 // notifications in the island instead) | on | off
                 property string popups: "auto"
                 property list<string> mutedApps: []
+                // Silent every day between two times ("HH:MM", 24 h; may
+                // run past midnight). Only the start and the end act.
+                property JsonObject quietHours: JsonObject {
+                    property bool enabled: false
+                    property string from: "22:00"
+                    property string to: "07:00"
+                }
             }
 
             property JsonObject system: JsonObject {

@@ -120,12 +120,13 @@ Scope {
         Sounds.start();
         // Always on, whatever the bar shows: low battery, staying awake
         // for fullscreen, game mode for running games, the profile, the
-        // automatic dark/light mode, the keyboard layout.
+        // automatic dark/light mode, quiet hours, the keyboard layout.
         BatteryGuard.check();
         Caffeine.manual = false;
         GameMode.manual = false;
         Profiles.start();
         AutoMode.start();
+        QuietHours.check();
         Keyboard.refresh();
         Session.start();
         // The remembered live wallpaper plays again (once settings and

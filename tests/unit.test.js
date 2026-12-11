@@ -2574,4 +2574,32 @@ test("Processes.endMessage: the kill helper's exit codes", () => {
     assert.strictEqual(PRC.endMessage(1), "Couldn't end that process");
 });
 
+// ---- Quiet hours (core/QuietHours.js) -------------------------------------
+const QH = tryLoad("core/QuietHours.js");
+test("QuietHours.js loads", () => assert.ok(!QH.__error, QH.__error));
+test("QuietHours.parse / format: HH:MM, also 7.05, else -1", () => {
+    assert.strictEqual(QH.parse("22:00"), 1320);
+    assert.strictEqual(QH.parse(" 7.05 "), 425);
+    assert.strictEqual(QH.parse("24:00"), -1);
+    assert.strictEqual(QH.parse("7"), -1);
+    assert.strictEqual(QH.parse(undefined), -1);
+    assert.strictEqual(QH.format(425), "07:05");
+});
+test("QuietHours.inside: same day, past midnight, empty window", () => {
+    assert.ok(QH.inside(13 * 60, 12 * 60, 14 * 60));
+    assert.ok(!QH.inside(14 * 60, 12 * 60, 14 * 60));
+    assert.ok(QH.inside(23 * 60, 22 * 60, 7 * 60));
+    assert.ok(QH.inside(3 * 60, 22 * 60, 7 * 60));
+    assert.ok(!QH.inside(7 * 60, 22 * 60, 7 * 60));
+    assert.ok(!QH.inside(12 * 60, 22 * 60, 7 * 60));
+    assert.ok(!QH.inside(600, 600, 600));
+    assert.ok(!QH.inside(600, -1, 700));
+});
+test("QuietHours.step: only the edges act", () => {
+    assert.strictEqual(QH.step(false, true), "on");
+    assert.strictEqual(QH.step(true, false), "off");
+    assert.strictEqual(QH.step(true, true), "");
+    assert.strictEqual(QH.step(false, false), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

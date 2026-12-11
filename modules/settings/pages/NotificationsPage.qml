@@ -8,6 +8,7 @@ import qs.services
 import qs.themes
 import qs.modules.settings.parts
 import qs.core
+import "../../../core/QuietHours.js" as QH
 
 ColumnLayout {
     spacing: Theme.spacing.xl
@@ -59,6 +60,56 @@ ColumnLayout {
                 stepSize: 10
                 value: Config.notifications.maxHistory
                 onMoved: Config.notifications.maxHistory = Math.round(value)
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Quiet hours")
+        note: I18n.t("Silent turns on at the start and off at the end, every day. Turning Silent on or off by hand in between is left alone.")
+
+        SettingRow {
+            objectName: "quietHoursRow"
+            label: I18n.t("Quiet hours")
+            description: !QuietHours.enabled ? "" : !QuietHours.valid ? I18n.t("Write the times as 22:00 and 07:00") : QuietHours.inside ? I18n.t("On now, until %1", [Config.notifications.quietHours.to]) : I18n.t("From %1 to %2", [Config.notifications.quietHours.from, Config.notifications.quietHours.to])
+            Switch {
+                objectName: "quietHoursSwitch"
+                checked: Config.notifications.quietHours.enabled
+                onClicked: Config.notifications.quietHours.enabled = !Config.notifications.quietHours.enabled
+            }
+        }
+        SettingRow {
+            label: I18n.t("From")
+            Field {
+                objectName: "quietHoursFrom"
+                implicitWidth: 96
+                mono: true
+                text: Config.notifications.quietHours.from
+                placeholder: "22:00"
+                onCommitted: t => {
+                    const m = QH.parse(t);
+                    if (m < 0)
+                        reset();
+                    else
+                        Config.notifications.quietHours.from = QH.format(m);
+                }
+            }
+        }
+        SettingRow {
+            label: I18n.t("To")
+            Field {
+                objectName: "quietHoursTo"
+                implicitWidth: 96
+                mono: true
+                text: Config.notifications.quietHours.to
+                placeholder: "07:00"
+                onCommitted: t => {
+                    const m = QH.parse(t);
+                    if (m < 0)
+                        reset();
+                    else
+                        Config.notifications.quietHours.to = QH.format(m);
+                }
             }
         }
     }

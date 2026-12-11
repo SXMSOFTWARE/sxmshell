@@ -186,6 +186,12 @@ qs -c sxmshell ipc call wallpaper set ~/Pictures/Wallpapers/dunes.jpg
 - [ ] Widget index: browse widgets without a URL
 - [ ] Other compositors (niri, sway)
 
+## License
+
+SxMshell is free software under the [GNU General Public License v3.0](LICENSE):
+you may use, change and share it, and anything you distribute that is built on it
+must be shared under the same licence, with its source.
+
 ## Türkçe özet
 
 SxMshell, Hyprland için Quickshell (QML) ile yazılmış modüler bir masaüstü kabuğudur.
@@ -217,3 +223,6 @@ bildirim gelince köşeden bakar ve gözünde okunmamış sayısını gösterir.
 (Kedi Adası / Adalar / Minimal / Klasik) ve kimlik yoğunluğu (Kapalı / Hafif / Tam)
 ayarlar penceresinden değiştirilebilir; her "kedi anı" `config.json` içindeki `mascot.moments` ile ayrı
 ayrı kapatılabilir.
+
+SxMshell GNU Genel Kamu Lisansı sürüm 3 (GPL-3.0) ile lisanslanmıştır; ayrıntılar
+[LICENSE](LICENSE) dosyasında.

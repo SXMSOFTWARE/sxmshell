@@ -3,6 +3,9 @@
 Thanks for helping! SxMshell aims to be a long-lived, community-driven shell, so
 consistency matters more than speed.
 
+By contributing you agree that your work is released under the project's
+licence, the [GNU GPL v3.0](LICENSE).
+
 ## Getting started
 
 ```sh

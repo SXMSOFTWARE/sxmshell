@@ -274,6 +274,8 @@ needs a run on Hyprland.
 
 ### Changed
 
+- SxMshell is licensed under the GNU GPL v3.0 (`LICENSE`); until now the
+  repository had no licence.
 - Installer: `python` and `cava` are installed; ddcutil, cava, recording,
   OCR, ImageMagick and disk tools are optional extras, asked about and
   installed on their own so one failure doesn't stop the rest; Quickshell

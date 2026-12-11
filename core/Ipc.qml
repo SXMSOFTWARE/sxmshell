@@ -67,6 +67,28 @@ Scope {
         }
     }
 
+    // SxMcellar: `ipc call cellar run fl-studio fl64-1a2b3c4d` starts a
+    // program the way its launcher entry does, without the window.
+    IpcHandler {
+        target: "cellar"
+
+        function toggle(): void {
+            ShellState.toggleCellar();
+        }
+        function open(cellar: string): void {
+            ShellState.cellarOpen = true;
+            if (cellar !== "")
+                Cellar.select(cellar);
+        }
+        function close(): void {
+            ShellState.cellarOpen = false;
+        }
+        function run(cellar: string, program: string): void {
+            Cellar.current = cellar;
+            Cellar.run(program, "");
+        }
+    }
+
     IpcHandler {
         target: "clipboard"
 
@@ -244,6 +266,13 @@ Scope {
         name: "dnd"
         description: "Toggle Do Not Disturb"
         onPressed: Config.notifications.dnd = !Config.notifications.dnd
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "cellar"
+        description: "Open SxMcellar (Windows programs with Wine)"
+        onPressed: ShellState.toggleCellar()
     }
 
     GlobalShortcut {

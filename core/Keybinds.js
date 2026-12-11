@@ -38,6 +38,7 @@ const ACTIONS = [
     { id: "workspace-new", keys: "SUPER + N", label: "New workspace", conf: "global,sxmshell:workspace-new" },
     { id: "dnd", keys: "SUPER + SHIFT + N", label: "Do not disturb", conf: "global,sxmshell:dnd" },
     { id: "focus", keys: "SUPER + SHIFT + F", label: "Focus session", conf: "global,sxmshell:focus" },
+    { id: "cellar", keys: "SUPER + SHIFT + W", label: "SxMcellar (Wine)", conf: "global,sxmshell:cellar" },
     { id: "close", keys: "SUPER + Q", label: "Close the window", conf: "killactive," },
     { id: "terminal", keys: "SUPER + RETURN", label: "Terminal", conf: "exec,kitty" },
     { id: "fullscreen", keys: "SUPER + F", label: "Fit to the screen", conf: "fullscreen, 1" },

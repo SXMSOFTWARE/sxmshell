@@ -47,6 +47,10 @@ optdepends=(
     'exfatprogs: exFAT disks'
     'kdeconnect: phone link'
     'khal: calendar events (or any folder of .ics files)'
+    'wine: SxMcellar, Windows programs'
+    'winetricks: SxMcellar components (fonts, DXVK, Visual C++)'
+    'zenity: SxMcellar file chooser'
+    'wineasio: SxMcellar low-latency audio for FL Studio (AUR)'
 )
 makedepends=(git)
 provides=(sxmshell)
@@ -82,6 +86,7 @@ package() {
     ln -s "/etc/xdg/quickshell/$_name/scripts/sxmshell-doctor.sh" "$pkgdir/usr/bin/sxmshell-doctor"
     ln -s "/etc/xdg/quickshell/$_name/scripts/sxm-cat.py" "$pkgdir/usr/bin/sxm-cat"
     ln -s "/etc/xdg/quickshell/$_name/scripts/sxm-sound-check.py" "$pkgdir/usr/bin/sxm-sound-check"
+    ln -s "/etc/xdg/quickshell/$_name/scripts/sxm-cellar.py" "$pkgdir/usr/bin/sxm-cellar"
     install -Dm755 /dev/stdin "$pkgdir/usr/bin/sxmshell-setup" <<SETUP
 #!/bin/sh
 # Hyprland, hypridle, the login screen and the terminal for this user;

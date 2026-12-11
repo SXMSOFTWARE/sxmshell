@@ -11,6 +11,7 @@ SystemClock 1.0 SystemClock.qml
 Region 1.0 Region.qml
 ExclusionMode 1.0 ExclusionMode.qml
 PanelWindow 1.0 PanelWindow.qml
+FloatingWindow 1.0 FloatingWindow.qml
 PanelAnchors 1.0 PanelAnchors.qml
 PanelMargins 1.0 PanelMargins.qml
 PersistentProperties 1.0 PersistentProperties.qml

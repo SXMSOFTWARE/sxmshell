@@ -69,6 +69,13 @@ Scope {
         keepMs: Performance.keepMs
         wanted: ShellState.settingsOpen
     }
+    // SxMcellar (Wine): a normal window, built when opened.
+    SafeModule {
+        source: Qt.resolvedUrl("modules/cellar/CellarWindow.qml")
+        lazy: true
+        keepMs: Performance.keepMs
+        wanted: ShellState.cellarOpen
+    }
     SafeModule {
         source: Qt.resolvedUrl("modules/calendar/Calendar.qml")
         lazy: true

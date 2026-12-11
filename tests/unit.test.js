@@ -1257,6 +1257,96 @@ test("i18n/tr.json: every I18n.t(\"...\") string in the shell has a Turkish entr
     assert.deepStrictEqual(missing, []);
 });
 
+// ---- SxMcellar (core/Cellar.js) --------------------------------------------
+const CJ = tryLoad("core/Cellar.js");
+test("Cellar.js loads", () => assert.ok(!CJ.__error, CJ.__error));
+test("Cellar.parseOutput: steps, then the last other line is the result", () => {
+    const r = CJ.parseOutput('{"step":"Making the Windows folder"}\nnoise\n{"step":"Ready","progress":1}\n{"ok":true,"cellar":"fl"}\n');
+    assert.deepStrictEqual(plain(r.steps.map(s => s.step)), ["Making the Windows folder", "Ready"]);
+    assert.deepStrictEqual(plain(r.result), { ok: true, cellar: "fl" });
+    assert.strictEqual(CJ.parseOutput('{"step":"x","error":"Wine is not installed"}').result.error, "Wine is not installed");
+    assert.strictEqual(CJ.parseOutput("").result.error, "No answer from sxm-cellar");
+});
+test("Cellar.bytes: B, KB, MB with one decimal below 100", () => {
+    assert.strictEqual(CJ.bytes(512), "512 B");
+    assert.strictEqual(CJ.bytes(1536), "1.5 KB");
+    assert.strictEqual(CJ.bytes(200 * 1024 * 1024), "200 MB");
+});
+test("Cellar.show/editText: numbers with hex, lines joined", () => {
+    assert.strictEqual(CJ.show("REG_DWORD", 512), "512  (0x200)");
+    assert.strictEqual(CJ.show("REG_MULTI_SZ", ["a", "b"]), "a · b");
+    assert.strictEqual(CJ.editText("REG_MULTI_SZ", ["a", "b"]), "a\nb");
+    assert.strictEqual(CJ.show("REG_SZ", null), "");
+    assert.strictEqual(CJ.typeLabel("REG_QWORD"), "Number (64-bit)");
+    assert.strictEqual(CJ.typeLabel("REG_LINK"), "REG_LINK");
+});
+test("Cellar.parseInput: numbers, hex, limits, lines and binary", () => {
+    assert.deepStrictEqual(plain(CJ.parseInput("REG_DWORD", " 0x1F ")), { data: 31 });
+    assert.deepStrictEqual(plain(CJ.parseInput("REG_DWORD", "42")), { data: 42 });
+    assert.ok(CJ.parseInput("REG_DWORD", "lots").error);
+    assert.ok(CJ.parseInput("REG_DWORD", "-1").error);
+    assert.strictEqual(CJ.parseInput("REG_DWORD", "4294967296").error, "Too big for a 32-bit number");
+    assert.deepStrictEqual(plain(CJ.parseInput("REG_QWORD", "4294967296")), { data: 4294967296 });
+    assert.deepStrictEqual(plain(CJ.parseInput("REG_MULTI_SZ", "a\nb")), { data: ["a", "b"] });
+    assert.deepStrictEqual(plain(CJ.parseInput("REG_BINARY", "0A,ff 3c")), { data: "0a ff 3c" });
+    assert.ok(CJ.parseInput("REG_BINARY", "abc").error);
+    assert.ok(CJ.parseInput("REG_BINARY", "zz").error);
+    assert.deepStrictEqual(plain(CJ.parseInput("REG_SZ", "C:\\x")), { data: "C:\\x" });
+});
+test("Cellar.crumbs/parent/join: the path bar", () => {
+    assert.deepStrictEqual(plain(CJ.crumbs("HKEY_CURRENT_USER\\Software\\Wine")), [
+        { name: "HKCU", key: "HKEY_CURRENT_USER" },
+        { name: "Software", key: "HKEY_CURRENT_USER\\Software" },
+        { name: "Wine", key: "HKEY_CURRENT_USER\\Software\\Wine" }]);
+    assert.deepStrictEqual(plain(CJ.crumbs("")), []);
+    assert.strictEqual(CJ.parent("HKEY_CURRENT_USER\\Software"), "HKEY_CURRENT_USER");
+    assert.strictEqual(CJ.parent("HKEY_CURRENT_USER"), "");
+    assert.strictEqual(CJ.join("", "HKEY_USERS"), "HKEY_USERS");
+    assert.strictEqual(CJ.join("HKEY_USERS", ".DEFAULT"), "HKEY_USERS\\.DEFAULT");
+});
+test("Cellar.filterPrograms: hidden only when asked, search name, publisher and file", () => {
+    const list = [{ name: "FL Studio 2025", publisher: "Image-Line", exe: "/p/drive_c/FL64.exe" },
+                  { name: "Uninstall", exe: "/p/uninstall.exe", hidden: true }];
+    assert.strictEqual(CJ.filterPrograms(list, "", false).length, 1);
+    assert.strictEqual(CJ.filterPrograms(list, "", true).length, 2);
+    assert.strictEqual(CJ.filterPrograms(list, "image", false).length, 1);
+    assert.strictEqual(CJ.filterPrograms(list, "fl64", false).length, 1);
+    assert.strictEqual(CJ.filterPrograms(list, "drive_c", false).length, 0);
+});
+test("Cellar.envFromText/envToText: NAME=value lines, bad ones reported", () => {
+    const r = CJ.envFromText("B = two\n# note\nA=1\nnot a pair\n\n");
+    assert.deepStrictEqual(plain(r), { env: { B: "two", A: "1" }, bad: ["not a pair"] });
+    assert.strictEqual(CJ.envToText(r.env), "A=1\nB=two");
+});
+test("Cellar.winverLabel, dpiForScale, diffParts", () => {
+    assert.strictEqual(CJ.winverLabel("win10"), "Windows 10");
+    assert.strictEqual(CJ.winverLabel("win2k"), "win2k");
+    assert.strictEqual(CJ.dpiForScale(1), 96);
+    assert.strictEqual(CJ.dpiForScale(1.25), 120);
+    assert.strictEqual(CJ.dpiForScale(2), 192);
+    assert.strictEqual(CJ.dpiForScale(9), 288);
+    assert.strictEqual(CJ.dpiForScale(undefined), 96);
+    assert.deepStrictEqual(plain(CJ.diffParts({ "key-added": 1, changed: 2, removed: 1, "key-removed": 1 })),
+        [{ text: "%1 new keys", n: 1 }, { text: "%1 changed", n: 2 }, { text: "%1 removed", n: 2 }]);
+    assert.deepStrictEqual(plain(CJ.diffParts(null)), []);
+});
+test("Cellar.color: its own colour, else the same one every time from its id", () => {
+    assert.strictEqual(CJ.color({ id: "x", color: "#123456" }), "#123456");
+    assert.strictEqual(CJ.color({ id: "fl-studio" }), CJ.color({ id: "fl-studio", color: "red" }));
+    assert.ok(/^#[0-9a-f]{6}$/.test(CJ.color(null)));
+});
+test("Cellar.isFl, labelParts, whyLabel", () => {
+    assert.strictEqual(CJ.isFl({ exe: "/x/Image-Line/FL Studio 2025/FL64.exe" }), true);
+    assert.strictEqual(CJ.isFl({ exe: "/x/FL.exe" }), true);
+    assert.strictEqual(CJ.isFl({ exe: "/x/FLEngine.exe" }), false);
+    assert.deepStrictEqual(plain(CJ.labelParts("Before flstudio_win64.exe")), { text: "Before %1", args: ["flstudio_win64.exe"] });
+    assert.deepStrictEqual(plain(CJ.labelParts("Before editing")), { text: "Before editing", args: [] });
+    assert.deepStrictEqual(plain(CJ.labelParts("Installing corefonts")), { text: "Installing %1", args: ["corefonts"] });
+    assert.deepStrictEqual(plain(CJ.labelParts("My label")), { text: "My label", args: [] });
+    assert.strictEqual(CJ.whyLabel("vendor"), "Its maker's settings");
+    assert.strictEqual(CJ.whyLabel("other"), "other");
+});
+
 // ---- Widgets (core/Widgets.js) ----------------------------------------------
 const WG = tryLoad("core/Widgets.js");
 test("Widgets.js loads", () => assert.ok(!WG.__error, WG.__error));

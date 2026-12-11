@@ -1,0 +1,347 @@
+"""scripts/sxm-cellar.py: registry hives, .reg files, shortcuts, paths and
+cellars, without Wine (a fake one stands in where a command would run it).
+Run: python3 tests/cellar_test.py
+With SXM_WINE_TESTS=1 and Wine installed, a real prefix is made too (slow)."""
+
+import importlib.util
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRIPT = os.path.join(ROOT, "scripts", "sxm-cellar.py")
+spec = importlib.util.spec_from_file_location("sxmcellar", SCRIPT)
+cel = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cel)
+
+HIVE = r'''WINE REGISTRY Version 2
+;; All keys relative to \\User\\S-1-5-21
+
+#arch=win64
+
+[Software\\Image-Line\\FL Studio 21] 1797000000
+#time=1db0000000000
+@="default"
+"Plain"="a \"quoted\" \\ path"
+"T\xfcrk\x00e7e \x15f"="\x011f\x0131\x15f"
+"Exp"=str(2):"%USERPROFILE%\\x"
+"Multi"=str(7):"one\0two words\0"
+"Num"=dword:0000002a
+"Bin"=hex:de,ad,be,ef
+"Q"=hex(b):35,1c,dc,df,02,00,00,00
+"Long"=hex:00,01,02,03,04,05,06,07,08,09,0a,0b,0c,0d,0e,0f,10,11,12,13,14,15,\
+  16,17,18,19
+
+[Software\\Wine\\DllOverrides] 1797000000
+"winemenubuilder.exe"=""
+"d3d11"="native,builtin"
+
+[Control Panel\\Desktop] 1797000000
+"LogPixels"=dword:00000078
+'''
+
+
+class Escapes(unittest.TestCase):
+    def test_wine_unescape(self):
+        self.assertEqual(cel.wine_unescape(r"a\x15f b"), "a\u015f b")
+        # Wine pads to four digits when a hex digit follows.
+        self.assertEqual(cel.wine_unescape(r"a\x015fb"), "a\u015fb")
+        self.assertEqual(cel.wine_unescape(r"tab\there"), "tab\there")
+        self.assertEqual(cel.wine_unescape(r"\033x"), "\x1bx")
+        self.assertEqual(cel.wine_unescape(r"\\ \""), "\\ \"")
+        self.assertEqual(cel.wine_unescape("plain"), "plain")
+
+
+class Hives(unittest.TestCase):
+    def setUp(self):
+        self.h = cel.parse_hive(HIVE)
+
+    def test_values_of_every_type(self):
+        k = "Software\\Image-Line\\FL Studio 21"
+        self.assertEqual(self.h.value(k, ""), "default")
+        self.assertEqual(self.h.value(k, "plain"), 'a "quoted" \\ path')
+        self.assertEqual(self.h.value(k, "Türkçe ş"), "ğış")
+        self.assertEqual(self.h.value(k, "Exp"), "%USERPROFILE%\\x")
+        self.assertEqual(self.h.value(k, "Multi"), ["one", "two words"])
+        self.assertEqual(self.h.value(k, "Num"), 42)
+        self.assertEqual(self.h.value(k, "Bin"), "de ad be ef")
+        self.assertEqual(self.h.value(k, "Q"), 12345678901)
+        self.assertEqual(self.h.value(k, "Long"), " ".join("%02x" % i for i in range(26)))
+
+    def test_parents_and_children(self):
+        self.assertEqual(self.h.subkeys(""), ["Control Panel", "Software"])
+        self.assertEqual(self.h.subkeys("software"), ["Image-Line", "Wine"])
+        self.assertIsNotNone(self.h.get("SOFTWARE\\IMAGE-LINE"))
+
+    def test_split_key_aliases(self):
+        self.assertEqual(cel.split_key("HKCU\\Software\\X"), ("HKEY_CURRENT_USER", "Software\\X"))
+        self.assertEqual(cel.split_key("hklm"), ("HKEY_LOCAL_MACHINE", ""))
+        self.assertEqual(cel.canon_key("HKCR\\.txt"), "HKEY_CLASSES_ROOT\\.txt")
+        self.assertEqual(cel.hive_path("/p", "HKEY_CLASSES_ROOT", ".txt"), ("/p/system.reg", "Software\\Classes\\.txt"))
+        with self.assertRaises(cel.Fail):
+            cel.split_key("HKEY_NOPE\\x")
+
+
+class RegFiles(unittest.TestCase):
+    ENTRIES = [
+        {"key": "HKEY_CURRENT_USER\\Software\\Test", "values": [
+            {"name": "", "type": "REG_SZ", "data": "def"},
+            {"name": 'q"uote\\d', "type": "REG_SZ", "data": 'C:\\a "b"'},
+            {"name": "ş", "type": "REG_SZ", "data": "ğüş"},
+            {"name": "n", "type": "REG_DWORD", "data": 4294967295},
+            {"name": "e", "type": "REG_EXPAND_SZ", "data": "%PATH%"},
+            {"name": "m", "type": "REG_MULTI_SZ", "data": ["a", "b"]},
+            {"name": "b", "type": "REG_BINARY", "data": "00 ff"},
+            {"name": "q", "type": "REG_QWORD", "data": 1},
+            {"name": "gone", "delete": True}]},
+        {"key": "HKEY_LOCAL_MACHINE\\Software\\Old", "delete": True},
+    ]
+
+    def test_round_trip(self):
+        text = cel.build_reg(self.ENTRIES)
+        self.assertTrue(text.startswith("Windows Registry Editor Version 5.00\r\n"))
+        back = cel.parse_reg_file(text)
+        self.assertEqual(len(back), 2)
+        vals = {v["name"]: v for v in back[0]["values"]}
+        self.assertEqual(vals[""]["data"], "def")
+        self.assertEqual(vals['q"uote\\d']["data"], 'C:\\a "b"')
+        self.assertEqual(vals["ş"]["data"], "ğüş")
+        self.assertEqual(vals["n"]["data"], 4294967295)
+        self.assertEqual(vals["e"], {"name": "e", "type": "REG_EXPAND_SZ", "data": "%PATH%", "delete": False})
+        self.assertEqual(vals["m"]["data"], ["a", "b"])
+        self.assertEqual(vals["b"]["data"], "00 ff")
+        self.assertEqual(vals["q"]["data"], 1)
+        self.assertTrue(vals["gone"]["delete"])
+        self.assertTrue(back[1]["delete"])
+
+    def test_utf16_file(self):
+        raw = b"\xff\xfe" + cel.build_reg(self.ENTRIES).encode("utf-16-le")
+        self.assertEqual(len(cel.parse_reg_file(cel.decode_reg_file(raw))), 2)
+
+    def test_regedit4_and_aliases(self):
+        back = cel.parse_reg_file('REGEDIT4\n\n[HKCU\\Software\\X]\n"a"="b"\n')
+        self.assertEqual(back[0]["key"], "HKEY_CURRENT_USER\\Software\\X")
+
+    def test_not_a_reg_file(self):
+        with self.assertRaises(cel.Fail):
+            cel.parse_reg_file("hello\n[x]\n")
+
+    def test_bad_values_are_refused(self):
+        with self.assertRaises(cel.Fail):
+            cel.encode_value(cel.REG_DWORD, -1)
+        with self.assertRaises(cel.Fail):
+            cel.encode_value(cel.REG_DWORD, 2 ** 32)
+        with self.assertRaises(cel.Fail):
+            cel.encode_value(cel.REG_BINARY, "abc")
+        self.assertEqual(cel.encode_value(cel.REG_DWORD, "0x10"), "dword:00000010")
+
+
+def make_lnk(target, args="", workdir=""):
+    """A shortcut with LinkInfo and unicode string data, as Wine writes."""
+    flags = 0x2 | 0x80
+    strings = b""
+    if workdir:
+        flags |= 0x10
+        strings += struct.pack("<H", len(workdir)) + workdir.encode("utf-16-le")
+    if args:
+        flags |= 0x20
+        strings += struct.pack("<H", len(args)) + args.encode("utf-16-le")
+    header = struct.pack("<I16sI", 0x4C, b"\x01\x14\x02\x00" + b"\0" * 4 + b"\xc0" + b"\0" * 6 + b"F", flags)
+    header += b"\0" * (0x4C - len(header))
+    base = target.encode("latin-1") + b"\0"
+    li_header = 0x1C
+    body = struct.pack("<IIIIIII", 0, li_header, 1, 0, li_header, 0, li_header + len(base))
+    info = body + base + b"\0"
+    info = struct.pack("<I", len(info)) + info[4:]
+    return header + info + strings
+
+
+class Shortcuts(unittest.TestCase):
+    def test_parse(self):
+        lnk = cel.parse_lnk(make_lnk("C:\\Program Files\\FL\\FL64.exe", "-x", "C:\\Program Files\\FL"))
+        self.assertEqual(lnk["target"], "C:\\Program Files\\FL\\FL64.exe")
+        self.assertEqual(lnk["args"], "-x")
+        self.assertEqual(lnk["workdir"], "C:\\Program Files\\FL")
+
+    def test_garbage(self):
+        with self.assertRaises(ValueError):
+            cel.parse_lnk(b"nope")
+
+    def test_no_icon_in_garbage(self):
+        self.assertIsNone(cel.extract_icon(b"MZ" + b"\0" * 100))
+        self.assertIsNone(cel.extract_icon(b"not a program"))
+
+
+class Paths(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.prefix = os.path.join(self.tmp, "prefix")
+        os.makedirs(os.path.join(self.prefix, "drive_c", "Program Files", "Image-Line"))
+        os.makedirs(os.path.join(self.prefix, "dosdevices"))
+        os.symlink("../drive_c", os.path.join(self.prefix, "dosdevices", "c:"))
+        os.symlink("/", os.path.join(self.prefix, "dosdevices", "z:"))
+        open(os.path.join(self.prefix, "drive_c", "Program Files", "Image-Line", "FL64.exe"), "w").close()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_to_unix_ignores_case(self):
+        p = cel.to_unix(self.prefix, "c:\\PROGRAM FILES\\image-line\\fl64.EXE")
+        self.assertTrue(p.endswith("/Program Files/Image-Line/FL64.exe"))
+        self.assertIsNone(cel.to_unix(self.prefix, "C:\\nope.exe"))
+        self.assertIsNone(cel.to_unix(self.prefix, "Q:\\x.exe"))
+
+    def test_to_unix_expands_variables(self):
+        self.assertTrue(cel.to_unix(self.prefix, "%ProgramFiles%\\Image-Line\\FL64.exe"))
+
+    def test_to_win(self):
+        exe = os.path.join(self.prefix, "drive_c", "Program Files", "Image-Line", "FL64.exe")
+        self.assertEqual(cel.to_win(self.prefix, exe), "C:\\Program Files\\Image-Line\\FL64.exe")
+        self.assertEqual(cel.to_win(self.prefix, "/etc/hosts"), "Z:\\etc\\hosts")
+
+
+class FakeProc(unittest.TestCase):
+    def test_scan(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            def proc(pid, env, cmd):
+                d = os.path.join(tmp, str(pid))
+                os.makedirs(d)
+                with open(os.path.join(d, "environ"), "wb") as f:
+                    f.write(b"\0".join(env) + b"\0")
+                with open(os.path.join(d, "cmdline"), "wb") as f:
+                    f.write(b"\0".join(cmd) + b"\0")
+            proc(10, [b"WINEPREFIX=/c/fl", b"HOME=/h"], [b"C:\\FL\\FL64.exe"])
+            proc(11, [b"WINEPREFIX=/c/fl"], [b"C:\\windows\\system32\\services.exe"])
+            proc(12, [b"WINEPREFIX=/c/fl"], [b"/usr/bin/wineserver"])
+            proc(13, [b"HOME=/h"], [b"/usr/bin/bash"])
+            proc(14, [b"WINEPREFIX=/c/fl"], [b"/usr/bin/python3", b"x.py"])
+            found = {p["pid"]: p for p in cel.scan_wine_procs(tmp)}
+            self.assertEqual(sorted(found), [10, 11, 12])
+            self.assertEqual(found[10]["name"], "FL64.exe")
+            self.assertFalse(found[10]["system"])
+            self.assertTrue(found[11]["system"])
+            self.assertTrue(found[12]["system"])
+        finally:
+            shutil.rmtree(tmp)
+
+
+FAKE_WINE = r'''#!/usr/bin/env python3
+# Stands in for wine: makes a prefix on wineboot, records every call.
+import os, sys
+prefix = os.environ["WINEPREFIX"]
+with open(os.path.join(os.environ["SXM_FAKE_LOG"]), "a") as f:
+    f.write(" ".join(sys.argv[1:]) + "\n")
+if sys.argv[1:2] == ["wineboot"]:
+    os.makedirs(os.path.join(prefix, "drive_c", "windows", "system32"), exist_ok=True)
+    os.makedirs(os.path.join(prefix, "dosdevices"), exist_ok=True)
+    for n in ("system.reg", "user.reg", "userdef.reg"):
+        with open(os.path.join(prefix, n), "w") as f:
+            f.write("WINE REGISTRY Version 2\n\n[Software\\\\Wine] 1\n")
+'''
+
+
+class Cellars(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        bin_dir = os.path.join(self.tmp, "bin")
+        os.makedirs(bin_dir)
+        for name, body in (("wine64", FAKE_WINE), ("wineserver", "#!/bin/sh\nexit 0\n")):
+            p = os.path.join(bin_dir, name)
+            with open(p, "w") as f:
+                f.write(body)
+            os.chmod(p, 0o755)
+        self.log = os.path.join(self.tmp, "calls.log")
+        self.env = dict(os.environ, SXM_CELLAR_HOME=os.path.join(self.tmp, "home"),
+                        SXM_CELLAR_CACHE=os.path.join(self.tmp, "cache"), SXM_CELLAR_APPS=os.path.join(self.tmp, "apps"),
+                        SXM_FAKE_LOG=self.log, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def cli(self, *args):
+        p = subprocess.run([sys.executable, SCRIPT] + list(args), env=self.env, capture_output=True, text=True,
+                           timeout=60)
+        lines = [json.loads(line) for line in p.stdout.splitlines() if line.strip()]
+        return lines[-1], lines[:-1]
+
+    def test_create_list_rename_delete(self):
+        res, steps = self.cli("create", json.dumps({"name": "FL Studio", "template": "music", "fonts": False, "dpi": 144}))
+        self.assertTrue(res.get("ok"), res)
+        self.assertEqual(res["cellar"], "fl-studio")
+        self.assertTrue(any(s["step"] == "Ready" for s in steps))
+        with open(self.log) as f:
+            calls = f.read()
+        self.assertIn("wineboot --init", calls)
+        self.assertIn("regedit /S", calls)
+        # A second one with the same name gets its own folder.
+        res2, _ = self.cli("create", json.dumps({"name": "FL Studio", "template": "empty"}))
+        self.assertEqual(res2["cellar"], "fl-studio-2")
+        listed, _ = self.cli("list")
+        self.assertEqual([c["id"] for c in listed["cellars"]], ["fl-studio", "fl-studio-2"])
+        self.assertTrue(self.cli("rename", json.dumps({"cellar": "fl-studio-2", "name": "Deneme"}))[0]["ok"])
+        listed, _ = self.cli("list")
+        self.assertEqual([c["name"] for c in listed["cellars"]], ["Deneme", "FL Studio"])
+        self.assertTrue(self.cli("delete", json.dumps({"cellar": "fl-studio-2"}))[0]["ok"])
+        self.assertEqual(len(self.cli("list")[0]["cellars"]), 1)
+
+    def test_programs_launcher_and_mounts(self):
+        self.cli("create", json.dumps({"name": "Apps", "template": "empty"}))
+        exe = os.path.join(self.tmp, "Tool.exe")
+        open(exe, "wb").close()
+        res, _ = self.cli("add-program", json.dumps({"cellar": "apps", "path": exe}))
+        pid = res["program"]
+        progs, _ = self.cli("programs", json.dumps({"cellar": "apps"}))
+        self.assertEqual(progs["programs"][0]["name"], "Tool")
+        self.assertTrue(progs["programs"][0]["pinned"])
+        res, _ = self.cli("launcher", json.dumps({"cellar": "apps", "program": pid, "on": True}))
+        with open(res["path"]) as f:
+            desktop = f.read()
+        self.assertIn("StartupWMClass=tool.exe", desktop)
+        self.assertIn("run apps " + pid, desktop)
+        self.cli("launcher", json.dumps({"cellar": "apps", "program": pid, "on": False}))
+        self.assertFalse(os.path.exists(res["path"]))
+        res, _ = self.cli("mount", json.dumps({"cellar": "apps", "letter": "m", "path": self.tmp}))
+        self.assertIn("M", [m["letter"] for m in res["mounts"]])
+        self.assertIn("error", self.cli("mount", json.dumps({"cellar": "apps", "letter": "c", "path": self.tmp}))[0])
+        self.assertIn("error", self.cli("unmount", json.dumps({"cellar": "apps", "letter": "z"}))[0])
+
+    def test_errors_are_one_line(self):
+        res, _ = self.cli("info", json.dumps({"cellar": "../etc"}))
+        self.assertEqual(res["error"], "No such cellar")
+        res, _ = self.cli("nope")
+        self.assertEqual(res["error"], "Unknown command")
+        res, _ = self.cli("create", "not json")
+        self.assertIn("error", res)
+
+
+@unittest.skipUnless(os.environ.get("SXM_WINE_TESTS") == "1" and shutil.which("wine"), "set SXM_WINE_TESTS=1 with Wine")
+class RealWine(unittest.TestCase):
+    def test_registry_round_trip(self):
+        tmp = tempfile.mkdtemp()
+        env = dict(os.environ, SXM_CELLAR_HOME=os.path.join(tmp, "h"), SXM_CELLAR_CACHE=os.path.join(tmp, "c"),
+                   SXM_CELLAR_APPS=os.path.join(tmp, "a"))
+
+        def cli(*args):
+            p = subprocess.run([sys.executable, SCRIPT] + list(args), env=env, capture_output=True, text=True,
+                               timeout=900)
+            return json.loads(p.stdout.splitlines()[-1])
+        try:
+            self.assertTrue(cli("create", json.dumps({"name": "T", "template": "empty"})).get("ok"))
+            key = "HKCU\\Software\\SxmTest"
+            for name, t, data in (("s", "REG_SZ", 'ğ "x"'), ("d", "REG_DWORD", 7), ("m", "REG_MULTI_SZ", ["a", "b"])):
+                self.assertTrue(cli("reg-set", json.dumps({"cellar": "t", "key": key, "name": name, "type": t,
+                                                           "data": data})).get("ok"))
+            vals = {v["name"]: v["data"] for v in cli("reg-children", json.dumps({"cellar": "t", "key": key}))["values"]}
+            self.assertEqual(vals, {"s": 'ğ "x"', "d": 7, "m": ["a", "b"]})
+        finally:
+            shutil.rmtree(tmp)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

@@ -58,6 +58,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Calendar** | Click the clock: a month grid with ISO week numbers, a dot on days with events, the picked day's events and the weather from open-meteo (fetched only after you set a place). Events come from `.ics` files in `~/.local/share/sxmshell/calendars`, khal / vdirsyncer folders and Evolution, read every 15 minutes (simple repeats included); an event in the next hour shows in the island. Settings → Clock → Events. |
 | **SxMnotifications** | freedesktop notification server: popups with actions and inline reply (chat apps that offer it), history grouped by app, Silent mode, position, and a rule per app (Settings → Notifications → Apps): Normal, Silent (listed, no popup or sound), Important (shows even in Silent mode and quiet hours) or Hide. |
 | **Updates** | Click the update count: every pending package with the part of the version that changes, AUR packages and reboot-only ones marked, and the Arch news posted since your last `pacman -Syu`. A manual-intervention post makes Upgrade ask twice. `checkupdates` plus `paru -Qua` / `yay -Qua`, checked hourly. Upgrading opens your terminal; the shell never sees your sudo password. |
+| **SxMcellar** | `Super + Shift + W`. Windows programs with Wine, each in its own *cellar* (a Wine prefix with its own settings, registry and snapshots). Templates for music production (FL Studio: Windows 10, PulseAudio, sharp fonts, WineASIO when it's installed, scaling from your screen), everyday programs and games (DXVK, VKD3D, esync, fsync). Run or install a `.exe`; new programs are found and listed with their icons, and can be pinned, renamed, hidden, given arguments and environment, or added to the app launcher. Per program: open its folder, find its own registry keys and export them. A registry editor (browse, search, edit every value type, new and deleted keys, `.reg` import with a preview of what changes, and export). Windows version, DPI, sound driver, DLL overrides, drives, GameMode / MangoHud, winetricks components, extra Wine builds (Kron4ek, GE-Proton; checked against their checksums), snapshots taken by themselves before installs, imports and edits, with a diff and one-click restore, and whole-cellar backups. Adopt a prefix you already have. Needs `wine`; `winetricks`, `zenity` and `wineasio` (AUR) are optional. `sxm-cellar list` / `sxm-cellar run CELLAR PROGRAM` for scripts. |
 | **Maintenance** | Settings → System: orphaned packages, the size of the package cache and what `paccache` would free, failed system and user units, `.pacnew` files. Each fix (`pacman -Rns`, `paccache -r`, `pacdiff`) opens in your terminal, where sudo asks. Checked only when you look. |
 | **Language** | English and Turkish (Settings → Appearance → Language, or `locale.language` in `config.json`; `auto` follows `LANG`). Day and month names follow it too. A language is one file, `i18n/<code>.json`, mapping the English text to the translation; anything missing stays English. |
 | **Layouts** | `catisland` (island with cat ears and the cat dock), `islands`, `minimal` (one strip, no dock), `classic` (full strip and a dock), `frame` (a thin rounded frame around the screen) and `dockcentric` (no top bar; status and clock live in the dock). JSON files, switchable live. With more than one screen each can have its own layout (Settings → Layout → Per screen, or `layout.screens` in `config.json`). Layouts without the island show volume and brightness in a small pill at the bottom centre. |
@@ -105,6 +106,7 @@ Hyprland:
 | `Super + Shift + S` | screenshot editor (`Print` too; `Shift + Print`: whole screen) |
 | `Super + N` | the first unused workspace |
 | `Super + Shift + N` | Silent mode |
+| `Super + Shift + W` | SxMcellar (Windows programs with Wine) |
 
 ```sh
 ~/.local/share/sxmshell/scripts/install.sh --update      # update
@@ -127,6 +129,7 @@ Health) checks what the shell needs, one line per check, and changes nothing.
 | Material Symbols font | strongly | icons; without it they show as words |
 | NetworkManager, BlueZ, PipeWire | for those pages | Wi-Fi, Bluetooth, sound |
 | swww, matugen, cliphist, grim, slurp, cava, brightnessctl, ddcutil | optional | each one turns its part on |
+| wine (winetricks, zenity, wineasio) | for SxMcellar | Windows programs such as FL Studio |
 
 `sxmshell-doctor` tells you which of these this machine has.
 

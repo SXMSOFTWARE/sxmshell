@@ -76,7 +76,8 @@ class Lua(unittest.TestCase):
 
     def test_links_the_terminal_commands(self):
         self.install()
-        for name, script in (("sxm-cat", "sxm-cat.py"), ("sxm-sound-check", "sxm-sound-check.py"), ("sxmshell-doctor", "sxmshell-doctor.sh")):
+        for name, script in (("sxm-cat", "sxm-cat.py"), ("sxm-sound-check", "sxm-sound-check.py"), ("sxmshell-doctor", "sxmshell-doctor.sh"),
+                             ("sxm-cellar", "sxm-cellar.py")):
             link = os.path.join(self.home, ".local", "bin", name)
             self.assertTrue(os.path.islink(link), name)
             self.assertTrue(os.path.realpath(link).endswith(os.path.join("scripts", script)), name)
@@ -206,6 +207,7 @@ class Terminal(Lua):
         self.install("--uninstall")
         self.assertFalse(os.path.lexists(os.path.join(bin_dir, "sxmshell-doctor")))
         self.assertFalse(os.path.lexists(os.path.join(bin_dir, "sxm-sound-check")))
+        self.assertFalse(os.path.lexists(os.path.join(bin_dir, "sxm-cellar")))
         self.assertTrue(os.path.islink(os.path.join(bin_dir, "sxm-cat")))
 
     def test_browsers_scroll_with_the_middle_button(self):

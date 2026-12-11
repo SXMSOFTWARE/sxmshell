@@ -13,6 +13,9 @@ Singleton {
     // main | network | bluetooth | audio | power
     property string controlCenterPage: "main"
     property bool settingsOpen: false
+    // SxMcellar (Wine): an ordinary window, not a popup, so opening it
+    // closes nothing and installers and Wine's own windows sit beside it.
+    property bool cellarOpen: false
     property bool calendarOpen: false
     // Notification center: the bar's bell, or resting the pointer on the
     // clock / idle island (it then closes again when the pointer leaves).
@@ -61,6 +64,12 @@ Singleton {
             settingsOpen = false;
         else
             openSettings("");
+    }
+
+    function toggleCellar() {
+        if (!cellarOpen)
+            closeAll();
+        cellarOpen = !cellarOpen;
     }
 
     function toggleLauncher() {

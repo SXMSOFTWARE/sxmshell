@@ -72,6 +72,7 @@ local defaults = {
     { "workspace-new",     "SUPER + N",         function() return action("workspace-new", "workspaces create") end },
     { "dnd",               "SUPER + SHIFT + N", function() return action("dnd", "notifications toggleDnd") end },
     { "focus",             "SUPER + SHIFT + F", function() return action("focus", "focus toggle") end },
+    { "cellar",            "SUPER + SHIFT + W", function() return action("cellar", "cellar toggle") end },
     { "close",             "SUPER + Q",         function() return hl.dsp.window.close() end },
     { "terminal",          "SUPER + RETURN",    function() return hl.dsp.exec_cmd(terminal) end },
     { "fullscreen",        "SUPER + F",         function() return hl.dsp.window.fullscreen({ mode = "maximized" }) end },

@@ -50,9 +50,9 @@ class Packaging(unittest.TestCase):
     def test_commands(self):
         with open(PKGBUILD) as f:
             text = f.read()
-        for cmd in ("sxmshell", "sxmshell-doctor", "sxm-cat", "sxm-sound-check", "sxmshell-setup"):
+        for cmd in ("sxmshell", "sxmshell-doctor", "sxm-cat", "sxm-sound-check", "sxm-cellar", "sxmshell-setup"):
             self.assertIn('"$pkgdir/usr/bin/' + cmd + '"', text, cmd)
-        for script in ("start.sh", "sxmshell-doctor.sh", "sxm-cat.py", "sxm-sound-check.py", "install.sh"):
+        for script in ("start.sh", "sxmshell-doctor.sh", "sxm-cat.py", "sxm-sound-check.py", "sxm-cellar.py", "install.sh"):
             self.assertTrue(os.access(os.path.join(ROOT, "scripts", script), os.X_OK), script)
 
 

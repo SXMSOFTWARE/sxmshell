@@ -10,6 +10,12 @@ Rectangle {
     property bool mono: false
     readonly property alias value: input.text
     signal committed(string text)
+    // Enter was pressed (after committed, if the text changed).
+    signal accepted
+
+    function focusInput() {
+        input.forceActiveFocus();
+    }
 
     // Throw away what was typed and show `text` again (for rejected input).
     function reset() {
@@ -37,6 +43,7 @@ Rectangle {
         font.pixelSize: root.mono ? 12 : Theme.font.body
         onEditingFinished: if (text !== root.text)
             root.committed(text)
+        onAccepted: root.accepted()
 
         StyledText {
             anchors.verticalCenter: parent.verticalCenter

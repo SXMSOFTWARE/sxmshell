@@ -223,14 +223,16 @@ link_bins() {
     run ln -sfn "$REPO/scripts/sxm-sound-check.py" "$HOME/.local/bin/sxm-sound-check"
     # Something off? sxmshell-doctor checks what the shell needs.
     run ln -sfn "$REPO/scripts/sxmshell-doctor.sh" "$HOME/.local/bin/sxmshell-doctor"
-    say "Linked ~/.local/bin/sxm-cat, sxm-sound-check and sxmshell-doctor"
+    # SxMcellar's backend, for scripts: sxm-cellar list, sxm-cellar run CELLAR PROGRAM.
+    run ln -sfn "$REPO/scripts/sxm-cellar.py" "$HOME/.local/bin/sxm-cellar"
+    say "Linked ~/.local/bin/sxm-cat, sxm-sound-check, sxmshell-doctor and sxm-cellar"
 }
 
 # Uninstall: only the links that point into this checkout; a command of the
 # same name that is not ours stays.
 unlink_bins() {
     local n l
-    for n in sxm-cat sxm-sound-check sxmshell-doctor; do
+    for n in sxm-cat sxm-sound-check sxmshell-doctor sxm-cellar; do
         l="$HOME/.local/bin/$n"
         [ -L "$l" ] || continue
         case "$(readlink "$l")" in

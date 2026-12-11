@@ -12,6 +12,7 @@ import qs.modules.background
 import qs.modules.bar
 import qs.modules.bar.sections
 import qs.modules.calendar
+import qs.modules.cellar
 import qs.modules.clipboard
 import qs.modules.controlcenter
 import qs.modules.controlcenter.cards

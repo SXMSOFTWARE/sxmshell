@@ -9,6 +9,16 @@ needs a run on Hyprland.
 
 ### Added
 
+- **SxMcellar** (`Super + Shift + W`): Windows programs with Wine, each in
+  its own cellar (Wine prefix). Templates for music production (FL Studio,
+  ASIO), everyday programs and games; installers find their new programs
+  and pin the main one; per-program arguments, environment, launcher entry,
+  its folder and its own registry keys. A registry editor with search, every
+  value type and `.reg` import (with a preview) and export. Windows
+  version, DPI, sound, DLL overrides, drives, GameMode / MangoHud,
+  winetricks components, downloadable Wine builds (Kron4ek, GE-Proton,
+  checksums checked), automatic snapshots with a diff and restore, and
+  backups. `sxm-cellar` in `~/.local/bin` for scripts. Needs `wine`.
 - **An AUR package** (`packaging/aur/sxmshell-git`, not published yet): the
   shell in `/etc/xdg/quickshell/sxmshell`, the commands in `/usr/bin`, and
   `sxmshell-setup` for the per-user Hyprland lines.
@@ -536,6 +546,10 @@ per-screen layouts, the Turkish interface and SxMwidgets.
 
 ## Not yet tried on a real desktop
 
+- SxMcellar's backend was tested against Wine 9 in a container (prefixes,
+  programs, launcher entries, drives, registry, snapshots) and its window in
+  the preview harness; an FL Studio install, WineASIO, zenity's file chooser
+  and the window on Hyprland still need a run on a real desktop.
 - linux-wallpaperengine's options (`--screen-root`, `--bg`, `--fps`,
   `--silent`, `--no-fullscreen-pause`) were written from its documentation.
 - The polkit box needs a Quickshell built with `Quickshell.Services.Polkit`.

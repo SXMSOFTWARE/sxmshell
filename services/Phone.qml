@@ -1,0 +1,109 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+import qs.core
+import "../core/Phone.js" as P
+
+// Phone link through KDE Connect: the paired phone, its battery, ring /
+// ping / send a file or text. The phone's notifications come through
+// KDE Connect's own desktop notifications, so they land in the shell's
+// notification list by themselves.
+Singleton {
+    id: root
+
+    property bool available: false
+    property var devices: []
+    readonly property var device: P.pick(devices, Config.phone.device)
+    readonly property bool connected: device !== null && device.reachable && device.paired
+    readonly property string batteryIcon: device ? P.batteryIcon(device.charge, device.charging) : "smartphone"
+    property string lastError: ""
+
+    function refresh() {
+        if (!Config.phone.enabled)
+            return;
+        lister.running = false;
+        lister.running = true;
+    }
+    function _run(args) {
+        if (!device)
+            return;
+        runner.running = false;
+        runner.command = ["sh", Paths.script("phone.sh")].concat(args);
+        runner.running = true;
+    }
+    function ring() {
+        _run(["ring", device?.id ?? ""]);
+    }
+    function ping() {
+        _run(["ping", device?.id ?? ""]);
+    }
+    function sendText(text) {
+        if (String(text).trim() !== "")
+            _run(["text", device?.id ?? "", String(text)]);
+    }
+    function sendFiles(paths) {
+        const list = (paths || []).filter(p => String(p).startsWith("/"));
+        if (list.length > 0)
+            _run(["share", device?.id ?? ""].concat(list));
+    }
+    // Pick files with a file dialog (zenity / kdialog), then send them.
+    function pickAndSend() {
+        if (!device)
+            return;
+        picker.running = false;
+        picker.running = true;
+    }
+    function lookAround() {
+        Quickshell.execDetached(["sh", Paths.script("phone.sh"), "refresh"]);
+        rescan.restart();
+    }
+
+    Timer {
+        running: Config.phone.enabled
+        interval: Math.max(10, Config.phone.intervalSeconds) * 1000
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refresh()
+    }
+    Timer {
+        id: rescan
+        interval: 3000
+        onTriggered: root.refresh()
+    }
+
+    Process {
+        id: lister
+        command: ["sh", Paths.script("phone.sh"), "list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const r = P.parse(text);
+                root.available = r.available;
+                root.devices = r.devices;
+            }
+        }
+    }
+    Process {
+        id: runner
+        stderr: StdioCollector {
+            onStreamFinished: root.lastError = text.trim()
+        }
+        onExited: code => {
+            if (code !== 0)
+                Quickshell.execDetached(["notify-send", "-a", "Phone", I18n.t("Could not reach the phone"), root.lastError]);
+        }
+    }
+    Process {
+        id: picker
+        command: ["sh", "-c", "if command -v zenity >/dev/null; then zenity --file-selection --multiple --separator='\n'; elif command -v kdialog >/dev/null; then kdialog --getopenfilename ~ --multiple --separate-output; else exit 3; fi"]
+        stdout: StdioCollector {
+            onStreamFinished: root.sendFiles(text.split("\n").filter(l => l !== ""))
+        }
+        onExited: code => {
+            if (code === 3)
+                Quickshell.execDetached(["notify-send", "-a", "Phone", I18n.t("No file dialog"), "sudo pacman -S zenity"]);
+        }
+    }
+}

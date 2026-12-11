@@ -12,10 +12,90 @@ ColumnLayout {
 
     spacing: Theme.spacing.xl
 
-    Component.onCompleted: Maintenance.check()
+    Component.onCompleted: {
+        Maintenance.check();
+        GpuDriver.check();
+    }
 
     function names(list) {
         return list.slice(0, 4).join(", ") + (list.length > 4 ? " and " + (list.length - 4) + " more" : "");
+    }
+
+    Section {
+        title: I18n.t("Graphics driver")
+
+        Rectangle {
+            objectName: "gpuDriverCard"
+            // Section rows sit in a Column.
+            width: parent?.width ?? 0
+            implicitHeight: gpuCol.implicitHeight + Theme.spacing.md * 2
+            radius: Theme.shape.large
+            color: GpuDriver.problem ? Theme.alpha(Theme.colors.error, 0.12) : Theme.colors.surfaceContainer
+            border.width: 1
+            border.color: GpuDriver.problem ? Theme.alpha(Theme.colors.error, 0.5) : Theme.alpha(Theme.colors.onSurface, 0.06)
+
+            ColumnLayout {
+                id: gpuCol
+                anchors.fill: parent
+                anchors.margins: Theme.spacing.md
+                spacing: Theme.spacing.xs
+
+                RowLayout {
+                    spacing: Theme.spacing.sm
+                    Icon {
+                        icon: GpuDriver.problem ? "warning" : GpuDriver.state === "ok" ? "check_circle" : "info"
+                        size: 20
+                        color: GpuDriver.problem ? Theme.colors.error : Theme.colors.onSurfaceVariant
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: I18n.t(GpuDriver.title())
+                        font.weight: Font.Medium
+                        wrapMode: Text.Wrap
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: GpuDriver.diagnosis.gpu !== null
+                    text: GpuDriver.diagnosis.gpu ? (GpuDriver.diagnosis.gpu.name || GpuDriver.diagnosis.gpu.vendor) + " · " + (GpuDriver.diagnosis.gpu.driver || I18n.t("no driver")) : ""
+                    color: Theme.colors.onSurfaceVariant
+                    font.family: Theme.font.mono
+                    font.pixelSize: Theme.font.small
+                    elide: Text.ElideRight
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: I18n.t(GpuDriver.detail())
+                    wrapMode: Text.Wrap
+                    color: Theme.colors.onSurfaceVariant
+                }
+                Repeater {
+                    model: GpuDriver.diagnosis.steps
+                    StyledText {
+                        required property string modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        text: (index + 1) + ". " + I18n.t(modelData)
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.font.small
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: GpuDriver.loaded && GpuDriver.status.lockdown !== "none"
+                    text: I18n.t("Kernel lockdown: %1 · Secure Boot: %2", [GpuDriver.status.lockdown, GpuDriver.status.secureBoot ? I18n.t("on") : I18n.t("off")]) + (GpuDriver.status.signer ? " · " + I18n.t("signed by %1", [GpuDriver.status.signer]) : "")
+                    color: Theme.colors.outline
+                    font.pixelSize: Theme.font.small
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+        TextButton {
+            text: I18n.t("Check again")
+            icon: "refresh"
+            onClicked: GpuDriver.check()
+        }
     }
 
     Section {

@@ -95,6 +95,11 @@ Singleton {
             root.dispatch("focuswindow address:" + address);
     }
 
+    function closeWindow(address) {
+        if (isHyprland && /^0x[0-9a-f]+$/i.test(address))
+            root.dispatch("closewindow address:" + address);
+    }
+
     function cycleWorkspace(delta) {
         if (isHyprland)
             root.dispatch("workspace " + (delta > 0 ? "r+1" : "r-1"));

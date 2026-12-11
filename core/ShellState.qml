@@ -26,6 +26,15 @@ Singleton {
     property bool powerOpen: false
     property bool updatesOpen: false
     property bool overviewOpen: false
+    // Alt+Tab. The keys come through switcher(dir) while it is open too.
+    property bool switcherOpen: false
+    signal switcherStep(int dir)
+    // Alt let go (a Hyprland release key): go to the picked window.
+    signal switcherCommit
+    // The way it was opened: 1 = Alt+Tab, -1 = Alt+Shift+Tab.
+    property int switcherFirstDir: 1
+    // The welcome screen (first start, or Settings -> About).
+    property bool welcomeOpen: false
     // SxMlock is up. Only PAM success (modules/lock) sets it back to false,
     // or the compositor refusing the lock (then session.lockCommand runs).
     property bool locked: false
@@ -190,6 +199,18 @@ Singleton {
         updatesOpen = next;
     }
 
+    // Alt+Tab opens it on the previous window; pressed again (Alt still
+    // held) it moves on. Shift goes back.
+    function switcher(dir) {
+        if (!switcherOpen) {
+            closeAll();
+            switcherFirstDir = dir < 0 ? -1 : 1;
+            switcherOpen = true;
+        } else {
+            switcherStep(dir);
+        }
+    }
+
     function toggleOverview() {
         const next = !overviewOpen;
         closeAll();
@@ -201,6 +222,7 @@ Singleton {
         _hoverClose.stop();
         launcherOpen = false;
         overviewOpen = false;
+        switcherOpen = false;
         updatesOpen = false;
         powerOpen = false;
         wallpaperOpen = false;

@@ -19,6 +19,7 @@ Item {
     implicitWidth: (expanded ? 420 : 380) - 2 * Theme.spacing.lg
     implicitHeight: expanded ? 120 : 26
 
+    readonly property bool lyricShown: Config.lyrics.enabled && Config.lyrics.island && Lyrics.line !== ""
     readonly property bool levelsShown: Config.bar.islandVisualizer && Media.playing && visible && Cava.available
     property bool holding: false
     function hold(on) {
@@ -88,9 +89,36 @@ Item {
         }
     }
 
+    // Compact, while a lyric line is sung.
+    StyledText {
+        id: lyricSmall
+        objectName: "islandLyric"
+        visible: !root.expanded && root.lyricShown
+        anchors.left: art.right
+        anchors.leftMargin: Theme.spacing.sm
+        anchors.right: levelsSmall.visible ? levelsSmall.left : playSmall.left
+        anchors.rightMargin: Theme.spacing.sm
+        anchors.verticalCenter: parent.verticalCenter
+        text: Lyrics.line
+        textFormat: Text.PlainText
+        font.weight: Font.Medium
+        color: Theme.colors.onSurface
+        elide: Text.ElideRight
+
+        onTextChanged: lyricIn.restart()
+        NumberAnimation {
+            id: lyricIn
+            target: lyricSmall
+            property: "opacity"
+            from: 0.2
+            to: 1
+            duration: Theme.anim.medium
+        }
+    }
+
     // Compact
     Row {
-        visible: !root.expanded
+        visible: !root.expanded && !root.lyricShown
         anchors.left: art.right
         anchors.leftMargin: Theme.spacing.sm
         anchors.right: levelsSmall.visible ? levelsSmall.left : playSmall.left
@@ -164,6 +192,16 @@ Item {
             text: Media.artist
             textFormat: Text.PlainText
             color: Theme.colors.onSurfaceVariant
+            elide: Text.ElideRight
+        }
+        StyledText {
+            objectName: "islandLyricLarge"
+            width: parent.width
+            visible: root.lyricShown
+            text: Lyrics.line
+            textFormat: Text.PlainText
+            font.weight: Font.Medium
+            color: Theme.colors.accent
             elide: Text.ElideRight
         }
         MiniBar {

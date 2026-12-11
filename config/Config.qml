@@ -45,6 +45,16 @@ Singleton {
     readonly property alias layout: adapter.layout
     readonly property alias locale: adapter.locale
     readonly property alias keybinds: adapter.keybinds
+    readonly property alias switcher: adapter.switcher
+    readonly property alias hotCorners: adapter.hotCorners
+    readonly property alias gestures: adapter.gestures
+    readonly property alias windowRules: adapter.windowRules
+    readonly property alias accessibility: adapter.accessibility
+    readonly property alias phone: adapter.phone
+    readonly property alias lyrics: adapter.lyrics
+    readonly property alias timer: adapter.timer
+    readonly property alias shellUpdates: adapter.shellUpdates
+    readonly property alias firstRun: adapter.firstRun
 
     function save() {
         file.writeAdapter();
@@ -83,8 +93,11 @@ Singleton {
         }
         onAdapterUpdated: writeAdapter()
         onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
+            if (error === FileViewError.FileNotFound) {
+                // A new config: the welcome screen runs once.
+                adapter.firstRun.done = false;
                 writeAdapter();
+            }
             root.ready = true;
         }
 
@@ -115,6 +128,104 @@ Singleton {
                 property string profile: ""
                 // A snapshot (snapper or timeshift) before system updates.
                 property bool snapshotBeforeUpdate: true
+            }
+
+            // Alt+Tab: the open windows, the one used last first.
+            property JsonObject switcher: JsonObject {
+                property bool enabled: true
+                // all | workspace (this workspace) | monitor (this screen)
+                property string scope: "all"
+                // A live picture of each window (needs Hyprland's
+                // toplevel export; off = the app's icon).
+                property bool previews: true
+                property bool showWorkspace: true
+            }
+
+            // Resting the pointer in a screen corner runs an action:
+            // none | overview | launcher | controlcenter | notifications |
+            // switcher | lock | screenshot | settings
+            property JsonObject hotCorners: JsonObject {
+                property bool enabled: false
+                // Milliseconds the pointer must stay in the corner.
+                property int delay: 250
+                property string topLeft: "overview"
+                property string topRight: "none"
+                property string bottomLeft: "none"
+                property string bottomRight: "none"
+            }
+
+            // Touchpad gestures, given to Hyprland (core/HyprExtras.js).
+            property JsonObject gestures: JsonObject {
+                property bool enabled: false
+                // [{ fingers: 3..5, direction, action }]
+                property var list: [
+                    { "fingers": 3, "direction": "horizontal", "action": "workspace" },
+                    { "fingers": 4, "direction": "up", "action": "overview" },
+                    { "fingers": 4, "direction": "down", "action": "notifications" }
+                ]
+            }
+
+            // Settings -> Windows -> Window rules, given to Hyprland:
+            // [{ app, workspace (0 = any), silent, float, pin, opacity }]
+            property JsonObject windowRules: JsonObject {
+                property var list: []
+            }
+
+            // Settings -> Accessibility.
+            property JsonObject accessibility: JsonObject {
+                // Screen magnifier (Hyprland's cursor zoom): 1 = off.
+                property real zoom: 1
+                property real zoomStep: 0.5
+                // Stronger text and outlines, opaque panels.
+                property bool highContrast: false
+                // No animations in the shell or in Hyprland.
+                property bool reduceMotion: false
+            }
+
+            // Phone link through KDE Connect (kdeconnectd must run; pair the
+            // phone in the KDE Connect app first).
+            property JsonObject phone: JsonObject {
+                property bool enabled: true
+                // The device shown ("" = the first one that is reachable).
+                property string device: ""
+                property int intervalSeconds: 30
+            }
+
+            // Lyrics: a .lrc file next to the song, else lrclib.net (only
+            // the artist, title, album and length are sent).
+            property JsonObject lyrics: JsonObject {
+                property bool enabled: true
+                property bool online: true
+                // The line being sung, in Cat Island and the media card.
+                property bool island: true
+                property bool card: true
+            }
+
+            // Timer and Pomodoro (minutes).
+            property JsonObject timer: JsonObject {
+                property int work: 25
+                property int shortBreak: 5
+                property int longBreak: 15
+                // A long break after this many work rounds.
+                property int every: 4
+                // Start the next round by itself.
+                property bool autoNext: true
+                // Silent (do not disturb) during work rounds.
+                property bool focusDuringWork: false
+                property bool sound: true
+                // The last plain timer, for the quick start button.
+                property int lastMinutes: 10
+            }
+
+            // The shell's own updates from its git checkout.
+            property JsonObject shellUpdates: JsonObject {
+                property bool check: true
+                property int intervalHours: 12
+            }
+
+            // The welcome screen: done once it was finished or skipped.
+            property JsonObject firstRun: JsonObject {
+                property bool done: true
             }
 
             // Shell sounds: a tick when the volume changes, a bell at login.

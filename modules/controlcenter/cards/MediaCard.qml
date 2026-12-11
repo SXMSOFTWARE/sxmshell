@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import QtQuick.Layouts
 import qs.components
 import qs.services
@@ -117,6 +118,29 @@ Card {
                 textFormat: Text.PlainText
                 font.pixelSize: Theme.font.small
                 color: Theme.colors.onSurfaceVariant
+                elide: Text.ElideRight
+            }
+            // Lyrics: the line being sung, the next one fainter.
+            StyledText {
+                objectName: "mediaLyric"
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.xs
+                visible: Config.lyrics.enabled && Config.lyrics.card && Lyrics.line !== ""
+                text: Lyrics.line
+                textFormat: Text.PlainText
+                font.weight: Font.Medium
+                color: Theme.colors.accent
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
+            StyledText {
+                Layout.fillWidth: true
+                visible: Config.lyrics.enabled && Config.lyrics.card && Lyrics.line !== "" && Lyrics.nextLine !== ""
+                text: Lyrics.nextLine
+                textFormat: Text.PlainText
+                font.pixelSize: Theme.font.small
+                color: Theme.colors.outline
                 elide: Text.ElideRight
             }
             RowLayout {

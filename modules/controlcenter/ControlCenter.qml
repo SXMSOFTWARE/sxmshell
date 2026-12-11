@@ -108,7 +108,9 @@ OverlayWindow {
                             "bluetooth": "pages/BluetoothPage.qml",
                             "audio": "pages/AudioPage.qml",
                             "vpn": "pages/VpnPage.qml",
-                            "profile": "pages/ProfilePage.qml"
+                            "profile": "pages/ProfilePage.qml",
+                            "timer": "pages/TimerPage.qml",
+                            "phone": "pages/PhonePage.qml"
                         })
 
                     width: flick.width

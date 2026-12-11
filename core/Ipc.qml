@@ -287,6 +287,113 @@ Scope {
         onPressed: ShellState.toggleWallpaper()
     }
 
+    IpcHandler {
+        target: "switcher"
+
+        function next(): void {
+            ShellState.switcher(1);
+        }
+        function previous(): void {
+            ShellState.switcher(-1);
+        }
+        function commit(): void {
+            if (ShellState.switcherOpen)
+                ShellState.switcherCommit();
+        }
+        function close(): void {
+            ShellState.switcherOpen = false;
+        }
+    }
+
+    // Screen magnifier (Settings -> Accessibility).
+    IpcHandler {
+        target: "zoom"
+
+        function zoomIn(): void {
+            HyprExtras.zoomIn();
+        }
+        function zoomOut(): void {
+            HyprExtras.zoomOut();
+        }
+        function reset(): void {
+            HyprExtras.zoomReset();
+        }
+    }
+
+    // qs -c sxmshell ipc call timer start 10m   (also 90s, 1h30, 5:00)
+    IpcHandler {
+        target: "timer"
+
+        function start(duration: string): void {
+            Countdown.startText(duration);
+        }
+        function pomodoro(): void {
+            Countdown.pomodoro();
+        }
+        function pause(): void {
+            Countdown.togglePause();
+        }
+        function stop(): void {
+            Countdown.stop();
+        }
+    }
+
+    IpcHandler {
+        target: "phone"
+
+        function ring(): void {
+            Phone.ring();
+        }
+        function send(text: string): void {
+            Phone.sendText(text);
+        }
+    }
+
+    IpcHandler {
+        target: "welcome"
+
+        function open(): void {
+            ShellState.closeAll();
+            ShellState.welcomeOpen = true;
+        }
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "switcher"
+        description: "Switch windows"
+        onPressed: ShellState.switcher(1)
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "switcher-back"
+        description: "Switch windows (backwards)"
+        onPressed: ShellState.switcher(-1)
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "switcher-commit"
+        description: "Go to the window picked in the switcher"
+        onPressed: if (ShellState.switcherOpen)
+            ShellState.switcherCommit()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "zoom-in"
+        description: "Magnifier: zoom in"
+        onPressed: HyprExtras.zoomIn()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "zoom-out"
+        description: "Magnifier: zoom out"
+        onPressed: HyprExtras.zoomOut()
+    }
+
     GlobalShortcut {
         appid: "sxmshell"
         name: "overview"

@@ -2,6 +2,7 @@
 """Makes the shell's sounds (synthesized here, no samples):
   volume.wav   a short soft tick, played when the volume changes
   welcome.wav  a small bell arpeggio, played once per login
+  timer.wav    two soft double chimes, played when a timer ends
 Run: python3 assets/sounds/make.py"""
 
 import math
@@ -53,6 +54,8 @@ def main():
     write("volume.wav", mix([bell(1318.5, 0, 0.09, 1.0, 0.018)], 0.1, 0.45))
     notes = [523.25, 659.25, 783.99, 1046.5]  # C5 E5 G5 C6
     write("welcome.wav", mix([bell(f, i * 0.13, 1.6, 1.0 - i * 0.12, 0.55) for i, f in enumerate(notes)], 2.1, 0.5))
+    chime = [(987.77, 0.0), (1318.5, 0.16), (987.77, 0.7), (1318.5, 0.86)]  # B5 E6, twice
+    write("timer.wav", mix([bell(f, t, 1.0, 1.0, 0.35) for f, t in chime], 2.0, 0.5))
 
 
 if __name__ == "__main__":

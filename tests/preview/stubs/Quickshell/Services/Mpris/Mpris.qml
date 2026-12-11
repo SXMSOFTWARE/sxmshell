@@ -5,6 +5,8 @@ QtObject {
         property string identity: "Spotify"
         property string trackTitle: "Midnight City"
         property string trackArtist: "M83"
+        property string trackAlbum: "Hurry Up, We're Dreaming"
+        property var metadata: ({ "xesam:url": "" })
         property string trackArtUrl: ""
         property bool isPlaying: true
         property real length: 243

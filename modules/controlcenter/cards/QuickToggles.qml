@@ -67,6 +67,41 @@ ColumnLayout {
         }
     }
 
+    // Timer / Pomodoro and the phone (KDE Connect).
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.sm
+
+        ToggleTile {
+            objectName: "timerTile"
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            icon: "timer"
+            title: I18n.t("Timer")
+            subtitle: Countdown.running ? Countdown.label + (Countdown.paused ? " · " + I18n.t("paused") : "") : I18n.t("%1 min", [Config.timer.lastMinutes])
+            active: Countdown.running
+            hasDetails: true
+            onToggled: if (Countdown.running)
+                Countdown.togglePause()
+            else
+                Countdown.start(Config.timer.lastMinutes * 60)
+            onDetailsRequested: ShellState.controlCenterPage = "timer"
+        }
+        ToggleTile {
+            objectName: "phoneTile"
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            visible: Config.phone.enabled
+            icon: Phone.connected ? Phone.batteryIcon : "smartphone"
+            title: Phone.device ? Phone.device.name : I18n.t("Phone")
+            subtitle: Phone.connected ? (Phone.device.charge >= 0 ? Phone.device.charge + "%" : I18n.t("Connected")) : Phone.available ? I18n.t("Not connected") : I18n.t("Set up")
+            active: Phone.connected
+            hasDetails: true
+            onToggled: ShellState.controlCenterPage = "phone"
+            onDetailsRequested: ShellState.controlCenterPage = "phone"
+        }
+    }
+
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.sm

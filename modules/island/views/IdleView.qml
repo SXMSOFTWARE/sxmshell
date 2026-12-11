@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import qs.core
 import qs.components
 import qs.components.mascot
 import qs.services
@@ -46,8 +47,42 @@ Row {
         color: Theme.colors.accent
     }
 
+    // A running timer: a small ring and the time left (a click pauses).
+    Item {
+        objectName: "islandTimer"
+        visible: Countdown.running
+        anchors.verticalCenter: parent.verticalCenter
+        width: visible ? timerRow.implicitWidth : 0
+        height: timerRow.implicitHeight
+
+        Row {
+            id: timerRow
+            spacing: Theme.spacing.xs
+
+            CircularGauge {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16
+                height: 16
+                value: Countdown.progress
+            }
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: (Countdown.phase === "short" || Countdown.phase === "long" ? I18n.t("break") + " " : Countdown.mode === "pomodoro" ? I18n.t("work") + " " : "") + Countdown.label + (Countdown.paused ? " ‖" : "")
+                font.family: Theme.font.mono
+                font.weight: Font.Medium
+                color: Countdown.justFinished ? Theme.colors.accent : Theme.colors.onSurfaceVariant
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Countdown.togglePause()
+        }
+    }
+
     // During a focus session the time left stands where the date was.
     StyledText {
+        visible: !Countdown.running
         anchors.verticalCenter: parent.verticalCenter
         text: Focus.active ? "focus " + Focus.label : Time.date
         font.family: Focus.active ? Theme.font.mono : Theme.font.family

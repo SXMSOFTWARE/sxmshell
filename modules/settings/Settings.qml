@@ -22,12 +22,16 @@ OverlayWindow {
         { id: "appearance", label: I18n.t("Appearance"), icon: "palette" },
         { id: "layout", label: I18n.t("Layout"), icon: "dashboard" },
         { id: "displays", label: I18n.t("Displays"), icon: "monitor" },
+        { id: "windows", label: I18n.t("Windows"), icon: "select_window" },
         { id: "disks", label: I18n.t("Disks"), icon: "hard_drive" },
         { id: "dock", label: I18n.t("Dock and launcher"), icon: "space_dashboard" },
         { id: "widgets", label: I18n.t("Widgets"), icon: "widgets" },
         { id: "mascot", label: I18n.t("Mascot"), icon: "pets" },
         { id: "notifications", label: I18n.t("Notifications"), icon: "notifications" },
         { id: "clock", label: I18n.t("Clock and weather"), icon: "calendar_month" },
+        { id: "media", label: I18n.t("Music"), icon: "music_note" },
+        { id: "phone", label: I18n.t("Phone"), icon: "smartphone" },
+        { id: "accessibility", label: I18n.t("Accessibility"), icon: "accessibility_new" },
         { id: "system", label: I18n.t("System"), icon: "memory" },
         { id: "keys", label: I18n.t("Shortcuts"), icon: "keyboard" },
         { id: "about", label: I18n.t("About"), icon: "info" }
@@ -271,57 +275,70 @@ OverlayWindow {
                         }
                     }
 
-                    Repeater {
-                        model: root.pages
+                    // The pages, scrolling when the window is short.
+                    Flickable {
+                        id: navFlick
+                        objectName: "settingsNav"
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        contentHeight: navColumn.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        Rectangle {
-                            id: nav
+                        ColumnLayout {
+                            id: navColumn
+                            width: navFlick.width
+                            spacing: 2
 
-                            required property var modelData
-                            readonly property bool active: root.current.id === modelData.id
+                            Repeater {
+                                model: root.pages
 
-                            Layout.fillWidth: true
-                            implicitHeight: 34
-                            radius: Theme.shape.medium
-                            color: active ? Theme.colors.surfaceContainerHigh : "transparent"
+                                Rectangle {
+                                    id: nav
 
-                            StateLayer {
-                                radius: nav.radius
-                                onClicked: ShellState.settingsPage = nav.modelData.id
-                            }
+                                    required property var modelData
+                                    readonly property bool active: root.current.id === modelData.id
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: Theme.spacing.sm
-                                anchors.rightMargin: Theme.spacing.sm
-                                spacing: Theme.spacing.sm
-
-                                Icon {
-                                    icon: nav.modelData.icon
-                                    size: 18
-                                    color: nav.active ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
-                                }
-                                StyledText {
                                     Layout.fillWidth: true
-                                    text: nav.modelData.label
-                                    color: nav.active ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
-                                }
-                            }
+                                    implicitHeight: 34
+                                    radius: Theme.shape.medium
+                                    color: active ? Theme.colors.surfaceContainerHigh : "transparent"
 
-                            Rectangle {
-                                visible: nav.active
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 2
-                                height: 14
-                                radius: 1
-                                color: Theme.colors.accent
+                                    StateLayer {
+                                        radius: nav.radius
+                                        onClicked: ShellState.settingsPage = nav.modelData.id
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: Theme.spacing.sm
+                                        anchors.rightMargin: Theme.spacing.sm
+                                        spacing: Theme.spacing.sm
+
+                                        Icon {
+                                            icon: nav.modelData.icon
+                                            size: 18
+                                            color: nav.active ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
+                                        }
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: nav.modelData.label
+                                            color: nav.active ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: nav.active
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 2
+                                        height: 14
+                                        radius: 1
+                                        color: Theme.colors.accent
+                                    }
+                                }
                             }
                         }
-                    }
-
-                    Item {
-                        Layout.fillHeight: true
                     }
 
                     RowLayout {

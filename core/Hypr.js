@@ -18,6 +18,9 @@ function luaDispatch(cmd) {
     m = /^focuswindow (address:0x[0-9a-fA-F]+)$/.exec(s);
     if (m)
         return 'hl.dsp.focus({ window = "' + m[1] + '" })';
+    m = /^closewindow (address:0x[0-9a-fA-F]+)$/.exec(s);
+    if (m)
+        return 'hl.dsp.window.close({ window = "' + m[1] + '" })';
     if (s === "exit")
         return "hl.dsp.exit()";
     return "";

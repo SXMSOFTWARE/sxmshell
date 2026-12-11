@@ -29,13 +29,28 @@ Singleton {
             surface: Config.theme.colors.surface
         })
 
-    readonly property var roles: ColorUtils.generate(preset, overrides, dark, Config.theme.surfaceTint)
+    // Settings -> Accessibility.
+    readonly property bool highContrast: Config.accessibility.highContrast
+    readonly property bool reduceMotion: Config.accessibility.reduceMotion
+
+    readonly property var roles: contrast(ColorUtils.generate(preset, overrides, dark, Config.theme.surfaceTint))
+
+    // High contrast: secondary text and outlines as strong as the text.
+    function contrast(r) {
+        if (!highContrast)
+            return r;
+        return Object.assign({}, r, {
+            onSurfaceVariant: r.onSurface,
+            outline: r.onSurface,
+            outlineVariant: String(Qt.tint(r.surface, alpha(r.onSurface, 0.55)))
+        });
+    }
 
     // Solid or glass: panel and popup opacity, rim and top light.
     readonly property var material: Material.surfaces(Config.theme.material, Config.theme.transparency)
     readonly property bool glass: material.glass
     // 0..1 opacity used by panels and popups.
-    readonly property real panelOpacity: material.panel
+    readonly property real panelOpacity: highContrast ? 1 : material.panel
 
     // Colour roles (Material 3 names: primary, onPrimary, surfaceContainer, ...).
     // A plain JS object on purpose: as QtObject properties, names like
@@ -43,7 +58,7 @@ Singleton {
     readonly property var colors: Object.assign({}, roles, {
             // Translucent backgrounds for layer-shell surfaces.
             panel: alpha(roles.surface, panelOpacity),
-            popup: alpha(roles.surfaceContainerLow, material.popup)
+            popup: alpha(roles.surfaceContainerLow, highContrast ? 1 : material.popup)
         })
 
     readonly property QtObject shape: QtObject {
@@ -82,7 +97,7 @@ Singleton {
     }
 
     readonly property QtObject anim: QtObject {
-        readonly property real speed: Math.max(0, Config.theme.animationSpeed)
+        readonly property real speed: root.reduceMotion ? 0 : Math.max(0, Config.theme.animationSpeed)
         readonly property bool enabled: speed > 0
         readonly property int fast: root.duration(120)
         readonly property int medium: root.duration(240)
@@ -110,7 +125,7 @@ Singleton {
 
     // Animation length: scales with theme.animationSpeed (0 = no animation).
     function duration(ms) {
-        const s = Math.max(0, Config.theme.animationSpeed);
+        const s = reduceMotion ? 0 : Math.max(0, Config.theme.animationSpeed);
         return s <= 0 ? 0 : Math.round(ms * timeScale / s);
     }
 

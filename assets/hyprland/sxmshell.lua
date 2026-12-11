@@ -62,6 +62,10 @@ local defaults = {
     { "wallpaper",         "SUPER + W",         function() return action("wallpaper", "wallpaper toggle") end },
     { "overview",          "SUPER + TAB",       function() return action("overview", "overview toggle") end },
     { "overview-2",        "SUPER + O",         function() return action("overview", "overview toggle") end },
+    { "switcher",          "ALT + TAB",         function() return action("switcher", "switcher next") end },
+    { "switcher-back",     "ALT + SHIFT + TAB", function() return action("switcher-back", "switcher previous") end },
+    { "zoom-in",           "SUPER + EQUAL",     function() return action("zoom-in", "zoom zoomIn") end },
+    { "zoom-out",          "SUPER + MINUS",     function() return action("zoom-out", "zoom zoomOut") end },
     { "workspace-new",     "SUPER + N",         function() return action("workspace-new", "workspaces create") end },
     { "dnd",               "SUPER + SHIFT + N", function() return action("dnd", "notifications toggleDnd") end },
     { "focus",             "SUPER + SHIFT + F", function() return action("focus", "focus toggle") end },
@@ -140,6 +144,14 @@ for _, e in ipairs(user.extra) do
     end
 end
 
+-- Alt+Tab: letting go of Alt goes to the picked window (the switcher also
+-- sees the key itself once it has the keyboard; this covers a quick tap).
+if not (type(user.keys["switcher"]) == "string" and user.keys["switcher"] == "") then
+    try("switcher release", function()
+        hl.bind("ALT + ALT_L", action("switcher-commit", "switcher commit"), { release = true })
+    end)
+end
+
 -- Right Ctrl types what AltGr types (@ with Right Ctrl + Q on a Turkish
 -- keyboard), added to the keyboard options already set.
 if user.altgr_right_ctrl then
@@ -175,6 +187,7 @@ local instant = {
     "launcher", "controlcenter", "settings", "clipboard", "screenshot",
     "screenshot-countdown", "screenshot-editor", "record-picker", "wallpaper", "power", "updates",
     "overview", "polkit", "notifications", "menu", "widget-customize",
+    "switcher", "welcome",
 }
 for _, ns in ipairs(instant) do
     try("layer rule " .. ns, function()
@@ -207,6 +220,76 @@ local function optional(name, what)
 end
 optional("sxmshell-theme", "theme")
 optional("sxmshell-monitors", "displays")
+
+-- Settings -> Windows and Accessibility: touchpad gestures, window rules
+-- and the magnifier, as data in sxmshell-extras.lua (core/HyprExtras.js).
+local shell_actions = { overview = true, launcher = true, controlcenter = true, notifications = true, switcher = true, lock = true }
+local ipc_for = { overview = "overview toggle", launcher = "launcher toggle", controlcenter = "controlcenter toggle",
+    notifications = "notifications toggle", switcher = "switcher next", lock = "lock lock" }
+local function gesture_action(name)
+    if name == "workspace" then
+        return "workspace"
+    elseif shell_actions[name] then
+        return action(name, ipc_for[name])
+    elseif name == "close" then
+        return hl.dsp.window.close()
+    elseif name == "fullscreen" then
+        return hl.dsp.window.fullscreen({ mode = "fullscreen" })
+    elseif name == "float" then
+        return hl.dsp.window.float({ action = "toggle" })
+    end
+    return nil
+end
+try("extras", function()
+    package.loaded["sxmshell-extras"] = nil
+    local ok, data = pcall(require, "sxmshell-extras")
+    if not ok then
+        if tostring(data):find("module 'sxmshell-extras' not found", 1, true) then
+            return
+        end
+        error(data, 0)
+    end
+    if type(data) ~= "table" then
+        return
+    end
+    if type(data.zoom) == "number" then
+        try("magnifier", function()
+            hl.config({ cursor = { zoom_factor = data.zoom } })
+        end)
+    end
+    for i, g in ipairs(type(data.gestures) == "table" and data.gestures or {}) do
+        try("gesture " .. tostring(g.fingers) .. " " .. tostring(g.direction), function()
+            if type(hl.gesture) ~= "function" then
+                error("this Hyprland has no hl.gesture", 0)
+            end
+            local a = gesture_action(g.action)
+            if a ~= nil then
+                hl.gesture({ fingers = g.fingers, direction = g.direction, action = a })
+            end
+        end)
+    end
+    for i, r in ipairs(type(data.rules) == "table" and data.rules or {}) do
+        try("window rule " .. tostring(r.class), function()
+            if type(hl.window_rule) ~= "function" then
+                error("this Hyprland has no hl.window_rule", 0)
+            end
+            local rule = { name = "sxmshell-rule-" .. i, match = { class = r.class } }
+            if type(r.workspace) == "number" and r.workspace > 0 then
+                rule.workspace = tostring(r.workspace) .. (r.silent and " silent" or "")
+            end
+            if r.float then
+                rule.float = true
+            end
+            if r.pin then
+                rule.pin = true
+            end
+            if type(r.opacity) == "number" and r.opacity < 1 then
+                rule.opacity = tostring(r.opacity)
+            end
+            hl.window_rule(rule)
+        end)
+    end
+end)
 
 if #problems > 0 then
     for _, p in ipairs(problems) do

@@ -24,7 +24,7 @@ Scope {
             inactive: hex(Theme.colors.outlineVariant),
             rounding: Theme.shape.large,
             // Off for game mode and the "off" preset.
-            animations: { enabled: Config.theme.windowAnimations !== "off" && !GameMode.active, preset: Config.theme.windowAnimations }
+            animations: { enabled: Config.theme.windowAnimations !== "off" && !GameMode.active && !Config.accessibility.reduceMotion, preset: Config.theme.windowAnimations }
         };
         if (Config.theme.applyCompositorBlur) {
             const g = Theme.material.blur;

@@ -81,6 +81,15 @@ Scope {
         source: Qt.resolvedUrl("modules/overview/Overview.qml")
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/switcher/Switcher.qml")
+    }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/hotcorners/HotCorners.qml")
+    }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/welcome/Welcome.qml")
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/lock/Lock.qml")
     }
 
@@ -106,5 +115,11 @@ Scope {
         // The remembered live wallpaper plays again (once settings and
         // screens are there).
         LiveWallpaper.start();
+        // Gestures, window rules and the magnifier in Hyprland; the
+        // graphics driver check; the phone; the shell's own updates.
+        HyprExtras.start();
+        GpuDriver.check();
+        Phone.refresh();
+        ShellUpdate.start();
     }
 }

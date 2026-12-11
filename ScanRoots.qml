@@ -28,6 +28,9 @@ import qs.modules.notifcenter
 import qs.modules.notifications
 import qs.modules.osd
 import qs.modules.overview
+import qs.modules.switcher
+import qs.modules.hotcorners
+import qs.modules.welcome
 import qs.modules.polkit
 import qs.modules.power
 import qs.modules.screenshot

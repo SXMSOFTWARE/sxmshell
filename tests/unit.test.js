@@ -2306,25 +2306,230 @@ test("parseForecast keeps today's sunrise and sunset", () => {
 const UD = load("core/UserDirs.js");
 test("user-dirs.dirs gives the localized folders", () => {
     const text = '# comment\nXDG_PICTURES_DIR="$HOME/Resimler"\nXDG_VIDEOS_DIR="$HOME/Videolar"\nXDG_DESKTOP_DIR="$HOME/"\n';
-    const d = UD.parse(text, "/home/enes");
-    assert.strictEqual(d.PICTURES, "/home/enes/Resimler");
-    assert.strictEqual(d.VIDEOS, "/home/enes/Videolar");
-    assert.strictEqual(d.DESKTOP, "/home/enes");
+    const d = UD.parse(text, "/home/user");
+    assert.strictEqual(d.PICTURES, "/home/user/Resimler");
+    assert.strictEqual(d.VIDEOS, "/home/user/Videolar");
+    assert.strictEqual(d.DESKTOP, "/home/user");
     assert.strictEqual(UD.parse("", "/h").PICTURES, "/h/Pictures");
     assert.strictEqual(UD.parse('XDG_VIDEOS_DIR="/data/vid"', "/h").VIDEOS, "/data/vid");
 });
 test("wallpaper folders: the chosen one, then the pictures folder and its Wallpapers", () => {
-    assert.deepStrictEqual(plain(UD.folders("/home/enes/Pictures/Wallpapers", "/home/enes/Resimler")),
-        ["/home/enes/Pictures/Wallpapers", "/home/enes/Resimler/Wallpapers", "/home/enes/Resimler"]);
-    assert.deepStrictEqual(plain(UD.folders("/home/enes/Resimler", "/home/enes/Resimler/")),
-        ["/home/enes/Resimler", "/home/enes/Resimler/Wallpapers"]);
+    assert.deepStrictEqual(plain(UD.folders("/home/user/Pictures/Wallpapers", "/home/user/Resimler")),
+        ["/home/user/Pictures/Wallpapers", "/home/user/Resimler/Wallpapers", "/home/user/Resimler"]);
+    assert.deepStrictEqual(plain(UD.folders("/home/user/Resimler", "/home/user/Resimler/")),
+        ["/home/user/Resimler", "/home/user/Resimler/Wallpapers"]);
 });
 test("the default English folder follows the user's own", () => {
-    assert.strictEqual(UD.localize("~/Videos/Recordings", "~/Videos", "/home/enes/Videolar", "/home/enes"), "/home/enes/Videolar/Recordings");
-    assert.strictEqual(UD.localize("~/Pictures/Screenshots", "~/Pictures", "/home/enes/Resimler", "/home/enes"), "/home/enes/Resimler/Screenshots");
+    assert.strictEqual(UD.localize("~/Videos/Recordings", "~/Videos", "/home/user/Videolar", "/home/user"), "/home/user/Videolar/Recordings");
+    assert.strictEqual(UD.localize("~/Pictures/Screenshots", "~/Pictures", "/home/user/Resimler", "/home/user"), "/home/user/Resimler/Screenshots");
     // A folder the user chose stays.
-    assert.strictEqual(UD.localize("~/Clips", "~/Videos", "/home/enes/Videolar", "/home/enes"), "/home/enes/Clips");
-    assert.strictEqual(UD.localize("/data/rec", "~/Videos", "/home/enes/Videolar", "/home/enes"), "/data/rec");
+    assert.strictEqual(UD.localize("~/Clips", "~/Videos", "/home/user/Videolar", "/home/user"), "/home/user/Clips");
+    assert.strictEqual(UD.localize("/data/rec", "~/Videos", "/home/user/Videolar", "/home/user"), "/data/rec");
+});
+
+// --- Alt+Tab switcher ----------------------------------------------------------
+const SW = load("core/Switcher.js");
+const swClients = JSON.stringify([
+    { address: "0xa", mapped: true, hidden: false, workspace: { id: 1 }, monitor: 0, class: "kitty", title: "fish", focusHistoryID: 0, size: [800, 600] },
+    { address: "0xb", mapped: true, hidden: false, workspace: { id: 2 }, monitor: 1, class: "firefox", title: "Web", focusHistoryID: 2, size: [1, 1] },
+    { address: "0xc", mapped: true, hidden: false, workspace: { id: 1 }, monitor: 0, class: "code", title: "Code", focusHistoryID: 1, size: [1, 1] },
+    { address: "0xd", mapped: true, hidden: false, workspace: { id: -98 }, monitor: 0, class: "scratch", focusHistoryID: 3 },
+    { address: "0xe", mapped: false, hidden: false, workspace: { id: 1 }, monitor: 0, class: "ghost", focusHistoryID: 4 }
+]);
+test("switcher lists windows by last use, without special or unmapped ones", () => {
+    assert.deepStrictEqual(plain(SW.build(swClients).map(w => w.cls)), ["kitty", "code", "firefox"]);
+    assert.deepStrictEqual(plain(SW.build(swClients, { scope: "workspace", workspace: 1 }).map(w => w.cls)), ["kitty", "code"]);
+    assert.deepStrictEqual(plain(SW.build(swClients, { scope: "monitor", monitor: 1 }).map(w => w.cls)), ["firefox"]);
+    assert.strictEqual(SW.build("junk").length, 0);
+});
+test("closing a window by address in Lua", () => {
+    const HY = load("core/Hypr.js");
+    assert.strictEqual(HY.luaDispatch("closewindow address:0x5f2a"), 'hl.dsp.window.close({ window = "address:0x5f2a" })');
+    assert.strictEqual(HY.luaDispatch("closewindow address:0x5f2a; os.exit()"), "");
+});
+test("switcher starts on the previous window and wraps", () => {
+    assert.strictEqual(SW.first(3), 1);
+    assert.strictEqual(SW.first(1), 0);
+    assert.strictEqual(SW.step(2, 3, 1), 0);
+    assert.strictEqual(SW.step(0, 3, -1), 2);
+    assert.strictEqual(SW.step(0, 0, 1), 0);
+    assert.ok(SW.sameAddress("0xABC", "abc"));
+    assert.ok(!SW.sameAddress("", ""));
+});
+
+// --- Graphics driver status -------------------------------------------------
+const DS = load("core/DriverStatus.js");
+test("lockdown mode is the bracketed choice", () => {
+    assert.strictEqual(DS.lockdownMode("none [integrity] confidentiality"), "integrity");
+    assert.strictEqual(DS.lockdownMode(""), "none");
+});
+test("an NVIDIA card refused by lockdown is 'blocked'", () => {
+    const s = DS.parse("gpu\t0000:01:00.0\t0x10de\t\tGA107 [GeForce RTX 3050]\ncard\tsimple-framebuffer\nlockdown\tintegrity\nsecureboot\t1\nnvidia\t1\nsigner\tDKMS module signing key\nblocked\t1\n");
+    assert.strictEqual(s.gpus[0].vendor, "NVIDIA");
+    assert.ok(DS.onFallback(s));
+    const d = DS.diagnose(s);
+    assert.strictEqual(d.state, "blocked");
+    assert.ok(DS.isProblem(d.state));
+    assert.ok(d.steps.length >= 2);
+});
+test("driver states: missing, nouveau, ok, fallback", () => {
+    assert.strictEqual(DS.diagnose(DS.parse("gpu\ta\t10de\t\tX\ncard\tsimple-framebuffer\nnvidia\t0\n")).state, "missing");
+    assert.strictEqual(DS.diagnose(DS.parse("gpu\ta\t10de\tnouveau\tX\ncard\tnouveau\n")).state, "nouveau");
+    assert.strictEqual(DS.diagnose(DS.parse("gpu\ta\t10de\tnvidia\tX\ncard\tnvidia\n")).state, "ok");
+    assert.strictEqual(DS.diagnose(DS.parse("gpu\ta\t1002\tamdgpu\tX\ncard\tamdgpu\ncard\tsimple-framebuffer\n")).state, "ok");
+    assert.strictEqual(DS.diagnose(DS.parse("gpu\ta\t8086\t\tX\ncard\tsimpledrm\n")).state, "fallback");
+    assert.strictEqual(DS.diagnose(DS.parse("gpu\ta\t10de\t\tX\ncard\tsimple-framebuffer\nnvidia\t1\nlockdown\tnone\n")).state, "fallback");
+    assert.ok(!DS.isProblem("nouveau"));
+});
+
+test("no driver step loads a module by hand while the desktop runs (that froze the screen)", () => {
+    const cases = [
+        "gpu\ta\t10de\t\tX\ncard\tsimple-framebuffer\nnvidia\t1\nlockdown\tintegrity\nblocked\t1\n",
+        "gpu\ta\t10de\t\tX\ncard\tsimple-framebuffer\nnvidia\t1\nlockdown\tnone\n",
+        "gpu\ta\t10de\t\tX\ncard\tsimple-framebuffer\nnvidia\t0\n"
+    ];
+    for (const c of cases)
+        for (const step of DS.diagnose(DS.parse(c)).steps)
+            assert.ok(!/modprobe|insmod/.test(step), step);
+});
+
+// --- Lyrics -----------------------------------------------------------------
+const LY = load("core/Lyrics.js");
+test("LRC lines with several stamps, fractions and an offset", () => {
+    const l = LY.parseLrc("[ar:M83]\n[offset:+500]\n[00:01.50]First\n[00:10][00:20.25]Chorus\n[00:05:5]Third\nno stamp\n");
+    assert.deepStrictEqual(plain(l.map(x => x.text)), ["First", "Third", "Chorus", "Chorus"]);
+    assert.ok(Math.abs(l[0].time - 1.0) < 1e-9);
+    assert.ok(Math.abs(l[1].time - 5.0) < 1e-9);
+    assert.ok(Math.abs(l[3].time - 19.75) < 1e-9);
+});
+test("the line at a position", () => {
+    const l = LY.parseLrc("[00:01]a\n[00:05]b\n[00:09]c\n");
+    assert.strictEqual(LY.lineAt(l, 0.5), -1);
+    assert.strictEqual(LY.lineAt(l, 5), 1);
+    assert.strictEqual(LY.lineAt(l, 100), 2);
+    assert.strictEqual(LY.lineAt([], 3), -1);
+});
+test("lrclib answers, urls, cache keys and sidecar files", () => {
+    const r = LY.fromLrclib(JSON.stringify({ syncedLyrics: "[00:02]hi", plainLyrics: "hi", instrumental: false }));
+    assert.strictEqual(r.lines.length, 1);
+    assert.strictEqual(LY.fromLrclib("<html>").lines.length, 0);
+    assert.strictEqual(LY.fromLrclib("null").plain, "");
+    const u = LY.lrclibUrl("Barış Manço", "Dağlar & Dağlar", "", 243.4);
+    assert.ok(u.indexOf("track_name=Da%C4%9Flar%20%26%20Da%C4%9Flar") > 0 && u.endsWith("duration=243"));
+    assert.strictEqual(LY.cacheKey("Barış Manço", "Dağlar Dağlar!"), "barış_manço_dağlar_dağlar");
+    assert.strictEqual(LY.sidecar("file:///music/a%20b.flac"), "/music/a b.lrc");
+    assert.strictEqual(LY.sidecar("https://x/y.mp3"), "");
+});
+
+// --- Timer / Pomodoro -------------------------------------------------------
+const TI = load("core/Timer.js");
+test("durations in several spellings", () => {
+    assert.strictEqual(TI.parse("10"), 600);
+    assert.strictEqual(TI.parse("90s"), 90);
+    assert.strictEqual(TI.parse("1h30"), 5400);
+    assert.strictEqual(TI.parse("1h 30m"), 5400);
+    assert.strictEqual(TI.parse("2 dk"), 120);
+    assert.strictEqual(TI.parse("5:00"), 300);
+    assert.strictEqual(TI.parse("1:02:03"), 3723);
+    assert.strictEqual(TI.parse("1:75"), 0);
+    assert.strictEqual(TI.parse("ten"), 0);
+    assert.strictEqual(TI.parse("10x"), 0);
+});
+test("time format and pomodoro rounds", () => {
+    assert.strictEqual(TI.format(75), "1:15");
+    assert.strictEqual(TI.format(3725), "1:02:05");
+    assert.strictEqual(TI.format(-3), "0:00");
+    const cfg = { work: 25, shortBreak: 5, longBreak: 15, every: 2 };
+    let p = TI.next("work", 0, cfg);
+    assert.deepStrictEqual(plain(p), { phase: "short", done: 1, seconds: 300 });
+    p = TI.next("short", 1, cfg);
+    assert.deepStrictEqual(plain(p), { phase: "work", done: 1, seconds: 1500 });
+    p = TI.next("work", 1, cfg);
+    assert.strictEqual(p.phase, "long");
+    assert.strictEqual(TI.progress(25, 100), 0.75);
+});
+
+test("launcher: 'timer 10m' is the timer mode", () => {
+    const LMx = load("core/LauncherModes.js");
+    assert.deepStrictEqual(plain(LMx.mode("timer 10m")), { kind: "timer", text: "10m" });
+    assert.deepStrictEqual(plain(LMx.mode("Zamanlayıcı 5")), { kind: "timer", text: "5" });
+    assert.deepStrictEqual(plain(LMx.mode("timer")), { kind: "timer", text: "" });
+    assert.strictEqual(LMx.mode("timeshift").kind, "apps");
+});
+
+// --- Phone (KDE Connect) ----------------------------------------------------
+const PH = load("core/Phone.js");
+test("phone devices: reachable paired first, battery read", () => {
+    const r = PH.parse("dev\tbbb\tOld tablet\t1\t0\t-1\t0\ndev\taaa_1\tPixel 7\t1\t1\t85\t1\ndev\tbad id!\tX\t1\t1\t5\t0\n");
+    assert.ok(r.available);
+    assert.deepStrictEqual(plain(r.devices.map(d => d.id)), ["aaa_1", "bbb"]);
+    assert.strictEqual(r.devices[0].charge, 85);
+    assert.ok(r.devices[0].charging);
+    assert.strictEqual(r.devices[1].charge, -1);
+    assert.strictEqual(PH.pick(r.devices, "bbb").id, "bbb");
+    assert.strictEqual(PH.pick(r.devices, "gone").id, "aaa_1");
+    assert.strictEqual(PH.pick([], ""), null);
+    assert.ok(!PH.parse("nodaemon\n").available);
+    assert.strictEqual(PH.batteryIcon(-1, false), "smartphone");
+    assert.strictEqual(PH.batteryIcon(50, true), "battery_charging_full");
+});
+
+// --- Hyprland extras: gestures, window rules, zoom ---------------------------
+const HX = load("core/HyprExtras.js");
+test("gestures are checked and deduplicated", () => {
+    const g = HX.cleanGestures([
+        { fingers: 3, direction: "horizontal", action: "workspace" },
+        { fingers: 3, direction: "up", action: "workspace" },
+        { fingers: 3, direction: "up", action: "overview" },
+        { fingers: 3, direction: "up", action: "launcher" },
+        { fingers: 9, direction: "down", action: "overview" },
+        { fingers: 4, direction: "down", action: "rm -rf" }
+    ]);
+    assert.deepStrictEqual(plain(g.map(x => x.fingers + x.direction + x.action)), ["3horizontalworkspace", "3upoverview"]);
+});
+test("window rules: an exact app match, odd input dropped", () => {
+    const r = HX.cleanRules([
+        { app: "org.gnome.Nautilus", workspace: 3, silent: true },
+        { app: "firefox", float: true, pin: true, opacity: 0.9 },
+        { app: "bad\"; os.exit()", workspace: 2 },
+        { app: "nothing-set" },
+        { app: "kitty", pin: true, workspace: 2 }
+    ]);
+    assert.strictEqual(r.length, 3);
+    assert.strictEqual(HX.exact("org.gnome.Nautilus"), "^(org\\.gnome\\.Nautilus)$");
+    assert.ok(!r[2].pin, "pin needs float");
+    const lua = HX.luaData({ gestures: [{ fingers: 3, direction: "up", action: "overview" }], rules: r, zoom: 2 });
+    assert.ok(lua.indexOf('{ fingers = 3, direction = "up", action = "overview" }') > 0);
+    assert.ok(lua.indexOf('class = "^(org\\\\.gnome\\\\.Nautilus)$", workspace = 3, silent = true') > 0, lua);
+    assert.ok(lua.indexOf("zoom = 2,") > 0);
+    const conf = HX.confBatch({ gestures: [{ fingers: 4, direction: "down", action: "close" }], rules: r, zoom: 1 });
+    assert.ok(conf.indexOf("keyword gesture 4,down,dispatcher,killactive") >= 0);
+    assert.ok(conf.indexOf("keyword windowrulev2 workspace 3 silent,class:^(org\\.gnome\\.Nautilus)$") >= 0);
+    assert.ok(conf.indexOf("keyword windowrulev2 opacity 0.9,class:^(firefox)$") >= 0);
+    assert.ok(conf.endsWith("keyword cursor:zoom_factor 1"));
+});
+test("zoom stays between 1 and 5; open apps listed once", () => {
+    assert.strictEqual(HX.cleanZoom(0.5), 1);
+    assert.strictEqual(HX.cleanZoom(9), 5);
+    assert.strictEqual(HX.cleanZoom("1.5"), 1.5);
+    assert.deepStrictEqual(plain(HX.openApps(swClients)), ["code", "firefox", "ghost", "kitty", "scratch"]);
+    assert.strictEqual(HX.openApps("x").length, 0);
+});
+
+// --- Self update ------------------------------------------------------------
+const SU = load("core/SelfUpdate.js");
+test("self update states", () => {
+    const r = SU.parse("branch main\nhead 0123456789abcdef\nbehind 3\nahead 0\ndirty 0\nlog Add lyrics\nlog Fix dock\n");
+    assert.strictEqual(r.behind, 3);
+    assert.strictEqual(r.head, "0123456789ab");
+    assert.deepStrictEqual(plain(r.log), ["Add lyrics", "Fix dock"]);
+    assert.strictEqual(SU.state(r), "available");
+    assert.strictEqual(SU.state(SU.parse("behind 0\n")), "up-to-date");
+    assert.strictEqual(SU.state(SU.parse("behind 2\ndirty 1\n")), "local-changes");
+    assert.strictEqual(SU.state(SU.parse("behind 2\nahead 1\n")), "diverged");
+    const e = SU.parse("error not a git checkout\n");
+    assert.strictEqual(SU.state(e), "error");
+    assert.strictEqual(e.error, "not a git checkout");
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

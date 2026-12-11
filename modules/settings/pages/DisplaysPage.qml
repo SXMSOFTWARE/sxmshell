@@ -65,6 +65,13 @@ ColumnLayout {
                 text: I18n.t("The screen is \"Unknown\", has one low resolution and other screens are missing: the system's basic picture driver runs instead of the card's. This is not a setting; after a kernel or driver update the driver often does not match the kernel. Nothing is applied here until it is fixed, so your screens' settings stay. Check with: lspci -k | grep -A3 VGA")
                 color: Theme.colors.onSurfaceVariant
             }
+            TextButton {
+                objectName: "noDriverWhy"
+                Layout.topMargin: Theme.spacing.xs
+                text: I18n.t("Why, and what to do")
+                icon: "arrow_forward"
+                onClicked: ShellState.settingsPage = "system"
+            }
         }
     }
 

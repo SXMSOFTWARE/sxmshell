@@ -10,6 +10,7 @@ import qs.core
 import qs.services
 import qs.themes
 import "../../core/LauncherModes.js" as LM
+import "../../core/Timer.js" as TM
 
 // What the launcher shows for a prefix:
 //   =  the result, Enter copies it      :  emoji, Enter copies one
@@ -20,10 +21,12 @@ Item {
     property var mode: ({ kind: "apps", text: "" })
     property int currentIndex: 0
     readonly property real result: mode.kind === "calc" ? LM.calc(mode.text) : NaN
+    // timer: the length typed ("" = Pomodoro).
+    readonly property int timerSeconds: mode.kind === "timer" ? TM.parse(mode.text) : 0
     readonly property var emoji: mode.kind === "emoji" ? LM.searchEmoji(Emoji.list, mode.text, 64) : []
     property var files: []
     readonly property string webUrl: mode.kind === "web" ? LM.webUrl(Config.launcher.searchUrl, mode.text) : ""
-    readonly property int count: mode.kind === "calc" ? (isNaN(result) ? 0 : 1) : mode.kind === "emoji" ? emoji.length : mode.kind === "files" ? files.length : mode.kind === "web" ? (mode.text !== "" && webUrl !== "" ? 1 : 0) : 0
+    readonly property int count: mode.kind === "calc" ? (isNaN(result) ? 0 : 1) : mode.kind === "emoji" ? emoji.length : mode.kind === "files" ? files.length : mode.kind === "web" ? (mode.text !== "" && webUrl !== "" ? 1 : 0) : mode.kind === "timer" ? (timerSeconds > 0 || mode.text === "" ? 1 : 0) : 0
     readonly property int columns: 10
 
     // Something was done; the launcher closes.
@@ -53,6 +56,11 @@ Item {
             Quickshell.execDetached(["xdg-open", files[currentIndex]]);
         } else if (mode.kind === "web") {
             Quickshell.execDetached(["xdg-open", webUrl]);
+        } else if (mode.kind === "timer") {
+            if (timerSeconds > 0)
+                Countdown.start(timerSeconds);
+            else
+                Countdown.pomodoro();
         }
         done();
     }
@@ -100,6 +108,26 @@ Item {
             text: I18n.t("Enter copies it")
             font.pixelSize: Theme.font.small
             color: Theme.colors.outline
+        }
+    }
+
+    // timer 10m
+    Column {
+        objectName: "timerMode"
+        anchors.centerIn: parent
+        visible: root.mode.kind === "timer"
+        spacing: Theme.spacing.sm
+
+        Icon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            icon: root.mode.text === "" ? "nest_clock_farsight_analog" : "timer"
+            size: 32
+            color: Theme.colors.outline
+        }
+        StyledText {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.mode.text === "" ? I18n.t("Enter starts a Pomodoro; or type a length: 10, 1h30, 90s") : root.timerSeconds > 0 ? I18n.t("Enter starts a %1 timer", [TM.format(root.timerSeconds)]) : I18n.t("Not a length: try 10, 10m, 1h30, 90s or 5:00")
+            color: root.count > 0 ? Theme.colors.onSurfaceVariant : Theme.colors.outline
         }
     }
 

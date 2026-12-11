@@ -1,0 +1,90 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+import qs.core
+import "../core/SelfUpdate.js" as SU
+
+// The shell's own updates from its git checkout: looked for every few
+// hours (Settings -> About), applied with one click (fast-forward only;
+// Quickshell then reloads the changed files by itself).
+Singleton {
+    id: root
+
+    property var result: SU.parse("behind 0")
+    readonly property string state: SU.state(result)
+    readonly property bool available: state === "available"
+    property bool checking: false
+    property bool applying: false
+    property real checkedAt: 0
+    property string applied: ""
+    property bool _told: false
+
+    // Called at login: the timers below then look for updates.
+    function start() {
+        started = true;
+    }
+    property bool started: false
+
+    function check() {
+        if (checking || applying)
+            return;
+        checking = true;
+        checker.running = true;
+    }
+    function apply() {
+        if (!available || applying)
+            return;
+        applying = true;
+        applier.running = true;
+    }
+
+    Timer {
+        running: root.started && Config.ready && Config.shellUpdates.check
+        interval: Math.max(1, Config.shellUpdates.intervalHours) * 3600000
+        repeat: true
+        onTriggered: root.check()
+    }
+    // A while after login, not during it.
+    Timer {
+        running: root.started && Config.ready && Config.shellUpdates.check
+        interval: 90000
+        onTriggered: root.check()
+    }
+
+    Process {
+        id: checker
+        command: ["sh", Paths.script("self-update.sh"), "check"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.result = SU.parse(text);
+                root.checkedAt = Date.now();
+                root.checking = false;
+                if (root.available && !root._told) {
+                    root._told = true;
+                    Quickshell.execDetached(["notify-send", "-a", "SxMshell", "-i", "system-software-update", I18n.t("SxMshell update available"), I18n.t("%1 changes. Settings → About → Update", [root.result.behind])]);
+                }
+            }
+        }
+        onExited: root.checking = false
+    }
+    Process {
+        id: applier
+        command: ["sh", Paths.script("self-update.sh"), "apply"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const r = SU.parse(text);
+                root.applying = false;
+                if (r.ok) {
+                    root.applied = r.updated;
+                    root.result = SU.parse("behind 0");
+                } else {
+                    root.result = r;
+                }
+            }
+        }
+        onExited: root.applying = false
+    }
+}

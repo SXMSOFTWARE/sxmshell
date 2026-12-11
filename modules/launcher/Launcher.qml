@@ -187,7 +187,7 @@ OverlayWindow {
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
-                    icon: ({ command: "terminal", calc: "calculate", emoji: "mood", files: "folder_open", web: "travel_explore" })[root.lmode.kind] || "search"
+                    icon: ({ command: "terminal", calc: "calculate", emoji: "mood", files: "folder_open", web: "travel_explore", timer: "timer" })[root.lmode.kind] || "search"
                     size: 18
                     color: Theme.colors.onSurfaceVariant
                 }

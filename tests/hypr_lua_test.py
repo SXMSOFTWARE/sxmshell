@@ -17,7 +17,7 @@ LUA = next((shutil.which(n) for n in ("lua5.4", "lua", "luajit", "lua5.3") if sh
 # like a Hyprland that lacks them or rejects their arguments.
 HARNESS = r"""
 local opts = OPTIONS
-local log = { binds = {}, unbinds = {}, layer_rules = {}, on = {}, exec = {}, started = {}, configs = {} }
+local log = { binds = {}, unbinds = {}, layer_rules = {}, on = {}, exec = {}, started = {}, configs = {}, gestures = {}, window_rules = {} }
 local function act(kind, arg) return { kind = kind, arg = arg } end
 hl = {
   dsp = {
@@ -43,6 +43,8 @@ hl = {
   config = function(t) log.configs[#log.configs + 1] = t end,
 }
 if not opts.no_fullscreen then hl.dsp.window.fullscreen = function(a) return act("window.fullscreen", a) end end
+hl.window_rule = function(r) log.window_rules[#log.window_rules + 1] = r end
+if opts.gestures then hl.gesture = function(g) log.gestures[#log.gestures + 1] = g end end
 if opts.global then hl.dsp.global = function(name) return act("global", name) end end
 if opts.global_fails then hl.dsp.global = function() error("bad args") end end
 package.path = DIR .. "/?.lua;" .. EXTRA .. "/?.lua;" .. package.path
@@ -98,7 +100,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "global", "arg": "sxmshell:lock"})
         self.assertEqual(b["Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "global", "arg": "sxmshell:screenshot-screen"})
-        self.assertEqual(len(b), 51)
+        self.assertEqual(len(b), 56)
         self.assertEqual(b["SUPER + N"]["action"], {"kind": "global", "arg": "sxmshell:workspace-new"})
 
     def test_falls_back_to_ipc_without_global(self):
@@ -107,7 +109,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(b["SUPER + SHIFT + N"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call notifications toggleDnd"})
         self.assertEqual(b["SHIFT + Print"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call screenshot capture screen"})
         self.assertEqual(b["SUPER + L"]["action"], {"kind": "exec", "arg": "qs -c sxmshell ipc call lock lock"})
-        self.assertEqual(len(b), 51)
+        self.assertEqual(len(b), 56)
 
     def test_falls_back_to_ipc_when_global_rejects_arguments(self):
         b = keys(run(global_fails=True))
@@ -122,11 +124,11 @@ class Integration(unittest.TestCase):
         noanim = {r["match"]["namespace"] for r in rules if r.get("no_anim")}
         self.assertIn("^sxmshell-launcher$", noanim)
         self.assertIn("^sxmshell-overview$", noanim)
-        self.assertEqual(len(noanim), 16)
+        self.assertEqual(len(noanim), 18)
 
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
-        self.assertEqual(len(keys(log)), 51)
+        self.assertEqual(len(keys(log)), 56)
         self.assertIn("~/.config/quickshell/sxmshell/scripts/start.sh", log["exec"])
         warn = [c for c in log["exec"] if "notify-send" in c]
         self.assertEqual(len(warn), 1)
@@ -164,12 +166,46 @@ class Integration(unittest.TestCase):
         self.assertIn("SUPER + M", log["unbinds"])
         self.assertIn("SUPER + L", log["unbinds"])
 
+    def test_letting_go_of_alt_finishes_the_switcher(self):
+        b = keys(run(**{"global": True}))
+        self.assertEqual(b["ALT + TAB"]["action"], {"kind": "global", "arg": "sxmshell:switcher"})
+        self.assertEqual(b["ALT + ALT_L"]["action"], {"kind": "global", "arg": "sxmshell:switcher-commit"})
+        self.assertTrue(b["ALT + ALT_L"]["flags"].get("release"))
+        # Turned off in Settings: no release key either.
+        off = keys(run(files={"sxmshell-binds.lua": 'return { keys = { ["switcher"] = "" } }'}))
+        self.assertNotIn("ALT + TAB", off)
+        self.assertNotIn("ALT + ALT_L", off)
+
+    def test_extras_gestures_rules_and_zoom(self):
+        extras = """return {
+            gestures = { { fingers = 3, direction = "horizontal", action = "workspace" }, { fingers = 4, direction = "up", action = "overview" } },
+            rules = { { class = "^(firefox)$", workspace = 2, silent = true, float = false, pin = false, opacity = 0.9 } },
+            zoom = 2,
+        }"""
+        log = run(files={"sxmshell-extras.lua": extras}, gestures=True, **{"global": True})
+        self.assertIn({"cursor": {"zoom_factor": 2}}, log["configs"])
+        self.assertEqual(len(log["gestures"]), 2)
+        self.assertEqual(log["gestures"][0]["action"], "workspace")
+        self.assertEqual(log["gestures"][1]["action"], {"kind": "global", "arg": "sxmshell:overview"})
+        self.assertEqual(log["window_rules"][0]["match"], {"class": "^(firefox)$"})
+        self.assertEqual(log["window_rules"][0]["workspace"], "2 silent")
+        self.assertEqual(log["window_rules"][0]["opacity"], "0.9")
+        self.assertFalse([c for c in log["exec"] if "notify-send" in c])
+
+    def test_extras_on_a_hyprland_without_gestures_warn_once(self):
+        extras = 'return { gestures = { { fingers = 3, direction = "horizontal", action = "workspace" } }, rules = {}, zoom = 1 }'
+        log = run(files={"sxmshell-extras.lua": extras})
+        warn = [c for c in log["exec"] if "notify-send" in c]
+        self.assertEqual(len(warn), 1)
+        self.assertIn("gesture", warn[0])
+        self.assertEqual(len(keys(log)), 56)
+
     def test_defaults_match_the_settings_page(self):
         import re
         with open(os.path.join(ROOT, "core", "Keybinds.js")) as f:
             js = f.read()
         want = set(re.findall(r'\{ id: "[^"]+", keys: "([^"]+)"', js))
-        got = {k for k in keys(run()) if not re.match(r"SUPER \+ (SHIFT \+ |CTRL \+ )?([0-9]|mouse_(up|down)|LEFT|RIGHT)$", k)}
+        got = {k for k in keys(run()) if not re.match(r"SUPER \+ (SHIFT \+ |CTRL \+ )?([0-9]|mouse_(up|down)|LEFT|RIGHT)$", k) and k != "ALT + ALT_L"}
         self.assertEqual(got, want)
 
     def test_workspace_keys_go_anywhere_even_empty(self):

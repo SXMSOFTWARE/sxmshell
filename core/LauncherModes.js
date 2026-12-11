@@ -1,13 +1,17 @@
 .pragma library
 
 // Launcher prefixes:  =  calculator   :  emoji   /  files   ?  web search
-// and the configurable command prefix (">" by default).
+// and the configurable command prefix (">" by default). "timer 10m" (or
+// "zamanlayıcı 10") starts a timer.
 
 function mode(query, prefixes) {
     const q = query || "";
     const cmd = prefixes && prefixes.command;
     if (cmd && q.startsWith(cmd))
         return { kind: "command", text: q.slice(cmd.length) };
+    const t = /^(timer|zamanlay[ıi]c[ıi])(\s+|$)/i.exec(q);
+    if (t)
+        return { kind: "timer", text: q.slice(t[0].length).trim() };
     const kinds = { "=": "calc", ":": "emoji", "/": "files", "?": "web" };
     const k = kinds[q.charAt(0)];
     if (k)

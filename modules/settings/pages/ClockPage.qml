@@ -92,4 +92,76 @@ ColumnLayout {
             }
         }
     }
+
+    Section {
+        title: I18n.t("Timer and Pomodoro")
+        note: I18n.t("Start one from the control center, or type \"timer 10m\" in the launcher.")
+
+        SettingRow {
+            label: I18n.t("Work")
+            NumberSlider {
+                from: 5
+                to: 90
+                stepSize: 5
+                value: Config.timer.work
+                format: v => I18n.t("%1 min", [Math.round(v)])
+                onMoved: Config.timer.work = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: I18n.t("Short break")
+            NumberSlider {
+                from: 1
+                to: 30
+                stepSize: 1
+                value: Config.timer.shortBreak
+                format: v => I18n.t("%1 min", [Math.round(v)])
+                onMoved: Config.timer.shortBreak = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: I18n.t("Long break")
+            NumberSlider {
+                from: 5
+                to: 60
+                stepSize: 5
+                value: Config.timer.longBreak
+                format: v => I18n.t("%1 min", [Math.round(v)])
+                onMoved: Config.timer.longBreak = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: I18n.t("Long break after")
+            NumberSlider {
+                from: 2
+                to: 8
+                stepSize: 1
+                value: Config.timer.every
+                format: v => I18n.t("%1 rounds", [Math.round(v)])
+                onMoved: Config.timer.every = Math.round(value)
+            }
+        }
+        SettingRow {
+            label: I18n.t("Next round by itself")
+            Switch {
+                checked: Config.timer.autoNext
+                onClicked: Config.timer.autoNext = !Config.timer.autoNext
+            }
+        }
+        SettingRow {
+            label: I18n.t("Silent while working")
+            description: I18n.t("Do not disturb during work rounds")
+            Switch {
+                checked: Config.timer.focusDuringWork
+                onClicked: Config.timer.focusDuringWork = !Config.timer.focusDuringWork
+            }
+        }
+        SettingRow {
+            label: I18n.t("Chime")
+            Switch {
+                checked: Config.timer.sound
+                onClicked: Config.timer.sound = !Config.timer.sound
+            }
+        }
+    }
 }

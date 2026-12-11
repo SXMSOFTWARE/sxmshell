@@ -54,6 +54,69 @@ ColumnLayout {
     }
 
     Section {
+        title: I18n.t("Shell updates")
+        note: I18n.t("New versions come from the shell's git checkout. Only a clean fast-forward is applied: your own changes are never thrown away. Quickshell reloads the changed files by itself.")
+
+        SettingRow {
+            label: I18n.t("Look for updates")
+            description: ShellUpdate.checking ? I18n.t("Looking…") : ShellUpdate.applied !== "" ? I18n.t("Updated (%1)", [ShellUpdate.applied]) : ShellUpdate.state === "available" ? I18n.t("%1 new changes", [ShellUpdate.result.behind]) : ShellUpdate.state === "local-changes" ? I18n.t("An update is there, but files were changed here; update with git yourself") : ShellUpdate.state === "diverged" ? I18n.t("This copy has its own commits; update with git yourself") : ShellUpdate.state === "error" ? I18n.t(ShellUpdate.result.error) : ShellUpdate.checkedAt > 0 ? I18n.t("Up to date") : I18n.t("Not checked yet")
+            Row {
+                spacing: Theme.spacing.sm
+                TextButton {
+                    objectName: "shellUpdateCheck"
+                    text: I18n.t("Check now")
+                    busy: ShellUpdate.checking
+                    onClicked: ShellUpdate.check()
+                }
+                TextButton {
+                    objectName: "shellUpdateApply"
+                    visible: ShellUpdate.available
+                    text: I18n.t("Update")
+                    primary: true
+                    busy: ShellUpdate.applying
+                    onClicked: ShellUpdate.apply()
+                }
+            }
+        }
+        Repeater {
+            model: ShellUpdate.available ? ShellUpdate.result.log.slice(0, 8) : []
+            StyledText {
+                required property string modelData
+                Layout.fillWidth: true
+                text: "· " + modelData
+                elide: Text.ElideRight
+                color: Theme.colors.onSurfaceVariant
+                font.pixelSize: Theme.font.small
+            }
+        }
+        SettingRow {
+            label: I18n.t("Look by itself")
+            description: I18n.t("Every %1 hours", [Config.shellUpdates.intervalHours])
+            Switch {
+                checked: Config.shellUpdates.check
+                onClicked: Config.shellUpdates.check = !Config.shellUpdates.check
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Welcome")
+
+        SettingRow {
+            label: I18n.t("Welcome screen")
+            description: I18n.t("Language, look, layout, wallpaper and keys again")
+            TextButton {
+                objectName: "welcomeAgain"
+                text: I18n.t("Show")
+                onClicked: {
+                    ShellState.settingsOpen = false;
+                    ShellState.welcomeOpen = true;
+                }
+            }
+        }
+    }
+
+    Section {
         title: I18n.t("Files")
 
         SettingRow {

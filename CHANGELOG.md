@@ -9,6 +9,34 @@ needs a run on Hyprland.
 
 ### Added
 
+- **Alt+Tab window switcher**: windows by last use with pictures (or app
+  icons), opening on the previous one; Tab moves on, letting go of Alt
+  goes there, Alt+Shift+Tab goes back, Q closes the picked window.
+  Settings → Windows: which windows, pictures, workspace numbers.
+- **Phone link** through KDE Connect: battery in the control center's
+  Phone page, ring it, send files or the clipboard, ping. Settings → Phone.
+- **Lyrics**: a `.lrc` next to the song, else lrclib.net (artist, title,
+  album and length only; cached). The line being sung shows in the island
+  and the media card. Settings → Music.
+- **Timer and Pomodoro**: control center page and quick tile, `timer 10m`
+  in the launcher, a ring next to the island's clock, a chime and a
+  notification at the end; optional Do Not Disturb during work rounds.
+  Settings → Clock.
+- **Hot corners** and **touchpad gestures** (Settings → Windows); not while
+  a window is fullscreen.
+- **Window rules** (Settings → Windows): an app's windows open on a
+  workspace (quietly), floating, pinned or see-through.
+- **Accessibility** (Settings → Accessibility): magnifier (Super+= and
+  Super+-), text size, high contrast, reduce motion (shell and windows).
+- **Welcome screen** on the first start: language, look, layout, wallpaper
+  and the keys to know. Settings → About opens it again.
+- **Shell updates** from the git checkout (Settings → About): looks every
+  12 hours, applies only a clean fast-forward.
+- **Graphics driver card** (Settings → System; also a notification): says
+  when the screens run on the firmware's fallback and why, e.g. kernel
+  lockdown refusing an unsigned NVIDIA module, with the steps that keep
+  lockdown on. The Displays page's "no driver" note links to it.
+
 - **Default** in the wallpaper picker: SxMshell's own wallpaper (it also
   ends a live one).
 - **Widget right-click menu.** Customize… opens the widget's settings in a
@@ -312,3 +340,10 @@ per-screen layouts, the Turkish interface and SxMwidgets.
   canned output.
 - Tray menus are read with `QsMenuOpener`; menus that only build their
   entries when shown (some Electron apps) may come up empty the first time.
+- Touchpad gestures and window rules use `hl.gesture` and `hl.window_rule`
+  in the Lua config and `gesture` / `windowrulev2` in a classic one; the
+  Lua names were not checked against Hyprland's wiki. When they are missing
+  the shell's single "skipped" notification says so and nothing else breaks.
+- Alt+Tab pictures need Hyprland's toplevel export; without it the switcher
+  shows app icons. Letting go of Alt relies on a release bind (`ALT + ALT_L`).
+- KDE Connect was exercised with canned `kdeconnect-cli` output.

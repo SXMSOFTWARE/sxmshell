@@ -2893,6 +2893,15 @@ def diagnose_text(cfg):
     x11 = user.get("Software\\Wine\\X11 Driver")
     if x11:
         lines.append("X11 Driver: " + ", ".join("%s=%s" % (n, d) for n, _t, d in x11[1].values()))
+    drive = os.path.join(cfg["prefix"], "drive_c")
+    wv = [os.path.join(drive, pf, "Microsoft", "EdgeWebView", "Application") for pf in ("Program Files (x86)",
+                                                                                           "Program Files")]
+    wv = [v for d in wv if os.path.isdir(d) for v in sorted(os.listdir(d)) if re.match(r"^\d+\.", v)]
+    if wv:
+        lines.append("webview2: %s, windows %s, argümanlar %s" % (
+            wv[-1], user.value("Software\\Wine\\AppDefaults\\msedgewebview2.exe", "Version") or "kiler",
+            (cfg.get("env") or {}).get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                                       os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", WEBVIEW2_ARGS))))
     over = s.get("overrides") or {}
     if over:
         lines.append("dll: " + _short(", ".join("%s=%s" % kv for kv in sorted(over.items())), 300))
@@ -2907,9 +2916,13 @@ def diagnose_text(cfg):
     for opt in ("xwayland:force_zero_scaling", "xwayland:use_nearest_neighbor"):
         out = _out(["hyprctl", "-j", "getoption", opt])
         try:
-            lines.append("%s = %s" % (opt, json.loads(out).get("int")))
-        except (ValueError, AttributeError):
-            pass
+            d = json.loads(out)
+            val = next((d[k] for k in ("int", "bool", "float", "str", "value", "data") if d.get(k) is not None),
+                       None) if isinstance(d, dict) else None
+            lines.append("%s = %s" % (opt, val if val is not None else _short(out.strip(), 120)))
+        except ValueError:
+            if out.strip():
+                lines.append("%s = %s" % (opt, _short(out.strip(), 120)))
     lines.append("")
 
     try:
@@ -2943,10 +2956,21 @@ def diagnose_text(cfg):
             c.get("monitor"), " ".join(flags) or "-"))
     lines.append("")
 
+    others = [c for c in clients if isinstance(c, dict) and c.get("xwayland") and c not in wins]
+    if others:
+        lines.append("## Diğer XWayland pencereleri (%d)" % len(others))
+        for c in others[:15]:
+            lines.append("- %s | %s | pid %s" % (_short(c.get("class"), 30), _short(c.get("title"), 50), c.get("pid")))
+        lines.append("")
+
     lines.append("## Wine süreçleri (%d)" % len(procs))
     for p in mark_windows(procs, window_pids()):
         lines.append("- %s pid %s%s" % (p["name"], p["pid"], "" if p.get("window") is None else
                                        (" pencereli" if p["window"] else " penceresiz")))
+    if not procs:
+        elsewhere = [p for p in scan_wine_procs() if not p.get("system")]
+        lines.append("bu kilerde çalışan yok; başka yerde: %s" % (", ".join(
+            "%s (%s)" % (p["name"], _home(p["prefix"])) for p in elsewhere[:8]) or "yok"))
     lines.append("")
 
     lines.append("## Ses")

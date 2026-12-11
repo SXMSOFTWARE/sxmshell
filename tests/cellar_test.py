@@ -400,8 +400,8 @@ class Cellars(unittest.TestCase):
             " 'height': 1080, 'refreshRate': 60.0, 'x': 0, 'y': 0, 'scale': 1.25, 'transform': 0}]))\n"
             "elif a[:2] == ['-j', 'clients']: print(json.dumps([{'class': 'fl64.exe', 'title': 'FL Studio 2026',"
             " 'at': [10, 20], 'size': [800, 600], 'monitor': 0, 'xwayland': True, 'pid': 1},"
-            " {'class': 'kitty', 'title': 'shell', 'pid': 2}]))\n"
-            "elif a[:2] == ['-j', 'getoption']: print(json.dumps({'int': 0}))\n")
+            " {'class': 'kitty', 'title': 'shell', 'pid': 2}, {'class': 'steam', 'title': 'Steam', 'pid': 3, 'xwayland': True}]))\n"
+            "elif a[:2] == ['-j', 'getoption']: print(json.dumps({'option': a[2], 'bool': True}))\n")
         pactl = "#!/bin/sh\necho 'Server Name: PulseAudio (on PipeWire 1.4.0)'\necho 'Default Sink: alsa_output.usb'\n"
         for name, body in (("hyprctl", hypr), ("pactl", pactl)):
             path = os.path.join(bin_dir, name)
@@ -413,6 +413,9 @@ class Cellars(unittest.TestCase):
         os.makedirs(logs, exist_ok=True)
         with open(os.path.join(logs, "fl-fl-studio.log"), "w") as f:
             f.write("# start\n# wine FL64.exe\n\nfine line\n0024:err:winediag:x drivers could not be enabled\n")
+        prefix = os.path.join(self.tmp, "home", "cellars", "fl", "prefix")
+        os.makedirs(os.path.join(prefix, "drive_c", "Program Files (x86)", "Microsoft", "EdgeWebView", "Application",
+                                 "131.0.2903.70"))
         res, _ = self.cli("diagnose", json.dumps({"cellar": "fl"}))
         self.assertNotIn("error", res, res)
         text = res["text"]
@@ -420,6 +423,10 @@ class Cellars(unittest.TestCase):
                      "Server Name: PulseAudio (on PipeWire 1.4.0)", "drivers could not be enabled"):
             self.assertIn(want, text)
         self.assertNotIn("kitty", text)
+        self.assertIn("steam | Steam | pid 3", text)
+        self.assertIn("xwayland:force_zero_scaling = True", text)
+        self.assertIn("bu kilerde çalışan yok", text)
+        self.assertIn("webview2: 131.0.2903.70, windows kiler, argümanlar --no-sandbox --disable-gpu", text)
         self.assertNotIn("fine line", text)
         with open(res["path"], encoding="utf-8") as f:
             self.assertEqual(f.read(), text)

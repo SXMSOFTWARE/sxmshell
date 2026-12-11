@@ -212,10 +212,12 @@ ColumnLayout {
                 { keys: ["Tab"], label: I18n.t("Next category") },
                 { keys: ["Ctrl", "F"], label: I18n.t("Favorite") },
                 { keys: [">"], label: I18n.t("Run a shell command") },
-                { keys: ["="], label: I18n.t("Calculator (Enter copies)") },
+                { keys: ["="], label: I18n.t("Calculator and units (10 km mi)") },
                 { keys: [":"], label: I18n.t("Emoji (Enter copies)") },
                 { keys: ["/"], label: I18n.t("Files in your home") },
                 { keys: ["?"], label: I18n.t("Web search") },
+                { keys: ["@"], label: I18n.t("Open windows") },
+                { keys: ["#"], label: I18n.t("Settings pages") },
                 { keys: ["Esc"], label: I18n.t("Close") }
             ]
             SettingRow {

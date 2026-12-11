@@ -60,6 +60,15 @@ ColumnLayout {
                 onClicked: Config.calendar.weekNumbers = !Config.calendar.weekNumbers
             }
         }
+        SettingRow {
+            objectName: "calendarEvents"
+            label: I18n.t("Events")
+            description: !Config.calendar.events ? I18n.t("Off: no calendar files are read") : Events.events.length > 0 ? I18n.t("%1 events from your calendar files", [Events.events.length]) : I18n.t("Reads .ics files from ~/.local/share/sxmshell/calendars, khal, vdirsyncer and Evolution")
+            Switch {
+                checked: Config.calendar.events
+                onClicked: Config.calendar.events = !Config.calendar.events
+            }
+        }
     }
 
     Section {

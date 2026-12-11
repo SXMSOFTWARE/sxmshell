@@ -63,6 +63,8 @@ local defaults = {
     { "wallpaper",         "SUPER + W",         function() return action("wallpaper", "wallpaper toggle") end },
     { "overview",          "SUPER + TAB",       function() return action("overview", "overview toggle") end },
     { "overview-2",        "SUPER + O",         function() return action("overview", "overview toggle") end },
+    { "shortcuts",         "SUPER + SLASH",     function() return action("shortcuts", "shortcuts toggle") end },
+    { "shortcuts-2",       "SUPER + F1",        function() return action("shortcuts", "shortcuts toggle") end },
     { "switcher",          "ALT + TAB",         function() return action("switcher", "switcher next") end },
     { "switcher-back",     "ALT + SHIFT + TAB", function() return action("switcher-back", "switcher previous") end },
     { "zoom-in",           "SUPER + EQUAL",     function() return action("zoom-in", "zoom zoomIn") end },
@@ -188,7 +190,7 @@ local instant = {
     "launcher", "controlcenter", "settings", "clipboard", "screenshot",
     "screenshot-countdown", "screenshot-editor", "record-picker", "wallpaper", "power", "updates",
     "overview", "polkit", "notifications", "menu", "widget-customize",
-    "switcher", "welcome",
+    "switcher", "welcome", "shortcuts",
 }
 for _, ns in ipairs(instant) do
     try("layer rule " .. ns, function()

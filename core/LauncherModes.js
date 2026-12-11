@@ -1,6 +1,7 @@
 .pragma library
 
-// Launcher prefixes:  =  calculator   :  emoji   /  files   ?  web search
+// Launcher prefixes:  =  calculator and units   :  emoji   /  files
+// ?  web search   @  open windows   #  settings pages
 // and the configurable command prefix (">" by default). "timer 10m" (or
 // "zamanlayıcı 10") starts a timer.
 
@@ -12,7 +13,7 @@ function mode(query, prefixes) {
     const t = /^(timer|zamanlay[ıi]c[ıi])(\s+|$)/i.exec(q);
     if (t)
         return { kind: "timer", text: q.slice(t[0].length).trim() };
-    const kinds = { "=": "calc", ":": "emoji", "/": "files", "?": "web" };
+    const kinds = { "=": "calc", ":": "emoji", "/": "files", "?": "web", "@": "windows", "#": "settings" };
     const k = kinds[q.charAt(0)];
     if (k)
         return { kind: k, text: q.slice(1).trim() };
@@ -211,4 +212,20 @@ function webUrl(template, query) {
     if (t.indexOf("%s") >= 0)
         return t.split("%s").join(q);
     return t + (t.indexOf("?") >= 0 ? "&" : "?") + "q=" + q;
+}
+
+// --- @ windows and # settings pages: a word filter over a few fields --------
+
+// Items whose fields all together contain every word of `text`, in order
+// of where the first word is found (title first). `fields` names the keys.
+function filter(items, text, fields) {
+    const words = String(text || "").toLowerCase().split(/\s+/).filter(w => w !== "");
+    const out = [];
+    for (const it of items || []) {
+        const hay = fields.map(f => String(it[f] || "").toLowerCase()).join("\u0001");
+        if (words.every(w => hay.indexOf(w) >= 0))
+            out.push({ item: it, at: words.length ? hay.indexOf(words[0]) : 0 });
+    }
+    out.sort((a, b) => a.at - b.at);
+    return out.map(o => o.item);
 }

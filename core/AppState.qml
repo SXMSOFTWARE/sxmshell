@@ -5,7 +5,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Persistent, non-configuration state: launcher history, recent apps.
+// Persistent, non-configuration state: launcher history, recent apps,
+// pinned clipboard texts.
 // Stored in ~/.local/state/sxmshell/state.json (safe to delete).
 Singleton {
     id: root
@@ -13,6 +14,12 @@ Singleton {
     readonly property alias recentApps: adapter.recentApps
     readonly property alias searchHistory: adapter.searchHistory
     readonly property alias launchCounts: adapter.launchCounts
+    // Pinned clipboard texts, newest pin first (Clipboard history, Ctrl+P).
+    readonly property alias clipPins: adapter.clipPins
+
+    function setClipPins(list) {
+        adapter.clipPins = list;
+    }
 
     function recordLaunch(appId) {
         if (!appId)
@@ -55,6 +62,7 @@ Singleton {
             property list<string> recentApps: []
             property list<string> searchHistory: []
             property var launchCounts: ({})
+            property list<string> clipPins: []
         }
     }
 }

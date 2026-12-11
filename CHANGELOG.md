@@ -9,6 +9,25 @@ needs a run on Hyprland.
 
 ### Added
 
+- **Shortcut guide**: `Super + /` or `Super + F1` (the slash needs Shift on
+  a Turkish Q keyboard). Every bound key, grouped, your own extra binds and
+  the launcher's prefixes, with a filter; the gear opens Settings →
+  Shortcuts. Both keys can be changed like any other.
+- **Launcher**: `=` converts units too (`=10 km mi`, `=72 f c`, `=1,5 saat
+  dk`; length, weight, temperature, data, time), `@` lists open windows and
+  goes to one, `#` finds a Settings page.
+- **Notification rules per app** (Settings → Notifications → Apps):
+  Normal, Silent (in the list, no popup, sound or unread count), Important
+  (pops up even in Silent mode and quiet hours) or Hide (closed at once).
+  The older muted list counts as Silent and moves over when you pick a rule.
+- **Clipboard pins**: Ctrl+P (or the pin on a row) keeps a text at the top
+  of the clipboard history; pins survive *clear all*.
+- **Per-app volume** in the control center's Sound page.
+- **Calendar events** from `.ics` files (`~/.local/share/sxmshell/
+  calendars`, khal / vdirsyncer folders, Evolution): dots in the month, the
+  picked day's list, and the next event within the hour in the island.
+  Daily, weekly (with weekdays), monthly and yearly repeats, COUNT, UNTIL
+  and skipped dates are understood; other rules show their first date only.
 - **Alt+Tab window switcher**: windows by last use with pictures (or app
   icons), opening on the previous one; Tab moves on, letting go of Alt
   goes there, Alt+Shift+Tab goes back, Q closes the picked window.
@@ -480,3 +499,9 @@ per-screen layouts, the Turkish interface and SxMwidgets.
 - Alt+Tab pictures need Hyprland's toplevel export; without it the switcher
   shows app icons. Letting go of Alt relies on a release bind (`ALT + ALT_L`).
 - KDE Connect was exercised with canned `kdeconnect-cli` output.
+- Calendar events were read from hand-written `.ics` text; files exported by
+  Google, Nextcloud or Thunderbird may carry repeat rules the shell only
+  shows once (BYMONTHDAY, BYSETPOS). Times with a TZID are read as local
+  time.
+- The per-app mixer was tried with stand-in PipeWire stream nodes; the real
+  `application.name` property is what names a row.

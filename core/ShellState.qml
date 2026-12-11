@@ -26,6 +26,8 @@ Singleton {
     property bool powerOpen: false
     property bool updatesOpen: false
     property bool overviewOpen: false
+    // Super+/ : the shortcut guide.
+    property bool shortcutsOpen: false
     // Alt+Tab. The keys come through switcher(dir) while it is open too.
     property bool switcherOpen: false
     signal switcherStep(int dir)
@@ -143,7 +145,7 @@ Singleton {
     }
 
     function anyOpen() {
-        return launcherOpen || overviewOpen || updatesOpen || powerOpen || wallpaperOpen || screenshotOpen || clipboardOpen || controlCenterOpen || calendarOpen || settingsOpen || notificationsOpen;
+        return launcherOpen || overviewOpen || shortcutsOpen || updatesOpen || powerOpen || wallpaperOpen || screenshotOpen || clipboardOpen || controlCenterOpen || calendarOpen || settingsOpen || notificationsOpen;
     }
 
     property Timer _hoverOpen: Timer {
@@ -213,6 +215,12 @@ Singleton {
         }
     }
 
+    function toggleShortcuts() {
+        const next = !shortcutsOpen;
+        closeAll();
+        shortcutsOpen = next;
+    }
+
     function toggleOverview() {
         const next = !overviewOpen;
         closeAll();
@@ -224,6 +232,7 @@ Singleton {
         _hoverClose.stop();
         launcherOpen = false;
         overviewOpen = false;
+        shortcutsOpen = false;
         switcherOpen = false;
         updatesOpen = false;
         powerOpen = false;

@@ -16,7 +16,7 @@ OverlayWindow {
     id: root
 
     property string query: ""
-    readonly property var sections: KB.guide(Shortcuts.list, query, I18n.t)
+    readonly property var sections: KB.guide(Shortcuts.list, query, s => I18n.t(s))
 
     screen: pinnedScreen
     namespace: "sxmshell-shortcuts"

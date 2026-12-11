@@ -186,7 +186,7 @@ OverlayWindow {
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
-                    icon: ({ command: "terminal", calc: "calculate", emoji: "mood", files: "folder_open", web: "travel_explore", timer: "timer" })[root.lmode.kind] || "search"
+                    icon: ({ command: "terminal", calc: "calculate", emoji: "mood", files: "folder_open", web: "travel_explore", timer: "timer", windows: "select_window", settings: "tune" })[root.lmode.kind] || "search"
                     size: 18
                     color: Theme.colors.onSurfaceVariant
                 }
@@ -275,14 +275,17 @@ OverlayWindow {
                     anchors.rightMargin: Theme.spacing.md
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacing.md
-                    visible: search.text === ""
+                    // Hidden when a long translation would reach the placeholder.
+                    visible: search.text === "" && implicitWidth < parent.width - 140
 
                     Repeater {
                         model: [
                             { key: "=", label: I18n.t("calc") },
                             { key: ":", label: I18n.t("emoji") },
                             { key: "/", label: I18n.t("files") },
-                            { key: "?", label: I18n.t("web") }
+                            { key: "?", label: I18n.t("web") },
+                            { key: "@", label: I18n.t("windows") },
+                            { key: "#", label: I18n.t("settings") }
                         ].concat(Config.launcher.allowCommands && root.prefix !== "" ? [{ key: root.prefix, label: I18n.t("run") }] : [])
 
                         Row {

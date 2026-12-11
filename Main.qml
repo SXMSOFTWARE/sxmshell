@@ -124,6 +124,12 @@ Scope {
         wanted: ShellState.updatesOpen
     }
     SafeModule {
+        source: Qt.resolvedUrl("modules/shortcuts/ShortcutGuide.qml")
+        lazy: true
+        keepMs: Performance.keepMs
+        wanted: ShellState.shortcutsOpen
+    }
+    SafeModule {
         source: Qt.resolvedUrl("modules/overview/Overview.qml")
         lazy: true
         keepMs: Performance.keepMs

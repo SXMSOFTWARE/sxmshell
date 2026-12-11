@@ -38,6 +38,7 @@ import qs.modules.screenshot
 import qs.modules.settings
 import qs.modules.settings.pages
 import qs.modules.settings.parts
+import qs.modules.shortcuts
 import qs.modules.updates
 import qs.modules.wallpaper
 import qs.modules.widgets

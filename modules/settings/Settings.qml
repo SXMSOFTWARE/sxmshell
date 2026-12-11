@@ -11,31 +11,14 @@ import qs.services
 import qs.themes
 import Quickshell.Io
 import "../../core/SettingsSearch.js" as SS
+import "../../core/SettingsPages.js" as SP
 
 // SxMsettings: one window for everything in config.json.
 // Changes apply immediately; Config writes them to disk.
 OverlayWindow {
     id: root
 
-    readonly property var pages: [
-        { id: "account", label: I18n.t("Account"), icon: "account_circle" },
-        { id: "appearance", label: I18n.t("Appearance"), icon: "palette" },
-        { id: "layout", label: I18n.t("Layout"), icon: "dashboard" },
-        { id: "displays", label: I18n.t("Displays"), icon: "monitor" },
-        { id: "windows", label: I18n.t("Windows"), icon: "select_window" },
-        { id: "disks", label: I18n.t("Disks"), icon: "hard_drive" },
-        { id: "dock", label: I18n.t("Dock and launcher"), icon: "space_dashboard" },
-        { id: "widgets", label: I18n.t("Widgets"), icon: "widgets" },
-        { id: "mascot", label: I18n.t("Mascot"), icon: "pets" },
-        { id: "notifications", label: I18n.t("Notifications"), icon: "notifications" },
-        { id: "clock", label: I18n.t("Clock and weather"), icon: "calendar_month" },
-        { id: "media", label: I18n.t("Music"), icon: "music_note" },
-        { id: "phone", label: I18n.t("Phone"), icon: "smartphone" },
-        { id: "accessibility", label: I18n.t("Accessibility"), icon: "accessibility_new" },
-        { id: "system", label: I18n.t("System"), icon: "memory" },
-        { id: "keys", label: I18n.t("Shortcuts"), icon: "keyboard" },
-        { id: "about", label: I18n.t("About"), icon: "info" }
-    ]
+    readonly property var pages: SP.pages(s => I18n.t(s))
     readonly property alias pageLoader: page
     readonly property alias pageFlick: flick
     readonly property var current: pages.find(p => p.id === ShellState.settingsPage) ?? pages[0]

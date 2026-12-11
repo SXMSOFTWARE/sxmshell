@@ -8,11 +8,15 @@ import "../core/Clipboard.js" as C
 
 // Clipboard history. cliphist keeps the history (fed by
 // `wl-paste --watch cliphist store`); this only lists it, decodes an entry
-// back onto the clipboard with wl-copy, and deletes entries.
+// back onto the clipboard with wl-copy, and deletes entries. Pinned texts
+// live in state.json (AppState.clipPins), first in the list, and stay when
+// the history is cleared.
 Singleton {
     id: root
 
     property var entries: []
+    // Pins first, then the history (what the clipboard window lists).
+    readonly property var all: C.merge(C.pinned(AppState.clipPins), entries)
     // false once `cliphist` turned out not to be installed.
     property bool available: true
     property bool loading: false
@@ -30,12 +34,33 @@ Singleton {
     function copy(entry) {
         if (!entry)
             return;
+        if (entry.pinned) {
+            Quickshell.execDetached(["wl-copy", "--", entry.full]);
+            return;
+        }
         Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" | cliphist decode | wl-copy", "sh", entry.line]);
+    }
+
+    // Pins a text entry (its full text, decoded), or unpins a pinned one.
+    // Pictures stay in cliphist only.
+    function togglePin(entry) {
+        if (!entry || entry.image)
+            return;
+        if (entry.pinned) {
+            AppState.setClipPins(C.togglePin(AppState.clipPins, entry.full));
+            return;
+        }
+        pin.command = ["sh", "-c", "printf '%s\\n' \"$1\" | cliphist decode", "sh", entry.line];
+        pin.running = true;
     }
 
     function remove(entry) {
         if (!entry)
             return;
+        if (entry.pinned) {
+            togglePin(entry);
+            return;
+        }
         entries = entries.filter(e => e.id !== entry.id);
         edit.command = ["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "sh", entry.line];
         edit.running = true;
@@ -81,6 +106,16 @@ Singleton {
                 root.loading = false;
                 root.entries = C.parseList(text);
                 root.decodeThumbs();
+            }
+        }
+    }
+
+    Process {
+        id: pin
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text !== "" && AppState.clipPins.indexOf(text) < 0)
+                    AppState.setClipPins(C.togglePin(AppState.clipPins, text));
             }
         }
     }

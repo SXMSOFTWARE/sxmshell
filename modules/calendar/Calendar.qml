@@ -12,7 +12,8 @@ import qs.themes
 import "../../core/Calendar.js" as Cal
 
 // Calendar popout: click the clock (or the idle island). A month grid in
-// mono figures, today as a filled dot, and one line of weather under it.
+// mono figures, today as a filled dot, a small dot under days with events
+// (.ics files, services/Events.qml), the picked day's events, then weather.
 OverlayWindow {
     id: root
 
@@ -25,6 +26,9 @@ OverlayWindow {
     property int month: today.getMonth()
     readonly property bool showingToday: todayIso.startsWith(year + "-" + String(month + 1).padStart(2, "0"))
     readonly property var cells: Cal.monthGrid(year, month, Config.calendar.firstDay, todayIso)
+    // The day whose events are listed (a click on a day picks it).
+    property string picked: todayIso
+    readonly property var pickedEvents: Events.on(picked)
 
     function shift(n) {
         let m = month + n;
@@ -34,6 +38,14 @@ OverlayWindow {
     function goToday() {
         year = today.getFullYear();
         month = today.getMonth();
+        picked = todayIso;
+    }
+    function eventTime(e) {
+        if (e.allDay)
+            return I18n.t("all day");
+        const f = Config.bar.timeFormat.indexOf("h") >= 0 && Config.bar.timeFormat.indexOf("H") < 0 ? "h:mm AP" : "HH:mm";
+        const s = new Date(e.start);
+        return Qt.formatTime(s, f) + (e.end > e.start ? "–" + Qt.formatTime(new Date(e.end), f) : "");
     }
 
     screen: pinnedScreen
@@ -249,12 +261,33 @@ OverlayWindow {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
 
+                                    readonly property bool busy: Events.on(modelData.iso).length > 0
+                                    readonly property bool isPicked: root.picked === modelData.iso && !modelData.today
+
                                     Rectangle {
                                         anchors.centerIn: parent
                                         width: 28
                                         height: 28
                                         radius: 14
                                         color: cell.modelData.today ? Theme.colors.onSurface : "transparent"
+                                        border.width: cell.isPicked ? 1 : 0
+                                        border.color: Theme.colors.outline
+                                    }
+                                    Rectangle {
+                                        objectName: cell.busy ? "eventDot:" + cell.modelData.iso : ""
+                                        visible: cell.busy
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.bottom: parent.bottom
+                                        anchors.bottomMargin: 1
+                                        width: 4
+                                        height: 4
+                                        radius: 2
+                                        color: cell.modelData.inMonth ? Theme.colors.accent : Theme.alpha(Theme.colors.accent, 0.4)
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.picked = cell.modelData.iso
                                     }
                                     Text {
                                         anchors.centerIn: parent
@@ -268,6 +301,80 @@ OverlayWindow {
                             }
                         }
                     }
+                }
+            }
+
+            // The picked day's events (only once any calendar has events).
+            ColumnLayout {
+                objectName: "dayEvents"
+                visible: Events.events.length > 0
+                Layout.fillWidth: true
+                spacing: Theme.spacing.xs
+
+                Hairline {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: Theme.spacing.xs
+                }
+                StyledText {
+                    text: root.picked === root.todayIso ? I18n.t("Today") : new Date(root.picked + "T12:00").toLocaleDateString(I18n.locale, "d MMMM, dddd")
+                    font.pixelSize: Theme.font.small
+                    font.weight: Font.Medium
+                    color: Theme.colors.primary
+                }
+                StyledText {
+                    visible: root.pickedEvents.length === 0
+                    text: I18n.t("No events")
+                    font.pixelSize: Theme.font.small
+                    color: Theme.colors.outline
+                }
+                Repeater {
+                    model: root.pickedEvents.slice(0, 5)
+
+                    RowLayout {
+                        id: event
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.sm
+
+                        Rectangle {
+                            Layout.preferredWidth: 3
+                            Layout.fillHeight: true
+                            radius: 2
+                            color: event.modelData.end < Date.now() ? Theme.colors.outline : Theme.colors.accent
+                        }
+                        Text {
+                            Layout.preferredWidth: 86
+                            text: root.eventTime(event.modelData)
+                            color: Theme.colors.onSurfaceVariant
+                            font.family: Theme.font.mono
+                            font.pixelSize: Theme.font.small
+                            elide: Text.ElideRight
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: event.modelData.title
+                                font.pixelSize: Theme.font.small
+                                elide: Text.ElideRight
+                            }
+                            StyledText {
+                                Layout.fillWidth: true
+                                visible: event.modelData.place !== ""
+                                text: event.modelData.place
+                                font.pixelSize: Theme.font.tiny
+                                color: Theme.colors.outline
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+                }
+                StyledText {
+                    visible: root.pickedEvents.length > 5
+                    text: I18n.t("%1 more", [root.pickedEvents.length - 5])
+                    font.pixelSize: Theme.font.tiny
+                    color: Theme.colors.outline
                 }
             }
 

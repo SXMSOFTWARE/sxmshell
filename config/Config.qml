@@ -410,6 +410,8 @@ Singleton {
                 // notifications in the island instead) | on | off
                 property string popups: "auto"
                 property list<string> mutedApps: []
+                // app name -> silent | important | hide (normal is left out)
+                property var rules: ({})
                 // Silent every day between two times ("HH:MM", 24 h; may
                 // run past midnight). Only the start and the end act.
                 property JsonObject quietHours: JsonObject {
@@ -446,6 +448,10 @@ Singleton {
             property JsonObject calendar: JsonObject {
                 property int firstDay: 1 // 0 Sunday, 1 Monday
                 property bool weekNumbers: true
+                // Events from .ics files: ~/.local/share/sxmshell/calendars,
+                // khal / vdirsyncer folders, Evolution, and these folders.
+                property bool events: true
+                property list<string> eventFolders: []
             }
 
             // open-meteo, no key. Nothing is fetched until a location is set:

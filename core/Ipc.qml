@@ -120,6 +120,14 @@ Scope {
     }
 
     IpcHandler {
+        target: "shortcuts"
+
+        function toggle(): void {
+            ShellState.toggleShortcuts();
+        }
+    }
+
+    IpcHandler {
         target: "overview"
 
         function toggle(): void {
@@ -215,6 +223,13 @@ Scope {
         name: "controlcenter"
         description: "Toggle the SxMcenter"
         onPressed: ShellState.toggleControlCenter()
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
+        name: "shortcuts"
+        description: "Show the keyboard shortcuts"
+        onPressed: ShellState.toggleShortcuts()
     }
 
     GlobalShortcut {

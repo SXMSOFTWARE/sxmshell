@@ -7,6 +7,7 @@ import Quickshell.Services.Notifications
 import qs.config
 import qs.core
 import "../core/NotifyGroups.js" as NG
+import "../core/NotifyRules.js" as NR
 
 // freedesktop notification daemon (org.freedesktop.Notifications).
 // Make sure no other daemon (mako, dunst, swaync) is running.
@@ -26,7 +27,9 @@ Singleton {
     property list<QtObject> popups: []
     // Arrived since the control center was last opened (the cat's "+N").
     property int unread: 0
-    // Every notification that is not from a muted app, DND or not.
+    // Apps with a rule, then apps in the history (Settings -> Notifications).
+    readonly property var ruleApps: NR.apps(Config.notifications.rules, Config.notifications.mutedApps, history.map(n => n.appName))
+    // Every notification that is not from a silent or hidden app, DND or not.
     signal arrived(var notification, bool critical)
     // notification id -> receive time (ms)
     property var times: ({})
@@ -35,18 +38,24 @@ Singleton {
         Config.notifications.dnd = !Config.notifications.dnd;
     }
 
+    // normal | silent | important | hide (core/NotifyRules.js)
+    function ruleFor(appName) {
+        return NR.ruleFor(Config.notifications.rules, Config.notifications.mutedApps, appName);
+    }
+
+    function setRule(appName, rule) {
+        // The rule replaces the older muted list for this app.
+        Config.notifications.mutedApps = Config.notifications.mutedApps.filter(a => a !== appName);
+        Config.notifications.rules = NR.withRule(Config.notifications.rules, appName, rule);
+    }
+
     function isMuted(appName) {
-        return Config.notifications.mutedApps.indexOf(appName) >= 0;
+        const r = ruleFor(appName);
+        return r === "silent" || r === "hide";
     }
 
     function toggleMuted(appName) {
-        const list = Config.notifications.mutedApps.slice();
-        const i = list.indexOf(appName);
-        if (i >= 0)
-            list.splice(i, 1);
-        else
-            list.push(appName);
-        Config.notifications.mutedApps = list;
+        setRule(appName, isMuted(appName) ? "normal" : "silent");
     }
 
     function isExpanded(key) {
@@ -116,6 +125,13 @@ Singleton {
         inlineReplySupported: true
 
         onNotification: n => {
+            const critical = n.urgency === NotificationUrgency.Critical;
+            const act = NR.decide(root.ruleFor(n.appName), critical, root.dnd);
+            if (!act.keep) {
+                // "Hide": never listed, closed at once.
+                n.dismiss();
+                return;
+            }
             n.tracked = true;
             root.times[n.id] = Date.now();
 
@@ -124,12 +140,11 @@ Singleton {
             for (let i = 0; i < overflow; i++)
                 tracked[i].dismiss();
 
-            const critical = n.urgency === NotificationUrgency.Critical;
-            if (root.isMuted(n.appName))
+            if (!act.unread)
                 return;
             root.unread++;
             root.arrived(n, critical);
-            if (root.dnd && !critical)
+            if (!act.popup)
                 return;
             const next = [n].concat(root.popups.filter(p => p.id !== n.id));
             root.popups = next.slice(0, Math.max(1, Config.notifications.maxPopups));

@@ -29,6 +29,8 @@ const ACTIONS = [
     { id: "wallpaper", keys: "SUPER + W", label: "Wallpaper", conf: "global,sxmshell:wallpaper" },
     { id: "overview", keys: "SUPER + TAB", label: "Workspace overview", conf: "global,sxmshell:overview" },
     { id: "overview-2", keys: "SUPER + O", label: "Workspace overview (second key)", conf: "global,sxmshell:overview" },
+    { id: "shortcuts", keys: "SUPER + SLASH", label: "Shortcut guide", conf: "global,sxmshell:shortcuts" },
+    { id: "shortcuts-2", keys: "SUPER + F1", label: "Shortcut guide (second key)", conf: "global,sxmshell:shortcuts" },
     { id: "switcher", keys: "ALT + TAB", label: "Switch windows", conf: "global,sxmshell:switcher" },
     { id: "switcher-back", keys: "ALT + SHIFT + TAB", label: "Switch windows (backwards)", conf: "global,sxmshell:switcher-back" },
     { id: "zoom-in", keys: "SUPER + EQUAL", label: "Magnifier: zoom in", conf: "global,sxmshell:zoom-in" },
@@ -229,4 +231,76 @@ function confBatch(overrides, extra, altgrRightCtrl) {
 // visible through a QML import, functions are).
 function extras() {
     return EXTRA;
+}
+
+// --- the shortcut guide (Super+/) ------------------------------------------
+
+const GROUPS = [
+    { id: "shell", title: "Shell", ids: ["launcher", "controlcenter", "settings", "power", "clipboard", "wallpaper", "processes", "shortcuts", "shortcuts-2"] },
+    { id: "windows", title: "Windows and workspaces", ids: ["switcher", "switcher-back", "overview", "overview-2", "close", "terminal", "fullscreen", "fullscreen-full", "float", "monitor-next", "workspace-new"] },
+    { id: "screen", title: "Screen", ids: ["screenshot", "screenshot-print", "screenshot-screen", "record", "colorpicker", "ocr", "zoom-in", "zoom-out"] },
+    { id: "system", title: "System", ids: ["lock", "caffeine", "gamemode", "keyboard-next", "dnd", "focus"] }
+];
+
+// Fixed keys that are not in Settings -> Shortcuts.
+const FIXED = {
+    windows: [
+        { label: "Go to workspace 1 to 10", keys: "SUPER + 1…0" },
+        { label: "Move the window to workspace 1 to 10", keys: "SUPER + SHIFT + 1…0" },
+        { label: "Next or previous workspace", keys: "SUPER + CTRL + ←/→" }
+    ],
+    launcher: [
+        { label: "Run a shell command", keys: ">" },
+        { label: "Calculator and units (10 km mi)", keys: "=" },
+        { label: "Emoji (Enter copies)", keys: ":" },
+        { label: "Files in your home", keys: "/" },
+        { label: "Web search", keys: "?" },
+        { label: "Open windows", keys: "@" },
+        { label: "Settings pages", keys: "#" },
+        { label: "Favorite", keys: "CTRL + F" }
+    ]
+};
+
+const CAP = { SUPER: "Super", CTRL: "Ctrl", ALT: "Alt", SHIFT: "Shift", SPACE: "Space", RETURN: "Enter", ESCAPE: "Esc",
+    COMMA: ",", SLASH: "/", EQUAL: "=", MINUS: "-", TAB: "Tab", PERIOD: ".", BACKSPACE: "Backspace" };
+
+// "SUPER + SHIFT + S" -> ["Super", "Shift", "S"], as keycaps.
+function caps(keys) {
+    if (!keys)
+        return [];
+    return String(keys).split(" + ").map(k => CAP[k] || (k.length === 1 ? k.toUpperCase() : k));
+}
+
+// Sections for the guide: [{ id, title, items: [{ label, caps }] }], the
+// bindings filtered by `query` (label or keys), empty sections left out.
+// `tr` translates labels and titles.
+function guide(list, query, tr) {
+    const t = typeof tr === "function" ? tr : (s => s);
+    const q = String(query || "").trim().toLowerCase();
+    const byId = {};
+    for (const b of list || [])
+        byId[b.id] = b;
+    const match = (label, keys) => q === "" || label.toLowerCase().indexOf(q) >= 0 || String(keys).toLowerCase().indexOf(q) >= 0;
+    const item = (label, keys) => ({ label: label, caps: caps(keys) });
+    const out = [];
+    for (const g of GROUPS) {
+        const items = [];
+        for (const id of g.ids) {
+            const b = byId[id];
+            if (b && b.keys !== "" && match(t(b.label), b.keys))
+                items.push(item(t(b.label), b.keys));
+        }
+        for (const f of FIXED[g.id] || [])
+            if (match(t(f.label), f.keys))
+                items.push(item(t(f.label), f.keys));
+        if (items.length)
+            out.push({ id: g.id, title: t(g.title), items: items });
+    }
+    const own = (list || []).filter(b => b.custom && b.keys !== "").map(b => item(t(b.label) + (b.arg ? ": " + b.arg : ""), b.keys)).filter(i => match(i.label, i.caps.join(" ")));
+    if (own.length)
+        out.push({ id: "own", title: t("Your keys"), items: own });
+    const launcher = FIXED.launcher.filter(f => match(t(f.label), f.keys)).map(f => item(t(f.label), f.keys));
+    if (launcher.length)
+        out.push({ id: "launcher", title: t("In the launcher"), items: launcher });
+    return out;
 }

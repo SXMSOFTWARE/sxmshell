@@ -652,6 +652,126 @@ test("kind guesses what a text entry is, for its icon", () => {
     assert.strictEqual(CB.kind("just words"), "text");
 });
 
+test("clipboard pins: full text kept, listed first, not shown twice", () => {
+    const pins = CB.pinned(["git commit\n  --amend", "ls"]);
+    assert.strictEqual(pins.length, 2);
+    assert.deepStrictEqual([pins[0].id, pins[0].text, pins[0].full, pins[0].pinned], ["pin0", "git commit --amend", "git commit\n  --amend", true]);
+    const hist = CB.parseList("9\tls\n8\t[[ binary data 2 KiB png 4x4 ]]\n7\tpwd\n");
+    assert.strictEqual(plain(CB.merge(pins, hist).map(e => e.id)).join(","), "pin0,pin1,8,7");
+    assert.strictEqual(CB.merge([], hist).length, 3);
+});
+
+test("clipboard togglePin: newest first, toggles off, skips blanks, capped", () => {
+    assert.strictEqual(plain(CB.togglePin(["a"], "b")).join(","), "b,a");
+    assert.strictEqual(plain(CB.togglePin(["a", "b"], "a")).join(","), "b");
+    assert.strictEqual(CB.togglePin(["a"], "   ").length, 1);
+    let l = [];
+    for (let i = 0; i < 25; i++)
+        l = CB.togglePin(l, "t" + i);
+    assert.strictEqual(l.length, 20);
+    assert.strictEqual(l[0], "t24");
+});
+
+// --- calendar events -------------------------------------------------------
+const EV = tryLoad("core/Events.js");
+const LT = (y, m, d, h, mi) => new Date(y, m - 1, d, h || 0, mi || 0).getTime();
+
+test("Events.parseIcs reads title, times, all-day, place, folding and alarms", () => {
+    assert.ok(!EV.__error, "Events.js did not load: " + EV.__error);
+    const ics = [
+        "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:a", "SUMMARY:Takım toplantısı\\, haftalık", "DTSTART;TZID=Europe/Istanbul:20261211T143000",
+        "DTEND;TZID=Europe/Istanbul:20261211T153000", "LOCATION:Oda 3", "BEGIN:VALARM", "SUMMARY:alarm text", "END:VALARM", "END:VEVENT",
+        "BEGIN:VEVENT", "UID:b", "SUMMARY:Annemin doğum", "  günü", "DTSTART;VALUE=DATE:20261224", "END:VEVENT",
+        "BEGIN:VEVENT", "UID:c", "SUMMARY:UTC call", "DTSTART:20261212T090000Z", "DURATION:PT45M", "END:VEVENT",
+        "BEGIN:VEVENT", "UID:d", "SUMMARY:Cancelled", "DTSTART:20261212T090000", "STATUS:CANCELLED", "END:VEVENT",
+        "END:VCALENDAR"
+    ].join("\r\n");
+    const e = EV.parseIcs(ics);
+    assert.strictEqual(e.length, 3);
+    assert.strictEqual(e[0].title, "Takım toplantısı, haftalık");
+    assert.strictEqual(e[0].place, "Oda 3");
+    assert.strictEqual(e[0].start, LT(2026, 12, 11, 14, 30));
+    assert.strictEqual(e[0].end, LT(2026, 12, 11, 15, 30));
+    assert.strictEqual(e[1].title, "Annemin doğum günü");
+    assert.strictEqual(e[1].allDay, true);
+    assert.strictEqual(e[1].end - e[1].start, 86400000);
+    assert.strictEqual(e[2].start, Date.UTC(2026, 11, 12, 9, 0));
+    assert.strictEqual(e[2].end - e[2].start, 45 * 60000);
+});
+
+test("Events repeats: weekly BYDAY, COUNT, UNTIL, EXDATE, monthly 31st", () => {
+    const ics = [
+        "BEGIN:VEVENT", "UID:w", "SUMMARY:Gym", "DTSTART:20261201T180000", "DTEND:20261201T190000", "RRULE:FREQ=WEEKLY;BYDAY=TU,TH;COUNT=4", "EXDATE:20261203T180000", "END:VEVENT",
+        "BEGIN:VEVENT", "UID:d", "SUMMARY:Standup", "DTSTART:20261207T093000", "RRULE:FREQ=DAILY;UNTIL=20261209", "END:VEVENT",
+        "BEGIN:VEVENT", "UID:m", "SUMMARY:Rent", "DTSTART;VALUE=DATE:20261031", "RRULE:FREQ=MONTHLY", "END:VEVENT"
+    ].join("\n");
+    const ev = EV.parseIcs(ics);
+    const o = EV.occurrences(ev, LT(2026, 11, 1), LT(2027, 1, 1));
+    const gym = o.filter(x => x.title === "Gym").map(x => x.day).join(",");
+    assert.strictEqual(gym, "2026-12-01,2026-12-08,2026-12-10");
+    assert.strictEqual(o.filter(x => x.title === "Standup").map(x => x.day).join(","), "2026-12-07,2026-12-08,2026-12-09");
+    // October 31st repeats only in months with 31 days.
+    assert.strictEqual(o.filter(x => x.title === "Rent").map(x => x.day).join(","), "2026-12-31");
+});
+
+test("Events.byDay spans multi-day events; upcoming picks running or soon", () => {
+    const ev = EV.parseIcs("BEGIN:VEVENT\nSUMMARY:Trip\nDTSTART;VALUE=DATE:20261220\nDTEND;VALUE=DATE:20261223\nEND:VEVENT\nBEGIN:VEVENT\nSUMMARY:Call\nDTSTART:20261211T150000\nDTEND:20261211T153000\nEND:VEVENT\n");
+    const o = EV.occurrences(ev, LT(2026, 12, 1), LT(2027, 1, 1));
+    const m = EV.byDay(o);
+    assert.strictEqual(Object.keys(m).filter(k => m[k].some(x => x.title === "Trip")).sort().join(","), "2026-12-20,2026-12-21,2026-12-22");
+    assert.strictEqual(EV.upcoming(o, LT(2026, 12, 11, 14, 10), 3600000).title, "Call");
+    assert.strictEqual(EV.upcoming(o, LT(2026, 12, 11, 15, 10), 3600000).title, "Call");
+    assert.strictEqual(EV.upcoming(o, LT(2026, 12, 11, 13, 0), 3600000), null);
+    assert.strictEqual(EV.upcoming(o, LT(2026, 12, 11, 16, 0), 3600000), null);
+});
+
+// --- Hyprland write queue ---------------------------------------------------
+const HW = tryLoad("core/HyprWrite.js");
+
+test("HyprWrite.enqueue keeps the newest job per key, in order", () => {
+    assert.ok(!HW.__error, "HyprWrite.js did not load: " + HW.__error);
+    let q = HW.enqueue([], { key: "theme", lua: "a" });
+    q = HW.enqueue(q, { key: "keys", lua: "k" });
+    q = HW.enqueue(q, { key: "theme", lua: "b" });
+    assert.strictEqual(q.map(j => j.key + "=" + j.lua).join(","), "keys=k,theme=b");
+});
+
+test("HyprWrite.command: one script for Lua files, one batch for keywords", () => {
+    const jobs = [{ key: "theme", file: "/h/t.lua", lua: "T", batch: "keyword a 1 ; keyword b 2" }, { key: "keys", file: "/h/k.lua", lua: "K", batch: "" }];
+    const lua = HW.command(jobs, true);
+    assert.strictEqual(lua.slice(0, 2).join(" "), "sh -c");
+    assert.ok(lua[2].indexOf("hyprctl reload") >= 0);
+    assert.strictEqual(lua.slice(3).join("|"), "sh|/h/t.lua|T|/h/k.lua|K");
+    assert.strictEqual(HW.command(jobs, false).join("|"), "hyprctl|--batch|keyword a 1 ; keyword b 2");
+    assert.strictEqual(HW.command([], true).length, 0);
+    assert.strictEqual(HW.command([{ key: "x", batch: " " }], false).length, 0);
+});
+
+test("HyprWrite Lua script writes only changed files and reloads once", () => {
+    const cp = require("child_process");
+    const os = require("os");
+    const fsx = require("fs");
+    const dir = fsx.mkdtempSync(os.tmpdir() + "/hw-");
+    const bin = dir + "/bin";
+    fsx.mkdirSync(bin);
+    fsx.writeFileSync(bin + "/hyprctl", "#!/bin/sh\necho \"$@\" >> \"" + dir + "/calls\"\n", { mode: 0o755 });
+    const run = jobs => {
+        const c = HW.command(jobs, true);
+        return cp.spawnSync(c[0], c.slice(1), { env: Object.assign({}, process.env, { PATH: bin + ":" + process.env.PATH }) }).status;
+    };
+    const jobs = [{ key: "a", file: dir + "/hypr/a.lua", lua: "one" }, { key: "b", file: dir + "/hypr/b.lua", lua: "two" }];
+    assert.strictEqual(run(jobs), 0);
+    assert.strictEqual(fsx.readFileSync(dir + "/hypr/a.lua", "utf8"), "one");
+    assert.strictEqual(fsx.readFileSync(dir + "/calls", "utf8"), "reload\n");
+    assert.strictEqual(run(jobs), 0);
+    assert.strictEqual(fsx.readFileSync(dir + "/calls", "utf8"), "reload\n", "unchanged files must not reload");
+    jobs[1].lua = "three";
+    run(jobs);
+    assert.strictEqual(fsx.readFileSync(dir + "/calls", "utf8"), "reload\nreload\n");
+    assert.ok(!fsx.existsSync(dir + "/hypr/a.lua.tmp"));
+    fsx.rmSync(dir, { recursive: true, force: true });
+});
+
 // --- screenshot --------------------------------------------------------------
 const SS = tryLoad("core/Screenshot.js");
 
@@ -847,6 +967,8 @@ test("mode picks the prefix, apps otherwise", () => {
     assert.deepStrictEqual(plain(LM.mode("/notes", p)), { kind: "files", text: "notes" });
     assert.deepStrictEqual(plain(LM.mode("?arch wiki", p)), { kind: "web", text: "arch wiki" });
     assert.deepStrictEqual(plain(LM.mode(">ls -la", p)), { kind: "command", text: "ls -la" });
+    assert.deepStrictEqual(plain(LM.mode("@fire", p)), { kind: "windows", text: "fire" });
+    assert.deepStrictEqual(plain(LM.mode("# sound", p)), { kind: "settings", text: "sound" });
     assert.deepStrictEqual(plain(LM.mode("firefox", p)), { kind: "apps", text: "firefox" });
     assert.deepStrictEqual(plain(LM.mode(">x", { command: "" })), { kind: "apps", text: ">x" });
 });
@@ -2772,6 +2894,75 @@ test("Fonts.packageFor: the Arch package for the default fonts", () => {
     assert.strictEqual(FO.packageFor("Material Symbols Outlined"), "ttf-material-symbols-variable-git");
     assert.strictEqual(FO.packageFor("Inter"), "inter-font");
     assert.strictEqual(FO.packageFor("Comic Sans"), "");
+});
+
+// ---- Units (core/Units.js) --------------------------------------------------
+const UN = tryLoad("core/Units.js");
+test("Units.js loads", () => assert.ok(!UN.__error, UN.__error));
+test("Units.convert: length, weight, data, time, temperature", () => {
+    assert.strictEqual(UN.convert("10 km to mi").text, "6.21371 mi");
+    assert.strictEqual(UN.convert("5 kg lb").text, "11.0231 lb");
+    assert.strictEqual(UN.convert("1.5 gb mb").text, "1500 MB");
+    assert.strictEqual(UN.convert("90 min h").text, "1.5 h");
+    assert.strictEqual(UN.convert("100 c f").text, "212 °F");
+    assert.strictEqual(UN.convert("32 f to c").text, "0 °C");
+    assert.strictEqual(UN.convert("0 c k").label, "0 °C = 273.15 K");
+});
+test("Units.convert: Turkish units and a comma decimal", () => {
+    assert.strictEqual(UN.convert("3 saat dk").text, "180 min");
+    assert.strictEqual(UN.convert("2,5 km m").text, "2500 m");
+});
+test("Units.convert: not a conversion", () => {
+    assert.strictEqual(UN.convert("hello world"), null);
+    assert.strictEqual(UN.convert("10 km kg"), null);
+    assert.strictEqual(UN.convert("10 km km"), null);
+    assert.strictEqual(UN.convert("firefox"), null);
+});
+
+// ---- Notification rules (core/NotifyRules.js) --------------------------------
+const NR = tryLoad("core/NotifyRules.js");
+test("NotifyRules.js loads", () => assert.ok(!NR.__error, NR.__error));
+test("NotifyRules.ruleFor: a rule, else muted counts as silent, else normal", () => {
+    assert.strictEqual(NR.ruleFor({ Discord: "important" }, ["Discord"], "Discord"), "important");
+    assert.strictEqual(NR.ruleFor({}, ["Steam"], "Steam"), "silent");
+    assert.strictEqual(NR.ruleFor({ X: "bogus" }, [], "X"), "normal");
+    assert.strictEqual(NR.ruleFor(null, null, "Y"), "normal");
+});
+test("NotifyRules.decide: what each rule does, with and without Do not disturb", () => {
+    const d = (r, c, n) => { const o = NR.decide(r, c, n); return [o.keep, o.unread, o.popup].join(","); };
+    assert.strictEqual(d("normal", false, false), "true,true,true");
+    assert.strictEqual(d("normal", false, true), "true,true,false");
+    assert.strictEqual(d("normal", true, true), "true,true,true");
+    assert.strictEqual(d("important", false, true), "true,true,true");
+    assert.strictEqual(d("silent", true, false), "true,false,false");
+    assert.strictEqual(d("hide", true, false), "false,false,false");
+});
+test("NotifyRules.withRule: normal removes the entry", () => {
+    assert.strictEqual(JSON.stringify(NR.withRule({ A: "hide" }, "B", "silent")), '{"A":"hide","B":"silent"}');
+    assert.strictEqual(JSON.stringify(NR.withRule({ A: "hide" }, "A", "normal")), "{}");
+});
+test("NotifyRules.apps: ruled first, then seen, each once", () => {
+    assert.strictEqual(NR.apps({ Zoom: "hide" }, ["Steam"], ["Firefox", "Steam", "", "Discord"]).join("|"), "Steam|Zoom|Discord|Firefox");
+});
+
+test("LauncherModes.filter: every word, title matches first", () => {
+    const items = [{ t: "Firefox", a: "org.mozilla" }, { t: "Notes", a: "firefox-notes" }, { t: "Kitty", a: "kitty" }];
+    assert.strictEqual(LM.filter(items, "fire", ["t", "a"]).map(i => i.t).join("|"), "Firefox|Notes");
+    assert.strictEqual(LM.filter(items, "notes fire", ["t", "a"]).map(i => i.t).join("|"), "Notes");
+    assert.strictEqual(LM.filter(items, "", ["t"]).length, 3);
+});
+test("Keybinds.caps and guide: keycaps, groups, search", () => {
+    assert.strictEqual(KB.caps("SUPER + SHIFT + S").join(" "), "Super Shift S");
+    assert.strictEqual(KB.caps("SUPER + SLASH").join(" "), "Super /");
+    const list = KB.effective({}, [{ keys: "SUPER + B", action: "exec", arg: "firefox" }]);
+    const all = KB.guide(list, "", null);
+    assert.strictEqual(all.map(g => g.id).join(","), "shell,windows,screen,system,own,launcher");
+    const hits = KB.guide(list, "screenshot", null);
+    assert.strictEqual(hits.length, 1);
+    assert.strictEqual(hits[0].items.length, 3);
+    assert.strictEqual(KB.guide(list, "firefox", null)[0].items[0].label, "Run a command: firefox");
+    // A key turned off is not listed.
+    assert.ok(!JSON.stringify(KB.guide(KB.effective({ lock: "" }, []), "lock", null)).includes('"Lock"'));
 });
 
 // ---- Motion (core/Motion.js) ------------------------------------------------

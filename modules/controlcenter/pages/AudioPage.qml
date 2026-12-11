@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Services.Pipewire
 import qs.components
 import qs.services
 import qs.themes
@@ -41,6 +43,60 @@ ColumnLayout {
             title: Audio.nodeName(modelData)
             active: Audio.sink === modelData
             onClicked: Audio.setDefaultSink(modelData)
+        }
+    }
+
+    // Per-app volume, only while something plays.
+    StyledText {
+        Layout.topMargin: Theme.spacing.sm
+        visible: Audio.streams.length > 0
+        text: I18n.t("Apps")
+        font.weight: Font.Medium
+        color: Theme.colors.primary
+    }
+
+    // Stream volume can only be read and set on bound nodes.
+    PwObjectTracker {
+        objects: Audio.streams
+    }
+
+    Repeater {
+        model: Audio.streams
+
+        RowLayout {
+            id: stream
+            required property var modelData
+            objectName: "mixer:" + Audio.streamName(modelData)
+            Layout.fillWidth: true
+            spacing: Theme.spacing.sm
+
+            AppIcon {
+                Layout.preferredWidth: Theme.size.iconLg
+                Layout.preferredHeight: Theme.size.iconLg
+                source: Quickshell.iconPath(Audio.streamIcon(stream.modelData), true)
+                name: Audio.streamName(stream.modelData)
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: Audio.streamName(stream.modelData) + ((stream.modelData.properties ?? {})["media.name"] ? " · " + stream.modelData.properties["media.name"] : "")
+                    font.pixelSize: Theme.font.small
+                    color: Theme.colors.onSurfaceVariant
+                    elide: Text.ElideRight
+                }
+                StyledSlider {
+                    Layout.fillWidth: true
+                    icon: stream.modelData.audio.muted ? "volume_off" : "volume_up"
+                    iconClickable: true
+                    muted: stream.modelData.audio.muted
+                    value: stream.modelData.audio.volume
+                    onMoved: Audio.setStreamVolume(stream.modelData, value)
+                    onIconClicked: Audio.toggleStreamMute(stream.modelData)
+                }
+            }
         }
     }
 

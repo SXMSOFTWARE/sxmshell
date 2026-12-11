@@ -18,7 +18,8 @@ Singleton {
     readonly property string state: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/sxmshell"
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")
     readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/sxmshell"
-    readonly property string userWidgets: (Quickshell.env("XDG_DATA_HOME") || (home + "/.local/share")) + "/sxmshell/widgets"
+    readonly property string dataHome: Quickshell.env("XDG_DATA_HOME") || (home + "/.local/share")
+    readonly property string userWidgets: dataHome + "/sxmshell/widgets"
 
     // The user's folders by their own names (Resimler, Videolar…).
     readonly property var userDirs: UD.parse(dirsFile.loadedText, home)

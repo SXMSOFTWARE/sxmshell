@@ -19,7 +19,7 @@ OverlayWindow {
     id: root
 
     property string query: ""
-    readonly property var results: C.filter(Clipboard.entries, query)
+    readonly property var results: C.filter(Clipboard.all, query)
     // First Ctrl+Shift+Delete arms, the second within 3 s clears.
     property bool wipeArmed: false
     property bool hoverArmed: false
@@ -62,6 +62,12 @@ OverlayWindow {
             return;
         Clipboard.copy(e);
         ShellState.clipboardOpen = false;
+    }
+
+    function pinCurrent() {
+        const e = results[list.currentIndex];
+        if (e)
+            Clipboard.togglePin(e);
     }
 
     function removeCurrent() {
@@ -155,6 +161,8 @@ OverlayWindow {
                         list.currentIndex = Math.max(0, list.currentIndex - 1);
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         root.copyCurrent();
+                    } else if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) {
+                        root.pinCurrent();
                     } else if (event.key === Qt.Key_Delete && ctrlShift) {
                         root.wipe();
                     } else if (event.key === Qt.Key_Delete && (search.text === "" || search.cursorPosition === search.text.length)) {
@@ -167,8 +175,8 @@ OverlayWindow {
 
                 StyledText {
                     id: count
-                    visible: Clipboard.entries.length > 0
-                    text: root.query === "" ? Clipboard.entries.length : root.results.length + " / " + Clipboard.entries.length
+                    visible: Clipboard.all.length > 0
+                    text: root.query === "" ? Clipboard.all.length : root.results.length + " / " + Clipboard.all.length
                     font.family: Theme.font.mono
                     font.pixelSize: Theme.font.small
                     color: Theme.colors.outline
@@ -266,9 +274,9 @@ OverlayWindow {
                             Icon {
                                 anchors.centerIn: parent
                                 visible: entry.kind !== "color"
-                                icon: ({ link: "link", path: "folder", text: "notes" })[entry.kind] || "notes"
+                                icon: entry.modelData.pinned ? "push_pin" : ({ link: "link", path: "folder", text: "notes" })[entry.kind] || "notes"
                                 size: 16
-                                color: Theme.colors.outline
+                                color: entry.modelData.pinned ? Theme.colors.accent : Theme.colors.outline
                             }
                         }
 
@@ -295,8 +303,17 @@ OverlayWindow {
                         }
 
                         IconButton {
+                            objectName: "clipPin"
+                            visible: !entry.modelData.image && (entry.modelData.pinned || rowMouse.containsMouse || hovered || forget.hovered)
+                            size: Theme.size.controlSm
+                            icon: "push_pin"
+                            toggled: !!entry.modelData.pinned
+                            tooltip: entry.modelData.pinned ? I18n.t("Unpin") : I18n.t("Pin")
+                            onClicked: Clipboard.togglePin(entry.modelData)
+                        }
+                        IconButton {
                             id: forget
-                            visible: rowMouse.containsMouse || hovered
+                            visible: !entry.modelData.pinned && (rowMouse.containsMouse || hovered)
                             size: Theme.size.controlSm
                             icon: "close"
                             tooltip: I18n.t("Forget")
@@ -363,8 +380,9 @@ OverlayWindow {
                     model: [
                         { keys: ["↑", "↓"], label: I18n.t("move") },
                         { keys: ["Enter"], label: I18n.t("copy") },
+                        { keys: ["Ctrl", "P"], label: I18n.t("pin") },
                         { keys: ["Del"], label: I18n.t("forget") },
-                        { keys: ["Ctrl", "Shift", "Del"], label: root.wipeArmed ? "again to clear all" : "clear all" },
+                        { keys: ["Ctrl", "Shift", "Del"], label: root.wipeArmed ? I18n.t("again to clear all") : I18n.t("clear all") },
                         { keys: ["Esc"], label: I18n.t("close") }
                     ]
                     Row {

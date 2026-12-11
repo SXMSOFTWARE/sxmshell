@@ -20,6 +20,8 @@ Singleton {
 
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
     readonly property var sources: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
+    // Apps playing sound right now (the per-app mixer in Sound).
+    readonly property var streams: Pipewire.nodes.values.filter(n => n.isSink && n.isStream && n.audio)
 
     readonly property string icon: {
         if (!ready)
@@ -35,6 +37,26 @@ Singleton {
 
     function nodeName(node) {
         return node?.description || node?.nickname || node?.name || "Unknown";
+    }
+
+    // "Spotify", "Firefox": the app behind a playback stream.
+    function streamName(node) {
+        const p = node?.properties ?? {};
+        return p["application.name"] || nodeName(node);
+    }
+    function streamIcon(node) {
+        const p = node?.properties ?? {};
+        return p["application.icon-name"] || (p["application.process.binary"] || streamName(node)).toLowerCase();
+    }
+    function setStreamVolume(node, v) {
+        if (node?.audio) {
+            node.audio.muted = false;
+            node.audio.volume = Math.max(0, Math.min(1.5, v));
+        }
+    }
+    function toggleStreamMute(node) {
+        if (node?.audio)
+            node.audio.muted = !node.audio.muted;
     }
 
     function setVolume(v) {

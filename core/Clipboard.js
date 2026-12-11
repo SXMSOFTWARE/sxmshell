@@ -52,3 +52,49 @@ function kind(text) {
         return "path";
     return "text";
 }
+
+// Pinned entries: full texts kept by the shell (state.json), not by
+// cliphist, so they stay at the top and survive "clear all".
+const MAX_PINS = 20;
+
+function preview(text) {
+    return (text || "").replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
+// [text] -> entries shaped like parseList's, marked pinned.
+function pinned(texts) {
+    return (texts || []).map((t, i) => ({
+        id: "pin" + i,
+        line: "",
+        text: preview(t),
+        full: t,
+        image: false,
+        pinned: true,
+        format: "",
+        width: 0,
+        height: 0,
+        size: ""
+    }));
+}
+
+// Pins first, then history without the entries a pin already shows.
+function merge(pins, entries) {
+    const shown = {};
+    for (const p of pins)
+        shown[p.text] = true;
+    return pins.concat((entries || []).filter(e => e.image || !shown[e.text]));
+}
+
+// Adds `text` at the top, or takes it away when it is already pinned.
+function togglePin(texts, text) {
+    const list = (texts || []).slice();
+    const i = list.indexOf(text);
+    if (i >= 0) {
+        list.splice(i, 1);
+        return list;
+    }
+    if (!text || text.trim() === "")
+        return list;
+    list.unshift(text);
+    return list.slice(0, MAX_PINS);
+}

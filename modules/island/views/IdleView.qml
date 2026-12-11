@@ -80,11 +80,15 @@ Row {
         }
     }
 
-    // During a focus session the time left stands where the date was.
+    // During a focus session the time left stands where the date was; an
+    // event running now or within the hour stands there otherwise.
     StyledText {
+        objectName: "islandDate"
         visible: !Countdown.running
         anchors.verticalCenter: parent.verticalCenter
-        text: Focus.active ? "focus " + Focus.label : Time.date
+        width: Math.min(implicitWidth, 240)
+        elide: Text.ElideRight
+        text: Focus.active ? "focus " + Focus.label : Events.next ? (Events.next.start <= Time.now.getTime() ? I18n.t("now") : Qt.formatTime(new Date(Events.next.start), Config.bar.timeFormat.indexOf("h") >= 0 && Config.bar.timeFormat.indexOf("H") < 0 ? "h:mm AP" : "HH:mm")) + "  " + Events.next.title : Time.date
         font.family: Focus.active ? Theme.font.mono : Theme.font.family
         font.weight: Font.Medium
         font.features: ({

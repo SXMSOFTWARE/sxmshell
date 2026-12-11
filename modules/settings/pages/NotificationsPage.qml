@@ -157,18 +157,21 @@ ColumnLayout {
     }
 
     Section {
-        title: I18n.t("Muted apps")
-        note: Config.notifications.mutedApps.length === 0 ? I18n.t("No muted apps. Apps you mute from a notification appear here.") : ""
+        objectName: "notifyApps"
+        title: I18n.t("Apps")
+        note: Notifications.ruleApps.length === 0 ? I18n.t("Apps that send notifications appear here.") : I18n.t("Silent keeps them in the list without a popup or sound. Important shows them even in silent mode and quiet hours. Hide drops them.")
 
         Repeater {
-            model: Config.notifications.mutedApps
+            model: Notifications.ruleApps
             SettingRow {
-                id: muted
+                id: app
                 required property string modelData
+                objectName: "notifyApp:" + modelData
                 label: modelData
-                TextButton {
-                    text: I18n.t("Unmute")
-                    onClicked: Notifications.toggleMuted(muted.modelData)
+                Choice {
+                    options: [{ id: "normal", label: I18n.t("Normal") }, { id: "silent", label: I18n.t("Silent") }, { id: "important", label: I18n.t("Important") }, { id: "hide", label: I18n.t("Hide") }]
+                    value: Notifications.ruleFor(app.modelData)
+                    onPicked: id => Notifications.setRule(app.modelData, id)
                 }
             }
         }

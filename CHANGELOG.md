@@ -271,6 +271,9 @@ needs a run on Hyprland.
   `*.png`.
 - `bootstrap.sh` and the docs described the repository as private.
 - INSTALL.md named a `--link` option that does not exist.
+- A live wallpaper stop or switch that came right after a start could
+  miss the new player and leave it running, because the player had not
+  replaced the launching shell yet. `live-wallpaper.sh` now waits for it.
 
 ### Changed
 

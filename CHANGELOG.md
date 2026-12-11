@@ -315,6 +315,12 @@ needs a run on Hyprland.
   `scripts/sxm-maint.sh orphans|cache` through pkexec. The installer puts
   a root-owned copy in `/usr/lib/sxmshell` with its own polkit action, so
   the password box says what it is for.
+- **Shell updates never ask and run no hooks**: the update check and the
+  fast-forward run with git and ssh prompts off and the checkout's hooks
+  switched off.
+- **Settings → Displays says why** an external monitor's brightness can't
+  be set: ddcutil missing, the `i2c-dev` module not loaded, or no access
+  to `/dev/i2c-*`.
 - **Wallpapers take full paths only** (`~/…` and `file://` are turned
   into one): a picture name can no longer reach swww, hyprpaper or
   ImageMagick as an option.

@@ -12,6 +12,7 @@
 const ACTIONS = [
     { id: "launcher", keys: "SUPER + SPACE", label: "Launcher", conf: "global,sxmshell:launcher" },
     { id: "controlcenter", keys: "SUPER + A", label: "Control center", conf: "global,sxmshell:controlcenter" },
+    { id: "processes", keys: "CTRL + SHIFT + ESCAPE", label: "Processes", conf: "global,sxmshell:processes" },
     { id: "settings", keys: "SUPER + COMMA", label: "Settings", conf: "global,sxmshell:settings" },
     { id: "lock", keys: "SUPER + L", label: "Lock", conf: "global,sxmshell:lock" },
     { id: "power", keys: "SUPER + ESCAPE", label: "Power menu", conf: "global,sxmshell:power" },

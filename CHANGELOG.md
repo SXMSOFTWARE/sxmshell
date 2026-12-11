@@ -175,6 +175,12 @@ needs a run on Hyprland.
 - **Middle-click scrolling** in Firefox and Zen (also as flatpaks): the
   installer sets `general.autoScroll` in each profile's `user.js`.
 
+- **Processes** in the control center (`Ctrl+Shift+Esc`, or Processes
+  under the system figures): the busiest processes by CPU or by memory,
+  read only while the page is open. Your own processes can be ended: the
+  first tap asks, the second sends a polite stop, and one still running a
+  few seconds later can be forced. The pid is checked against its start
+  time first, so a reused pid is never hit.
 - Live wallpaper: **still picture in game mode** (Settings → Appearance,
   on by default), so the graphics card is the game's.
 - Privacy indicator: a camera used through PipeWire (browsers, portals)

@@ -30,6 +30,8 @@ QtObject {
         { match: "find-cpu-temp.sh", out: "" },
         { match: "gpu-detect.sh", out: "vendor=none\n" },
         { match: "nmcli monitor", persistent: true, out: "" },
+        { match: "sxm-top.py kill", out: "" },
+        { match: "sxm-top.py --interval", persistent: true, out: '{"cpu":[{"pid":4242,"start":9001,"name":"blender","cpu":0.47,"rss":1932735283,"own":true},{"pid":1337,"start":120,"name":"firefox","cpu":0.12,"rss":1288490188,"own":true},{"pid":612,"start":40,"name":"Xwayland","cpu":0.03,"rss":104857600,"own":false}],"mem":[{"pid":4242,"start":9001,"name":"blender","cpu":0.47,"rss":1932735283,"own":true},{"pid":1337,"start":120,"name":"firefox","cpu":0.12,"rss":1288490188,"own":true},{"pid":901,"start":55,"name":"postgres","cpu":0,"rss":402653184,"own":false}]}' },
         { match: "gdbus monitor --session --dest org.kde.kdeconnect", persistent: true, out: "" },
         { match: "nmcli radio wifi;", out: "#radio\nenabled\n#dev\nwifi:connected:SxM-Home 5G\nethernet:unavailable:\nloopback:connected (externally):lo\n#wifi\n*:SxM-Home 5G:86:WPA2\n :SxM-Home:71:WPA2\n :Kafe\\: Misafir:54:\n :TurkTelekom_ZT8E1:38:WPA2 WPA3\n :Komsu-Net:22:WPA2\n#saved\nSxM-Home 5G:802-11-wireless\nSxM-Home:802-11-wireless\nlo:loopback\n" },
         { match: "-name cursors", out: "/usr/share/icons/Adwaita/cursors\n/usr/share/icons/Bibata-Modern-Classic/cursors\n/usr/share/icons/Bibata-Modern-Ice/cursors\n" },

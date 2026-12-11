@@ -110,7 +110,8 @@ OverlayWindow {
                             "vpn": "pages/VpnPage.qml",
                             "profile": "pages/ProfilePage.qml",
                             "timer": "pages/TimerPage.qml",
-                            "phone": "pages/PhonePage.qml"
+                            "phone": "pages/PhonePage.qml",
+                            "processes": "pages/ProcessesPage.qml"
                         })
 
                     width: flick.width

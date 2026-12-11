@@ -219,6 +219,13 @@ Scope {
 
     GlobalShortcut {
         appid: "sxmshell"
+        name: "processes"
+        description: "Show the busiest processes"
+        onPressed: ShellState.toggleControlCenter("processes")
+    }
+
+    GlobalShortcut {
+        appid: "sxmshell"
         name: "dnd"
         description: "Toggle Do Not Disturb"
         onPressed: Config.notifications.dnd = !Config.notifications.dnd

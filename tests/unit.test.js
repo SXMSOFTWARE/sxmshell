@@ -2548,4 +2548,30 @@ test("self update states", () => {
     assert.strictEqual(e.error, "not a git checkout");
 });
 
+// ---- Processes (core/Processes.js) ---------------------------------------
+const PRC = tryLoad("core/Processes.js");
+test("Processes.js loads", () => assert.ok(!PRC.__error, PRC.__error));
+test("Processes.parse: a frame from sxm-top.py, cleaned", () => {
+    const f = PRC.parse('{"cpu":[{"pid":12,"start":900,"name":"blender","cpu":0.41,"rss":2048,"own":true},{"pid":0,"name":"bad"}],"mem":[{"pid":7,"start":3,"name":"Xorg","cpu":0,"rss":"9","own":false}]}');
+    assert.deepStrictEqual(plain(f.cpu), [{ pid: 12, start: 900, name: "blender", cpu: 0.41, rss: 2048, own: true }]);
+    assert.deepStrictEqual(plain(f.mem), [{ pid: 7, start: 3, name: "Xorg", cpu: 0, rss: 9, own: false }]);
+    assert.strictEqual(PRC.parse("not json"), null);
+    assert.strictEqual(PRC.parse('{"cpu":[]}'), null);
+});
+test("Processes.same / present: a reused pid is another process", () => {
+    const a = { pid: 5, start: 100 };
+    assert.ok(PRC.same(a, { pid: 5, start: 100 }));
+    assert.ok(!PRC.same(a, { pid: 5, start: 101 }));
+    assert.ok(!PRC.same(a, null));
+    const frame = { cpu: [{ pid: 9, start: 1 }], mem: [{ pid: 5, start: 100 }] };
+    assert.ok(PRC.present(frame, a));
+    assert.ok(!PRC.present(frame, { pid: 5, start: 7 }));
+});
+test("Processes.endMessage: the kill helper's exit codes", () => {
+    assert.strictEqual(PRC.endMessage(0), "");
+    assert.strictEqual(PRC.endMessage(2), "That process has already ended");
+    assert.strictEqual(PRC.endMessage(3), "That process belongs to another user");
+    assert.strictEqual(PRC.endMessage(1), "Couldn't end that process");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

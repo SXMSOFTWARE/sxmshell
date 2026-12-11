@@ -46,6 +46,7 @@ local terminal = "kitty"
 local defaults = {
     { "launcher",          "SUPER + SPACE",     function() return action("launcher", "launcher toggle") end },
     { "controlcenter",     "SUPER + A",         function() return action("controlcenter", "controlcenter toggle") end },
+    { "processes",         "CTRL + SHIFT + ESCAPE", function() return action("processes", "controlcenter page processes") end },
     { "settings",          "SUPER + COMMA",     function() return action("settings", "settings toggle") end },
     { "lock",              "SUPER + L",         function() return action("lock", "lock lock") end },
     { "power",             "SUPER + ESCAPE",    function() return action("power", "power toggle") end },

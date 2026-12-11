@@ -6,6 +6,7 @@ import qs.services
 import qs.themes
 import "../../../core/Utils.js" as Utils
 import qs.core
+import qs.modules.settings.parts
 
 // System readout in mono: name, value, a hairline meter. Neutral unless a
 // value crosses its warning line.
@@ -59,6 +60,14 @@ ColumnLayout {
         value: Power.percentage
         text: Utils.percent(Power.percentage) + (Power.charging ? "  charging" : Power.timeToEmpty > 0 ? "  " + Utils.formatDuration(Power.timeToEmpty) + " left" : "")
         alert: Power.percentage < 0.15 && !Power.charging
+    }
+
+    TextButton {
+        objectName: "openProcesses"
+        Layout.alignment: Qt.AlignRight
+        icon: "list"
+        text: I18n.t("Processes")
+        onClicked: ShellState.controlCenterPage = "processes"
     }
 
     component Metric: RowLayout {

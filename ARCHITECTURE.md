@@ -100,8 +100,9 @@ deadlocks at `false`.
 - **CPU / RAM / temperature**: one timer (default 2 s) reads `/proc` and `/sys` in
   process with `FileView`; no processes are spawned.
 - **GPU**: NVIDIA uses a single streaming `nvidia-smi -lms` process instead of
-  spawning one per sample; AMD / Intel read sysfs. Like `cava`, it runs only while
-  something on screen holds it (`acquire()` / `release()`).
+  spawning one per sample; AMD / Intel read sysfs. Like `cava` and the process
+  list (`scripts/sxm-top.py`), it runs only while something on screen holds it
+  (`acquire()` / `release()`).
 - **No idle polling** where an event exists: game mode follows Hyprland's
   `openwindow` / `closewindow`, VPNs follow `Network.nmEvent`, the phone follows
   `gdbus monitor` on KDE Connect; the camera scan runs only while `/dev/video*`

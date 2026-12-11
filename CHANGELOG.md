@@ -255,6 +255,10 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- SxMcellar: FL Studio's big empty white window (its hidden application
+  window, which closes FL when closed) is moved to a special workspace a
+  moment after it appears, while the program runs (Hyprland; Settings →
+  Hide empty windows, on by default). Not yet tried on a real desktop.
 - **SxMcellar: lsass.exe and Microsoft Edge Update showed as running
   programs**, and as they never quit, a component install waited for them
   forever. Windows services and updaters are background now: not counted

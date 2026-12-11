@@ -554,6 +554,47 @@ class WebView2(Patched):
         self.assertFalse(cel.webview2_compat(self.prefix(version="win10")))
 
 
+class BlankWindows(Patched):
+    def win(self, addr, pid=7, title="", size=(800, 800), ws="1"):
+        return {"address": addr, "pid": pid, "title": title, "size": list(size), "workspace": {"name": ws}}
+
+    def test_only_big_untitled_windows_of_the_program(self):
+        wins = [self.win("0x1"), self.win("0x2", title="FL Studio 2026"), self.win("0x3", size=(120, 40)),
+                self.win("0x4", pid=99), self.win("0x5", ws="special:sxmcellar")]
+        self.assertEqual([c["address"] for c in cel.blank_windows(wins, {7})], ["0x1"])
+        other = dict(self.win("0x6", pid=55), **{"class": "fl64.exe"})
+        self.assertEqual([c["address"] for c in cel.blank_windows([other], {7}, "FL64.exe")], ["0x6"])
+
+    def test_hides_after_it_stays_and_stops_when_the_program_quits(self):
+        t = [0.0]
+        runs = [True] * 6 + [False] * 5
+        hidden = []
+        self.patch("load_cellar", lambda _c: {"id": "fl", "prefix": "/p"})
+        self.patch("wine_processes", lambda cfg, apps_only=False: [{"pid": 7, "name": "FL64.exe"}] if runs.pop(0) else [])
+        # A splash comes and goes after one look; the blank window stays.
+        looks = [[self.win("0x9"), self.win("0x1")], [self.win("0x1")], [self.win("0x1")], [self.win("0x1")],
+                 [self.win("0x1")], []]
+        self.patch("hypr_clients", lambda: looks.pop(0) if looks else [])
+        self.patch("hide_window", lambda a: hidden.append(a) or True)
+
+        def sleep(d):
+            t[0] += d
+        res = cel.cmd_watch_blank({"cellar": "fl", "exe": "FL64.exe"}, sleep=sleep, now=lambda: t[0], limit=600)
+        self.assertEqual(hidden, ["0x1"])
+        self.assertEqual(res["hidden"], ["0x1"])
+        self.assertLess(t[0], 30)
+
+    def test_no_watcher_when_shown_or_off_hyprland(self):
+        self.patch("which", lambda n: "/usr/bin/" + n)
+        os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+        self.assertIsNone(cel.watch_blank({"id": "fl", "options": {}}, "FL64.exe"))
+        os.environ["HYPRLAND_INSTANCE_SIGNATURE"] = "x"
+        try:
+            self.assertIsNone(cel.watch_blank({"id": "fl", "options": {"showBlank": True}}, "FL64.exe"))
+        finally:
+            os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+
+
 class Errors(Patched):
     def run_main(self, exc):
         def boom(_a):

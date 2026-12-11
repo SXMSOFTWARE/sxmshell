@@ -31,6 +31,7 @@ Commands (arguments as one JSON object):
     mounts{cellar}, mount{cellar, letter, path}, unmount{cellar, letter}
     runner-releases{source}, runner-install{source, tag}
     diagnose{cellar}: windows, screens, sound and the last log as text
+    watch-blank{cellar, exe}: hides a running program's empty untitled windows
 
 Python 3 standard library only. Wine is run with WINEPREFIX set to the
 cellar; nothing touches ~/.wine.
@@ -1772,6 +1773,7 @@ def cmd_run(a):
         cfg = load_cellar(cfg["id"])
     webview2_compat(cfg)
     p, log = launch(cfg, argv, cwd, label, env_extra)
+    watch_blank(cfg, exe)
     return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared, "restarted": restarted}
 
 
@@ -1964,7 +1966,8 @@ def cmd_set(a):
             raise Fail("Environment is NAME=value pairs")
         cfg["env"] = {k: str(v) for k, v in value.items() if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k)}
         save_cellar(cfg)
-    elif key in ("debug", "esync", "fsync", "gamemode", "mangohud", "virtualDesktop", "dxvkHud", "skipMonoGecko"):
+    elif key in ("debug", "esync", "fsync", "gamemode", "mangohud", "virtualDesktop", "dxvkHud", "skipMonoGecko",
+                 "showBlank"):
         if key == "debug" and value not in DEBUG_LEVELS:
             raise Fail("Unknown log level", str(value))
         if key == "virtualDesktop" and value and not re.match(r"^\d{3,5}x\d{3,5}$", str(value)):
@@ -2853,6 +2856,90 @@ def cmd_runner_remove(a):
 
 # =============================================================== dispatch
 
+
+# ========================================================== blank windows
+
+# FL Studio (a Delphi program) shows its hidden application window under
+# Wine: a big, empty, untitled window, and closing it closes the program.
+# It is moved out of sight to a special workspace instead.
+BLANK_MIN = 400
+BLANK_AFTER = 2.5
+BLANK_WORKSPACE = "special:sxmcellar"
+
+
+def hypr_clients():
+    try:
+        out = json.loads(_out(["hyprctl", "-j", "clients"]) or "[]")
+    except ValueError:
+        return None
+    return [c for c in out if isinstance(c, dict)] if isinstance(out, list) else None
+
+
+def blank_windows(clients, pids, exe=""):
+    out = []
+    for c in clients or []:
+        size = c.get("size") or [0, 0]
+        ws = str((c.get("workspace") or {}).get("name") or "")
+        mine = c.get("pid") in pids or (exe and str(c.get("class") or "").lower() == exe.lower())
+        if (mine and not str(c.get("title") or "").strip() and c.get("mapped", True)
+                and len(size) == 2 and size[0] >= BLANK_MIN and size[1] >= BLANK_MIN
+                and not ws.startswith("special:") and re.match(r"^0x[0-9a-fA-F]+$", str(c.get("address") or ""))):
+            out.append(c)
+    return out
+
+
+def hide_window(address):
+    """Move a window, by address, to the special workspace without following it."""
+    if not re.match(r"^0x[0-9a-fA-F]+$", str(address)):
+        return False
+    hypr = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "hypr")
+    if os.path.isfile(os.path.join(hypr, "hyprland.lua")):
+        text = 'hl.dsp.window.move({ workspace = "%s", follow = false, window = "address:%s" })' % (
+            BLANK_WORKSPACE, address)
+    else:
+        text = "movetoworkspacesilent %s,address:%s" % (BLANK_WORKSPACE, address)
+    return bool(_out(["hyprctl", "dispatch", text]))
+
+
+def watch_blank(cfg, exe):
+    """Start the watcher for a program's empty windows, in the background."""
+    if (cfg.get("options") or {}).get("showBlank") or not exe or not which("hyprctl") \
+            or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return None
+    try:
+        return subprocess.Popen([sys.executable, os.path.abspath(__file__), "watch-blank",
+                                 json.dumps({"cellar": cfg["id"], "exe": exe})],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                start_new_session=True)
+    except OSError:
+        return None
+
+
+def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
+    """While the program runs, hide its big untitled windows once they have
+    stayed for a moment (a splash or a drag image comes and goes)."""
+    cfg = load_cellar(a.get("cellar"))
+    exe = (a.get("exe") or "").lower()
+    start, seen, hidden, gone = now(), {}, [], 0
+    while now() - start < limit:
+        pids = {p["pid"] for p in wine_processes(cfg, apps_only=True) if p["name"].lower() == exe}
+        if not pids:
+            gone += 1
+            # The program takes a while to show up, and may have quit.
+            if gone > (40 if not hidden and now() - start < 90 else 3):
+                break
+        else:
+            gone = 0
+            t = now()
+            for c in blank_windows(hypr_clients(), pids, exe):
+                addr = c["address"]
+                first = seen.setdefault(addr, t)
+                if t - first >= BLANK_AFTER and hide_window(addr):
+                    hidden.append(addr)
+                    seen.pop(addr, None)
+        sleep(1.5)
+    return {"hidden": hidden}
+
 # ============================================================== diagnose
 
 def _out(cmd, timeout=5):
@@ -3030,6 +3117,7 @@ COMMANDS = {
     "mounts": cmd_mounts, "mount": cmd_mount, "unmount": cmd_unmount,
     "runner-releases": cmd_runner_releases, "runner-install": cmd_runner_install,
     "runner-remove": cmd_runner_remove, "diagnose": cmd_diagnose,
+    "watch-blank": cmd_watch_blank,
 }
 
 

@@ -202,6 +202,15 @@ Flickable {
                 }
             }
             SettingRow {
+                objectName: "cellarHideBlank"
+                label: I18n.t("Hide empty windows")
+                description: I18n.t("Moves a program's big untitled blank window out of sight, like FL Studio's white one. Closing that window would close the program.")
+                Switch {
+                    checked: !root.o.showBlank
+                    onClicked: Cellar.set("showBlank", checked)
+                }
+            }
+            SettingRow {
                 objectName: "cellarRuntime"
                 label: I18n.t("Browser engine and .NET")
                 description: I18n.t("Wine Gecko and Wine Mono. FL Studio and other programs with an embedded page need them; off, they stop at an error and show no window.")

@@ -29,6 +29,7 @@ QtObject {
         { match: "cliphist decode > ", out: "$REPO/tests/preview/fixtures/clipboard/41.png\n$REPO/tests/preview/fixtures/clipboard/37.jpeg\n" },
         { match: "find-cpu-temp.sh", out: "" },
         { match: "gpu-detect.sh", out: "vendor=none\n" },
+        { match: "nvidia-smi --query-gpu", out: "37, 61, 2048, 6144\n" },
         { match: "nmcli monitor", persistent: true, out: "" },
         { match: "sxm-top.py kill", out: "" },
         { match: "sxm-top.py --interval", persistent: true, out: '{"cpu":[{"pid":4242,"start":9001,"name":"blender","cpu":0.47,"rss":1932735283,"own":true},{"pid":1337,"start":120,"name":"firefox","cpu":0.12,"rss":1288490188,"own":true},{"pid":612,"start":40,"name":"Xwayland","cpu":0.03,"rss":104857600,"own":false}],"mem":[{"pid":4242,"start":9001,"name":"blender","cpu":0.47,"rss":1932735283,"own":true},{"pid":1337,"start":120,"name":"firefox","cpu":0.12,"rss":1288490188,"own":true},{"pid":901,"start":55,"name":"postgres","cpu":0,"rss":402653184,"own":false}]}' },

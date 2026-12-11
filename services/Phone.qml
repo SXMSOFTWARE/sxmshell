@@ -67,12 +67,20 @@ Singleton {
     // a phone is connected a slow check catches anything missed.
     Process {
         id: monitor
-        running: Config.phone.enabled
         command: ["gdbus", "monitor", "--session", "--dest", "org.kde.kdeconnect"]
         stdout: SplitParser {
-            onRead: settle.restart()
+            onRead: {
+                root.monitorFailed = false;
+                settle.restart();
+            }
         }
         onExited: root.monitorFailed = true
+    }
+    // Polls (below) while it is down, and starts it again with growing waits.
+    KeepRunning {
+        process: monitor
+        wanted: Config.phone.enabled
+        maxDelay: 300000
     }
     property bool monitorFailed: false
     Timer {

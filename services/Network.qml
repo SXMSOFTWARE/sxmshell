@@ -185,7 +185,6 @@ Singleton {
 
     Process {
         id: monitor
-        running: true
         command: ["nmcli", "monitor"]
         stdout: SplitParser {
             onRead: debounce.restart()
@@ -194,6 +193,11 @@ Singleton {
             if (code !== 0)
                 root.available = false;
         }
+    }
+    // NetworkManager restarted (an update, a crash): follow it again.
+    KeepRunning {
+        process: monitor
+        onRestarted: root.refresh()
     }
 
     Component.onCompleted: refresh()

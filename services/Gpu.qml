@@ -59,9 +59,9 @@ Singleton {
         }
     }
 
-    // NVIDIA streaming sampler.
+    // NVIDIA streaming sampler; started again if it stops (a driver reload).
     Process {
-        running: root.vendor === "nvidia" && root.sampling
+        id: nvidiaSmi
         command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits", "-lms", String(Math.max(1000, Config.system.gpuPollInterval))]
         stdout: SplitParser {
             onRead: line => {
@@ -74,6 +74,12 @@ Singleton {
                 }
             }
         }
+    }
+
+    KeepRunning {
+        id: nvidiaKeeper
+        process: nvidiaSmi
+        wanted: root.vendor === "nvidia" && root.sampling
     }
 
     // sysfs sampler (AMD / Intel temperature).

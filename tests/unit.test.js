@@ -2602,4 +2602,19 @@ test("QuietHours.step: only the edges act", () => {
     assert.strictEqual(QH.step(false, false), "");
 });
 
+// ---- Backoff (core/Backoff.js) --------------------------------------------
+const BO = tryLoad("core/Backoff.js");
+test("Backoff.js loads", () => assert.ok(!BO.__error, BO.__error));
+test("Backoff.delay: 1 s, 2 s, 4 s ... capped", () => {
+    assert.deepStrictEqual([0, 1, 2, 3].map(n => BO.delay(n, 60000)), [1000, 2000, 4000, 8000]);
+    assert.strictEqual(BO.delay(10, 60000), 60000);
+    assert.strictEqual(BO.delay(99, 300000), 300000);
+    assert.strictEqual(BO.delay(-3, 0), 1000);
+});
+test("Backoff.healthy: a long enough run resets the waiting", () => {
+    assert.ok(BO.healthy(0, 30000, 30000));
+    assert.ok(!BO.healthy(0, 29999, 30000));
+    assert.ok(BO.healthy(0, 30000));
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

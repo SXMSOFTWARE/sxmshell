@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -327,6 +328,37 @@ class Cellars(unittest.TestCase):
         self.assertTrue(self.cli("delete", json.dumps({"cellar": "fl-studio-2"}))[0]["ok"])
         self.assertEqual(len(self.cli("list")[0]["cellars"]), 1)
 
+    def test_nul_in_registry_and_shortcut_still_runs(self):
+        # Installers write strings with extra NULs; Wine keeps them as \0 in
+        # its registry files. FL Studio failed with "embedded null byte".
+        self.cli("create", json.dumps({"name": "FL", "template": "empty"}))
+        prefix = os.path.join(self.tmp, "home", "cellars", "fl", "prefix")
+        if not os.path.isdir(prefix):
+            prefix = json.load(open(os.path.join(self.tmp, "home", "cellars", "fl", "cellar.json")))["prefix"]
+        fl = os.path.join(prefix, "drive_c", "Program Files", "Image-Line", "FL Studio 2026")
+        os.makedirs(fl)
+        open(os.path.join(fl, "FL64.exe"), "wb").close()
+        menu = os.path.join(prefix, "drive_c", "ProgramData", "Microsoft", "Windows", "Start Menu", "Programs",
+                            "Image-Line")
+        os.makedirs(menu)
+        with open(os.path.join(menu, "FL Studio 2026.lnk"), "wb") as f:
+            f.write(make_lnk("C:\\Program Files\\Image-Line\\FL Studio 2026\\FL64.exe", "\0",
+                             "C:\\Program Files\\Image-Line\\FL Studio 2026\0"))
+        with open(os.path.join(prefix, "system.reg"), "a") as f:
+            f.write('\n[Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\FL Studio 2026] 1\n'
+                    '"DisplayName"="FL Studio 2026\\0"\n'
+                    '"DisplayIcon"="C:\\\\Program Files\\\\Image-Line\\\\FL Studio 2026\\\\FL64.exe\\0"\n'
+                    '"InstallLocation"="C:\\\\Program Files\\\\Image-Line\\\\FL Studio 2026\\0"\n')
+        progs, _ = self.cli("programs", json.dumps({"cellar": "fl"}))
+        self.assertNotIn("error", progs, progs)
+        fl64 = [p for p in progs["programs"] if p["exe"].endswith("FL64.exe")]
+        self.assertEqual(len(fl64), 1, progs)
+        self.assertNotIn("\0", json.dumps(fl64[0]))
+        res, _ = self.cli("run", json.dumps({"cellar": "fl", "target": fl64[0]["id"]}))
+        self.assertNotIn("error", res, res)
+        with open(self.log) as f:
+            self.assertIn("FL64.exe", f.read())
+
     def test_programs_launcher_and_mounts(self):
         self.cli("create", json.dumps({"name": "Apps", "template": "empty"}))
         exe = os.path.join(self.tmp, "Tool.exe")
@@ -399,6 +431,36 @@ class Patched(unittest.TestCase):
     def patch(self, name, value):
         self.saved.setdefault(name, getattr(cel, name))
         setattr(cel, name, value)
+
+
+class Errors(Patched):
+    def run_main(self, exc):
+        def boom(_a):
+            raise exc
+        self.patch("COMMANDS", {"boom": boom})
+        out = []
+        self.patch("emit", out.append)
+        signal_was = signal.getsignal(signal.SIGTERM)
+        try:
+            self.assertEqual(cel.main(["boom"]), 1)
+        finally:
+            signal.signal(signal.SIGTERM, signal_was)
+        return out[-1]
+
+    def test_null_byte_says_so_and_where(self):
+        res = self.run_main(ValueError("embedded null byte"))
+        self.assertEqual(res["error"], "A path or setting of this program holds a hidden character")
+        self.assertRegex(res["detail"], r"\(line \d+, in call\)")
+
+    def test_other_errors_say_where(self):
+        res = self.run_main(KeyError("x"))
+        self.assertEqual(res["error"], "Something went wrong")
+        self.assertRegex(res["detail"], r"^KeyError: 'x' \(line \d+, in call\)$")
+
+    def test_no_nul(self):
+        self.assertEqual(cel.no_nul("a\0b"), "a")
+        self.assertEqual(cel.clean_cmd(["x\0", 3]), ["x", "3"])
+        self.assertEqual(cel.clean_env({"A": "1", "B": "2\0"}), {"A": "1"})
 
 
 class Winetricks(Patched):

@@ -257,6 +257,12 @@ needs a run on Hyprland.
   levels, a click opens the player (now with the clock) instead of the
   play button sitting under the pointer, and the island keeps between the
   bar's side groups instead of lying over them.
+- **SxMcellar: FL Studio stopped at "ValueError: embedded null byte".**
+  Its Start menu shortcut carries a stray NUL character in a string, and
+  a NUL in an argument stops Python from starting a program. Shortcuts,
+  registry strings, arguments and the environment are now read up to the
+  first NUL, the way Windows reads them, and an unexpected error names the
+  line it came from.
 - SxMcellar: Windows components (tahoma, corefonts…) no longer hang.
   winetricks waits for every Wine program in the prefix, so a running or
   hung program kept it going forever: the Components page now says what

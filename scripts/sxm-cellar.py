@@ -99,6 +99,21 @@ def slug(text, fallback="cellar"):
     return s[:40] or fallback
 
 
+def no_nul(text):
+    """A string up to its first NUL, the way Windows reads it. A NUL left
+    in a path or an argument stops Python from starting the program
+    ("embedded null byte")."""
+    return text.split("\0", 1)[0] if isinstance(text, str) else text
+
+
+def clean_cmd(cmd):
+    return [no_nul(str(c)) for c in cmd]
+
+
+def clean_env(env):
+    return {k: v for k, v in env.items() if "\0" not in k and "\0" not in str(v) and k}
+
+
 def short_hash(text):
     return hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()[:8]
 
@@ -219,6 +234,10 @@ def decode_value(vtype, raw):
             while parts and parts[-1] == "":
                 parts.pop()
             return parts
+        if vtype in (REG_SZ, REG_EXPAND_SZ):
+            # Windows reads a string up to its first NUL; installers often
+            # write one or two extra, which Wine keeps as \0.
+            return raw.split("\0")[0]
         return raw
     if vtype in (REG_SZ, REG_EXPAND_SZ):
         return raw.decode("utf-16-le", "replace").split("\0")[0]
@@ -664,6 +683,8 @@ def parse_lnk(data):
             else:
                 out[key] = data[pos:pos + count].decode("latin-1")
                 pos += count
+    for k in out:
+        out[k] = no_nul(out[k])
     if not out["target"]:
         # No LinkInfo: the last drive path written in the file.
         found = re.findall(rb"[A-Za-z]:\\\\?(?:[^\x00\\]+\\)*[^\x00\\]+\.exe", data, re.I)
@@ -671,7 +692,7 @@ def parse_lnk(data):
             out["target"] = found[-1].decode("latin-1")
         else:
             for m in re.finditer(rb"((?:[A-Za-z]\x00:\x00\\\x00)(?:[^\x00]\x00)+)", data):
-                out["target"] = m.group(1).decode("utf-16-le", "replace")
+                out["target"] = no_nul(m.group(1).decode("utf-16-le", "replace"))
     return out
 
 
@@ -938,18 +959,18 @@ def wine_env(cfg, runner=None, extra=None):
         env["DXVK_HUD"] = "fps,frametimes"
     for k, v in (cfg.get("env") or {}).items():
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k):
-            env[k] = str(v)
+            env[k] = no_nul(str(v))
     for k, v in (extra or {}).items():
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k):
-            env[k] = str(v)
-    return env
+            env[k] = no_nul(str(v))
+    return clean_env(env)
 
 
 def run_wine(cfg, args, timeout=600, env_extra=None, log=None, cwd=None):
     runner = find_runner(cfg.get("runner"))
     env = wine_env(cfg, runner, env_extra)
     try:
-        p = subprocess.run([runner["wine"]] + args, env=env, cwd=cwd or HOME, timeout=timeout,
+        p = subprocess.run(clean_cmd([runner["wine"]] + args), env=env, cwd=no_nul(cwd) or HOME, timeout=timeout,
                            stdout=log or subprocess.PIPE, stderr=subprocess.STDOUT if log else subprocess.PIPE,
                            stdin=subprocess.DEVNULL, text=True)
     except subprocess.TimeoutExpired:
@@ -1596,6 +1617,8 @@ def launch(cfg, argv, cwd, label, env_extra=None, wrap=True):
     log.write("# %s\n# %s\n# WINEPREFIX=%s WINEDEBUG=%s\n\n" % (time.strftime("%Y-%m-%d %H:%M:%S"),
               " ".join(cmd), cfg["prefix"], env.get("WINEDEBUG", "")))
     log.flush()
+    cmd = clean_cmd(cmd)
+    cwd = no_nul(cwd)
     p = subprocess.Popen(cmd, env=env, cwd=cwd if cwd and os.path.isdir(cwd) else HOME, stdout=log,
                          stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
     log.close()
@@ -1620,9 +1643,10 @@ def target_argv(cfg, target, args=""):
             raise Fail("Import .reg files from the Registry page")
         return [path] + extra, os.path.dirname(path), os.path.basename(path)
     prog = find_program(cfg, target)
-    if not os.path.isfile(prog["exe"]):
-        raise Fail("The program's file is gone", prog["exe"])
-    return [prog["exe"]] + split_args(prog.get("args", "")) + extra, prog["dir"], prog["name"]
+    exe = no_nul(prog["exe"])
+    if not os.path.isfile(exe):
+        raise Fail("The program's file is gone", exe)
+    return [exe] + split_args(no_nul(prog.get("args", ""))) + extra, os.path.dirname(exe), no_nul(prog["name"])
 
 
 def split_args(text):
@@ -2825,9 +2849,29 @@ def main(argv):
     except KeyboardInterrupt:
         emit({"error": "Stopped"})
         return 1
-    except Exception as e:  # noqa: BLE001 - one line for the shell, never a traceback
-        emit({"error": "Something went wrong", "detail": "%s: %s" % (type(e).__name__, e)})
+    except ValueError as e:
+        if "null byte" not in str(e):
+            emit({"error": "Something went wrong", "detail": "%s: %s%s" % (type(e).__name__, e, where(e))})
+            return 1
+        # A NUL got past no_nul() into a path or an argument.
+        emit({"error": "A path or setting of this program holds a hidden character",
+              "detail": "%s%s" % (e, where(e))})
         return 1
+    except Exception as e:  # noqa: BLE001 - one line for the shell, never a traceback
+        emit({"error": "Something went wrong", "detail": "%s: %s%s" % (type(e).__name__, e, where(e))})
+        return 1
+
+
+def where(e):
+    """' (line N, in function)' of the deepest frame in this file, so a
+    report from someone's machine says where it broke."""
+    import traceback
+    here = os.path.abspath(__file__)
+    last = None
+    for f in traceback.extract_tb(e.__traceback__):
+        if os.path.abspath(f.filename) == here:
+            last = f
+    return " (line %d, in %s)" % (last.lineno, last.name) if last else ""
 
 
 if __name__ == "__main__":

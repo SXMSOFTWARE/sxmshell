@@ -5,3 +5,4 @@ __pycache__/
 /build/
 .qmlls.ini
 /preview.png
+!tests/preview/fixtures/**/*.png

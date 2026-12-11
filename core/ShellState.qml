@@ -184,6 +184,18 @@ Singleton {
         }
     }
 
+    // Per screen, where the top bar's side groups end: { left, right } in
+    // the screen's x. The island keeps out of that space.
+    property var barReach: ({})
+    function setBarReach(screen, left, right) {
+        const was = barReach[screen];
+        if (was && was.left === left && was.right === right)
+            return;
+        const next = Object.assign({}, barReach);
+        next[screen] = { left: left, right: right };
+        barReach = next;
+    }
+
     function toggleCalendar() {
         const next = !calendarOpen;
         closeAll();

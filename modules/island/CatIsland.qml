@@ -33,6 +33,12 @@ WlrLayershell {
         notification: recent !== null,
         media: Media.playing
     })
+    // The width between the bar's side groups, centred on the screen: the
+    // resting island (clock, player) keeps inside it so it never lies over
+    // the bar's own buttons. A notification or the open player may reach
+    // over them for the moment they show.
+    readonly property var reach: ShellState.barReach[modelData.name] ?? null
+    readonly property real room: reach && reach.right > reach.left ? Math.max(160, 2 * Math.min(width / 2 - reach.left, reach.right - width / 2) - 2 * Theme.spacing.sm) : 100000
     readonly property real targetWidth: {
         const pad = 2 * Theme.spacing.lg;
         switch (islandState) {
@@ -41,7 +47,7 @@ WlrLayershell {
         case "notification":
             return Math.min(560, notificationView.implicitWidth + pad);
         case "media":
-            return mediaView.implicitWidth + pad;
+            return expanded ? mediaView.implicitWidth + pad : Math.min(room, mediaView.implicitWidth + pad);
         default:
             return idleView.implicitWidth + pad;
         }
@@ -230,7 +236,7 @@ WlrLayershell {
             }
             StateView {
                 name: "media"
-                width: mediaView.implicitWidth
+                width: root.expanded ? mediaView.implicitWidth : Math.min(mediaView.implicitWidth, root.room - 2 * Theme.spacing.lg)
                 height: mediaView.implicitHeight
                 MediaView {
                     id: mediaView

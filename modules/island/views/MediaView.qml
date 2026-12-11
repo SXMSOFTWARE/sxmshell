@@ -5,10 +5,11 @@ import qs.core
 import qs.services
 import qs.themes
 
-// Now playing. Compact: art + title + play/pause. Expanded: large art,
-// title/artist, progress and controls. With bar.islandVisualizer, audio
-// levels sit before the play button (compact) and along the bottom of
-// the cover (expanded); cava runs only while they show.
+// Now playing. Compact: art, title, the levels and the clock, so the time
+// stays in sight; a click on the island opens the player. Expanded: large
+// art, title/artist, the clock, progress and controls. With
+// bar.islandVisualizer, audio levels sit before the clock (compact) and
+// along the bottom of the cover (expanded); cava runs only while they show.
 Item {
     id: root
 
@@ -16,7 +17,7 @@ Item {
     readonly property real length: Media.player?.length ?? 0
     property real position: Media.player?.position ?? 0
 
-    implicitWidth: (expanded ? 420 : 380) - 2 * Theme.spacing.lg
+    implicitWidth: (expanded ? 420 : 320) - 2 * Theme.spacing.lg
     implicitHeight: expanded ? 120 : 26
 
     readonly property bool lyricShown: Config.lyrics.enabled && Config.lyrics.island && Lyrics.line !== ""
@@ -95,10 +96,10 @@ Item {
     StyledText {
         id: lyricSmall
         objectName: "islandLyric"
-        visible: !root.expanded && root.lyricShown
+        visible: !root.expanded && root.lyricShown && width >= 48
         anchors.left: art.right
         anchors.leftMargin: Theme.spacing.sm
-        anchors.right: levelsSmall.visible ? levelsSmall.left : playSmall.left
+        anchors.right: levelsSmall.visible ? levelsSmall.left : clockSmall.left
         anchors.rightMargin: Theme.spacing.sm
         anchors.verticalCenter: parent.verticalCenter
         text: Lyrics.line
@@ -120,10 +121,11 @@ Item {
 
     // Compact
     Row {
-        visible: !root.expanded && !root.lyricShown
+        // Squeezed by the bar, the island keeps art, levels and clock.
+        visible: !root.expanded && !root.lyricShown && width >= 48
         anchors.left: art.right
         anchors.leftMargin: Theme.spacing.sm
-        anchors.right: levelsSmall.visible ? levelsSmall.left : playSmall.left
+        anchors.right: levelsSmall.visible ? levelsSmall.left : clockSmall.left
         anchors.rightMargin: Theme.spacing.sm
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spacing.xs
@@ -149,8 +151,8 @@ Item {
         id: levelsSmall
         objectName: "islandSpectrum"
         visible: !root.expanded && root.levelsShown
-        anchors.right: playSmall.left
-        anchors.rightMargin: Theme.spacing.xs
+        anchors.right: clockSmall.left
+        anchors.rightMargin: Theme.spacing.sm
         anchors.verticalCenter: parent.verticalCenter
         width: 26
         height: 16
@@ -160,15 +162,19 @@ Item {
         tint: Theme.colors.onSurfaceVariant
     }
 
-    IconButton {
-        id: playSmall
+    // The time stays in sight while music plays (the idle island's clock).
+    StyledText {
+        id: clockSmall
+        objectName: "islandMediaClock"
         visible: !root.expanded
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        size: Theme.size.controlSm
-        icon: Media.playing ? "pause" : "play_arrow"
-        filledIcon: true
-        onClicked: Media.togglePlaying()
+        text: Time.time
+        font.weight: Font.Medium
+        font.features: ({
+                "tnum": 1
+            })
+        color: Theme.colors.onSurface
     }
 
     // Expanded
@@ -181,7 +187,7 @@ Item {
         spacing: Theme.spacing.xs
 
         StyledText {
-            width: parent.width
+            width: parent.width - clockLarge.width - Theme.spacing.sm
             text: Media.title
             textFormat: Text.PlainText
             font.pixelSize: Theme.font.title
@@ -236,5 +242,19 @@ Item {
                 onClicked: Media.next()
             }
         }
+    }
+
+    StyledText {
+        id: clockLarge
+        objectName: "islandMediaClockLarge"
+        visible: root.expanded
+        anchors.right: parent.right
+        anchors.top: parent.top
+        text: Time.time
+        font.weight: Font.Medium
+        font.features: ({
+                "tnum": 1
+            })
+        color: Theme.colors.onSurfaceVariant
     }
 }

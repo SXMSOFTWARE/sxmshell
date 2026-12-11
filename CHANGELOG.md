@@ -248,6 +248,15 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- Widgets: **Arrange** works again when Show widgets is off: it turns them
+  on and opens arrange mode (before, the editor stayed away and the button
+  seemed to do nothing). The Presentation profile now hides the widgets
+  for as long as it runs without switching Show widgets off, so a restart
+  during a presentation can no longer leave them off for good.
+- Cat Island while music plays: the clock stays in sight beside the
+  levels, a click opens the player (now with the clock) instead of the
+  play button sitting under the pointer, and the island keeps between the
+  bar's side groups instead of lying over them.
 - SxMcellar: Windows components (tahoma, corefonts…) no longer hang.
   winetricks waits for every Wine program in the prefix, so a running or
   hung program kept it going forever: the Components page now says what

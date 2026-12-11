@@ -168,13 +168,22 @@ Singleton {
         s[key] = value;
         updateLock(id, { settings: s });
     }
+    // Whether the widget windows are up: arranging shows them even while a
+    // presentation hides them.
+    readonly property bool shown: (Config.widgets.enabled && !Profiles.hidesWidgets) || editing
     function toggleEditing() {
-        editing = !editing;
+        if (editing)
+            editing = false;
+        else
+            arrange(false);
     }
     // Arrange mode with the side panel of widgets open on the focused screen.
     property bool drawerOnOpen: false
     function arrange(withDrawer) {
         drawerOnOpen = !!withDrawer;
+        // Arranging is asking for the widgets: the editor used to stay away
+        // while Show widgets was off, so the button seemed to do nothing.
+        Config.widgets.enabled = true;
         editing = true;
     }
     onEditingChanged: if (!editing)

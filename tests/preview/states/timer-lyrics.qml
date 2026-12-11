@@ -34,6 +34,18 @@ QtObject {
         Countdown.start(600);
     }
 
+    // Without the icon font the bar's right group here runs past the
+    // middle of the screen and the island would make room for it; give the
+    // island the room a real bar leaves.
+    property Timer room: Timer {
+        interval: 1500
+        running: true
+        onTriggered: {
+            const island = StubDesktop.windowByNamespace("sxmshell-island");
+            if (island)
+                ShellState.setBarReach(island.modelData.name, 405, 1400);
+        }
+    }
     property Timer lyric: Timer {
         interval: 1700
         running: true

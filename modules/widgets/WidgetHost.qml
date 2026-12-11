@@ -14,7 +14,7 @@ Scope {
     // there, so moving or changing one widget does not rebuild the rest
     // (and a note being typed keeps its focus).
     Variants {
-        model: Config.widgets.enabled ? Widgets.instances.map(i => i.id) : []
+        model: Widgets.shown ? Widgets.instances.map(i => i.id) : []
 
         WidgetWindow {
             required property string modelData
@@ -23,7 +23,7 @@ Scope {
     }
 
     Variants {
-        model: Config.widgets.enabled && Widgets.editing ? Quickshell.screens : []
+        model: Widgets.editing ? Quickshell.screens : []
 
         WidgetEditor {}
     }

@@ -15,6 +15,9 @@ Singleton {
 
     readonly property string active: Config.tools.profile ?? ""
     readonly property var list: ["game", "work", "present"]
+    // Presenting hides the desktop widgets without touching the Show
+    // widgets setting, so a restart in the middle cannot leave them off.
+    readonly property bool hidesWidgets: active === "present"
     // What a profile changed, to put back.
     property var _saved: null
 
@@ -41,7 +44,7 @@ Singleton {
     function enter(id) {
         if (id === "")
             return;
-        _saved = { dnd: Config.notifications.dnd, widgets: Config.widgets.enabled, profile: Power.profile };
+        _saved = { dnd: Config.notifications.dnd, profile: Power.profile };
         if (id === "game") {
             GameMode.manual = true;
         } else if (id === "work") {
@@ -51,7 +54,6 @@ Singleton {
         } else if (id === "present") {
             Config.notifications.dnd = true;
             Caffeine.held = true;
-            Config.widgets.enabled = false;
         }
     }
     function leave() {
@@ -62,7 +64,6 @@ Singleton {
             Caffeine.held = GameMode.active;
         if (_saved && was !== "game") {
             Config.notifications.dnd = _saved.dnd;
-            Config.widgets.enabled = _saved.widgets;
             Power.setProfile(_saved.profile);
         }
         _saved = null;

@@ -41,6 +41,16 @@ WlrLayershell {
         right: true
     }
 
+    // Where the side groups end, for the island to keep out of.
+    readonly property real reachLeft: content.x + leftGroup.x + leftGroup.width
+    readonly property real reachRight: content.x + rightGroup.x
+    function report() {
+        ShellState.setBarReach(modelData.name, Math.round(reachLeft), Math.round(reachRight));
+    }
+    onReachLeftChanged: report()
+    onReachRightChanged: report()
+    Component.onCompleted: report()
+
     // Continuous background (non-floating mode).
     Rectangle {
         anchors.fill: parent
@@ -89,6 +99,7 @@ WlrLayershell {
         }
 
         BarGroup {
+            id: rightGroup
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             sections: root.lay.sections("right")

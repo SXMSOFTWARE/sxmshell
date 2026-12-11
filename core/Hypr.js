@@ -21,6 +21,9 @@ function luaDispatch(cmd) {
     m = /^closewindow (address:0x[0-9a-fA-F]+)$/.exec(s);
     if (m)
         return 'hl.dsp.window.close({ window = "' + m[1] + '" })';
+    m = /^dpms (on|off)$/.exec(s);
+    if (m)
+        return 'hl.dsp.dpms({ action = "' + m[1] + '" })';
     if (s === "exit")
         return "hl.dsp.exit()";
     return "";

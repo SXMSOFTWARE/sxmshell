@@ -1,11 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 import qs.config
 import qs.core
 import qs.components
 import qs.services
 import qs.themes
 import qs.modules.settings.parts
+import "../../../core/Idle.js" as Idle
 
 ColumnLayout {
     id: page
@@ -495,6 +497,60 @@ ColumnLayout {
             Switch {
                 checked: Config.session.lockAtStart
                 onClicked: Config.session.lockAtStart = !Config.session.lockAtStart
+            }
+        }
+    }
+
+    // Is hypridle running too? Then both would lock and sleep.
+    property bool hypridle: false
+    Process {
+        running: true
+        command: ["pgrep", "-x", "hypridle"]
+        onExited: code => page.hypridle = code === 0
+    }
+
+    Section {
+        title: I18n.t("When idle")
+        note: I18n.t("Video players and Stay awake hold these off, and so does game mode.")
+
+        SettingRow {
+            objectName: "idleRow"
+            label: I18n.t("Lock, turn off the screens and sleep when idle")
+            description: page.hypridle ? I18n.t("hypridle is running too. Turn one of them off, or both will lock and sleep.") : ""
+            Switch {
+                objectName: "idleSwitch"
+                checked: Config.idle.enabled
+                onClicked: Config.idle.enabled = !Config.idle.enabled
+            }
+        }
+        Repeater {
+            model: [
+                { key: "lockMinutes", label: I18n.t("Lock after"), name: "idleLock" },
+                { key: "screenOffMinutes", label: I18n.t("Turn the screens off after"), name: "idleScreenOff" },
+                { key: "suspendMinutes", label: I18n.t("Sleep after"), name: "idleSuspend" }
+            ]
+            SettingRow {
+                id: idleRow
+                required property var modelData
+                visible: Config.idle.enabled
+                label: modelData.label
+                Dropdown {
+                    objectName: idleRow.modelData.name
+                    mono: false
+                    options: Idle.choices(Config.idle[idleRow.modelData.key])
+                    value: String(Idle.minutes(Config.idle[idleRow.modelData.key]))
+                    label: v => v === "0" ? I18n.t("Never") : I18n.t("%1 min", [v])
+                    onPicked: v => Config.idle[idleRow.modelData.key] = Number(v)
+                }
+            }
+        }
+        SettingRow {
+            visible: Config.idle.enabled && Idle.minutes(Config.idle.suspendMinutes) > 0
+            label: I18n.t("Sleep while plugged in too")
+            description: I18n.t("Off: only on battery")
+            Switch {
+                checked: Config.idle.suspendOnPower
+                onClicked: Config.idle.suspendOnPower = !Config.idle.suspendOnPower
             }
         }
     }

@@ -16,6 +16,8 @@ QtObject {
     property var detached: []
     // Every Hyprland.dispatch() argument, newest last.
     property var dispatched: []
+    // Every IdleMonitor made (states set isIdle on them).
+    property var idleMonitors: []
     // Every Process command line started, newest last.
     property var started: []
     // Make the session lock fail the way a compositor refuses it.

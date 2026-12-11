@@ -34,6 +34,7 @@ Singleton {
     readonly property alias weather: adapter.weather
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
+    readonly property alias idle: adapter.idle
     readonly property alias screenshot: adapter.screenshot
     readonly property alias disks: adapter.disks
     readonly property alias focus: adapter.focus
@@ -453,6 +454,19 @@ Singleton {
             property JsonObject nightLight: JsonObject {
                 property bool enabled: false
                 property int temperature: 4500
+            }
+
+            // Built-in idle actions (instead of hypridle): after this many
+            // minutes without input, lock, turn the screens off, sleep.
+            // 0 = never. Staying awake (caffeine) and apps that ask Wayland
+            // to keep the screen on (video players) hold them off.
+            property JsonObject idle: JsonObject {
+                property bool enabled: false
+                property int lockMinutes: 10
+                property int screenOffMinutes: 15
+                property int suspendMinutes: 0
+                // Sleep also while plugged in (else only on battery).
+                property bool suspendOnPower: true
             }
 
             property JsonObject session: JsonObject {

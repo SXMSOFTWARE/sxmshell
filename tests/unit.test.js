@@ -2617,4 +2617,35 @@ test("Backoff.healthy: a long enough run resets the waiting", () => {
     assert.ok(BO.healthy(0, 30000));
 });
 
+// ---- Idle (core/Idle.js) ----------------------------------------------------
+const ID = tryLoad("core/Idle.js");
+test("Idle.js loads", () => assert.ok(!ID.__error, ID.__error));
+test("Idle.minutes: whole minutes up to 4 h, anything else is never", () => {
+    assert.strictEqual(ID.minutes(10), 10);
+    assert.strictEqual(ID.minutes("15"), 15);
+    assert.strictEqual(ID.minutes(2.6), 3);
+    assert.deepStrictEqual([0, -5, 241, "x", null, undefined, NaN].map(ID.minutes), [0, 0, 0, 0, 0, 0, 0]);
+});
+test("Idle.choices keeps a hand-set value and sorts", () => {
+    assert.strictEqual(ID.choices(10).slice(0, 4).join(), "0,1,2,3");
+    assert.ok(ID.choices(7).includes("7"));
+    assert.strictEqual(ID.choices(7).indexOf("7"), ID.choices(7).indexOf("5") + 1);
+    assert.strictEqual(ID.choices(10).filter(v => v === "10").length, 1);
+});
+test("Idle.steps: only the ones that are on, earliest first", () => {
+    assert.strictEqual(ID.steps(10, 5, 0).map(s => s.action).join(), "screenOff,lock");
+    assert.strictEqual(ID.steps(0, 0, 0).length, 0);
+});
+test("Idle.maySuspend: a time, and battery unless plugged in is allowed", () => {
+    assert.ok(ID.maySuspend(30, true, false));
+    assert.ok(!ID.maySuspend(30, false, false));
+    assert.ok(ID.maySuspend(30, false, true));
+    assert.ok(!ID.maySuspend(0, true, true));
+});
+test("Hypr.luaDispatch maps dpms on and off", () => {
+    assert.strictEqual(HY.luaDispatch("dpms off"), 'hl.dsp.dpms({ action = "off" })');
+    assert.strictEqual(HY.luaDispatch("dpms on"), 'hl.dsp.dpms({ action = "on" })');
+    assert.strictEqual(HY.luaDispatch("dpms toggle; os.exit()"), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

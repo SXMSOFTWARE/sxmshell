@@ -21,6 +21,7 @@ import qs.modules.frame
 import qs.modules.island
 import qs.modules.island.views
 import qs.modules.launcher
+import qs.modules.idle
 import qs.modules.lock
 import qs.modules.mascot
 import qs.modules.menu

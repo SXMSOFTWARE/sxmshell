@@ -108,6 +108,11 @@ Scope {
     SafeModule {
         source: Qt.resolvedUrl("modules/lock/Lock.qml")
     }
+    SafeModule {
+        source: Qt.resolvedUrl("modules/idle/IdleActions.qml")
+        lazy: true
+        wanted: Config.idle.enabled
+    }
 
     Ipc {}
     CompositorSync {}

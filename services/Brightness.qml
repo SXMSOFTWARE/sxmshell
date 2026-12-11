@@ -36,6 +36,8 @@ Singleton {
     // --- per monitor ---
     property var monitors: []
     property bool scanned: false
+    // Why external monitors can't be reached (core/BrightnessParse.js).
+    property string ddcNote: ""
     // output name -> value waiting to be written
     property var queue: ({})
 
@@ -100,6 +102,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.monitors = B.parse(text);
+                root.ddcNote = B.ddcNote(text);
                 root.scanned = true;
             }
         }

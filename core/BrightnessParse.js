@@ -85,3 +85,12 @@ function command(mon, value) {
         return ["ddcutil", "--bus", String(mon.id), "--noverify", "setvcp", "10", String(pct)];
     return ["brightnessctl", "-q", "-d", String(mon.id), "set", pct + "%"];
 }
+
+// Why no external monitor could be reached: "noddcutil", "noi2c" (the
+// i2c-dev module isn't loaded), "noperm", or "".
+function ddcNote(text) {
+    for (const s of sections(text))
+        if (s.name === "ddcnote" && /^(noddcutil|noi2c|noperm)$/.test(s.arg))
+            return s.arg;
+    return "";
+}

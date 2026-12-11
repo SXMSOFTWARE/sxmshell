@@ -228,7 +228,7 @@ ColumnLayout {
                 objectName: "brightness-" + card.m.name
                 visible: !card.m.disabled && (!!output || Brightness.scanned)
                 label: I18n.t("Brightness")
-                description: output ? (output.kind === "ddc" ? I18n.t("Over the monitor's DDC/CI") : "") : I18n.t("Not adjustable: turn on DDC/CI in the monitor's menu and install ddcutil")
+                description: output ? (output.kind === "ddc" ? I18n.t("Over the monitor's DDC/CI") : "") : (Brightness.ddcNote === "noddcutil" ? I18n.t("Not adjustable: install ddcutil, and turn on DDC/CI in the monitor's menu") : Brightness.ddcNote === "noi2c" ? I18n.t("Not adjustable: the i2c-dev kernel module isn't loaded (sudo modprobe i2c-dev; the installer loads it at every boot)") : Brightness.ddcNote === "noperm" ? I18n.t("Not adjustable: ddcutil may not open /dev/i2c-* (it needs its udev rule or the i2c group; log in again after)") : I18n.t("Not adjustable: turn on DDC/CI in the monitor's menu and install ddcutil"))
                 NumberSlider {
                     visible: !!bright.output
                     from: 0.01

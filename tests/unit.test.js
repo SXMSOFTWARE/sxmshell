@@ -2682,4 +2682,13 @@ test("Wallpaper.safePath: full paths only", () => {
     assert.strictEqual(WP.safePath("~/x.jpg", ""), "");
 });
 
+test("BrightnessParse.ddcNote says why no monitor was reached", () => {
+    assert.strictEqual(BR.ddcNote("#detect\n#ddcnote noi2c\n#backlight\n"), "noi2c");
+    assert.strictEqual(BR.ddcNote("#detect\n#ddcnote noddcutil\n"), "noddcutil");
+    assert.strictEqual(BR.ddcNote("#detect\n#ddcnote whatever\n"), "");
+    assert.strictEqual(BR.ddcNote("#detect\nDisplay 1\n#backlight\n"), "");
+    // A note doesn't hide monitors.
+    assert.strictEqual(BR.parse("#detect\n#ddcnote noperm\n#backlight\nintel_backlight,backlight,100,50%,200\n").length, 1);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

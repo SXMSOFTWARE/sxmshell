@@ -67,17 +67,14 @@ widget code only runs after you approve it.
 On a fresh Arch install with Hyprland, as your normal user:
 
 ```sh
-# Public repository: one command
 bash <(curl -fsSL https://raw.githubusercontent.com/SXMSOFTWARE/sxmshell/main/scripts/bootstrap.sh)
-
-# Private repository: sign in to GitHub once, then install
-sudo pacman -S --needed git github-cli && gh auth login
-gh repo clone SXMSOFTWARE/sxmshell ~/.local/share/sxmshell && ~/.local/share/sxmshell/scripts/bootstrap.sh
 ```
 
-The installer installs the packages (and an AUR helper if you have none), links the
-shell to `~/.config/quickshell/sxmshell`, adds it to `hyprland.conf` (with a backup)
-and disables other bars or notification daemons. It is safe to run again. Then log in to
+The installer installs the packages (and an AUR helper if you have none), checks the
+Quickshell version, links the shell to `~/.config/quickshell/sxmshell`, adds it to
+`hyprland.lua` or `hyprland.conf` (with a backup) and disables other bars or
+notification daemons. Your own keybinds are kept; the installer lists any that share
+a key with SxMshell. It is safe to run again. Then log in to
 Hyprland:
 
 | Keys | |
@@ -177,10 +174,16 @@ qs -c sxmshell ipc call wallpaper set ~/Pictures/Wallpapers/dunes.jpg
 - [x] Colors from the wallpaper (matugen), pywal / wallust and base16
 - [x] SxMwidgets: desktop widget host, placement, multiple instances
 - [x] Widget approval: third-party widgets run only after you allow that version and its permissions
-- [ ] Widget library: install / update from a Git URL or an index
+- [x] Install and update widgets from a Git repository
 - [x] Clipboard history (`cliphist`)
 - [x] Screenshots (grim + slurp)
 - [x] Wallpaper picker (swww / hyprpaper, optional color sync)
+- [x] Live wallpapers, lock screen widgets, Alt+Tab switcher, accessibility settings
+- [ ] Tagged releases and CI that checks scripts, Python and Lua (0.2.x)
+- [ ] Less background work on an idle desktop; windows loaded only when opened
+- [ ] Keyboard navigation and screen reader names in every panel
+- [ ] AUR package
+- [ ] Widget index: browse widgets without a URL
 - [ ] Other compositors (niri, sway)
 
 ## Türkçe özet

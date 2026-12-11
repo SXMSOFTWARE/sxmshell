@@ -7,33 +7,37 @@ SxMshell targets **Arch Linux + Hyprland** and requires **Quickshell 0.2 or newe
 ## Automatic install (recommended)
 
 ```sh
-# Public repository
 bash <(curl -fsSL https://raw.githubusercontent.com/SXMSOFTWARE/sxmshell/main/scripts/bootstrap.sh)
-
-# Private repository
-sudo pacman -S --needed git github-cli && gh auth login
-gh repo clone SXMSOFTWARE/sxmshell ~/.local/share/sxmshell && ~/.local/share/sxmshell/scripts/bootstrap.sh
 ```
 
 `bootstrap.sh` clones (or updates) the repository into `~/.local/share/sxmshell`
 and runs `scripts/install.sh`, which:
 
 1. installs the packages below (building `paru-bin` first if you have no AUR helper),
+   then asks separately about the optional extras (`ddcutil`, `cava`, `wf-recorder`,
+   `hyprpicker`, `tesseract`, `imagemagick`, disk tools), so one that fails to
+   install doesn't stop the rest,
 2. enables NetworkManager, Bluetooth and power-profiles-daemon,
-3. links the shell to `~/.config/quickshell/sxmshell`,
-4. backs up your Hyprland config and connects SxMshell to it:
+3. checks that Quickshell is 0.2 or newer and says so if it isn't,
+4. links the shell to `~/.config/quickshell/sxmshell`,
+5. backs up your Hyprland config and connects SxMshell to it:
    - **`hyprland.lua`** (Hyprland's Lua config): links `sxmshell.lua` into
      `~/.config/hypr/`, adds `require("sxmshell")` (plus media keys if you
      don't bind them yet), and comments out `hl.exec_cmd` lines for waybar,
-     mako, dunst, swaync and hyprpanel and the example binds on keys
-     SxMshell uses (`SUPER+Q`, `O`, `F`, `T`, `RETURN`, `V`, `SUPER+SHIFT+S`);
+     mako, dunst, swaync and hyprpanel and the example config's own binds on
+     keys SxMshell uses (`SUPER+Q` terminal, `SUPER+V` float,
+     `SUPER+SHIFT+S` special workspace). `sxmshell.lua` takes over its keys
+     by itself, so binds you wrote yourself are left alone;
    - **`hyprland.conf`** (classic config): adds the SxMshell `source` line
      (plus media keys) and comments out the same programs' `exec-once` lines
-     and the example binds on the same keys,
-5. adds the terminal cat to fish (`~/.config/fish/conf.d/sxmshell.fish`) and
+     and the example config's own binds on the same keys (terminal, float,
+     exit, workspaces 1–10, special workspace, scroll). Only those exact
+     lines are touched: a bind you wrote yourself on a key SxMshell uses
+     stays, and the installer lists it so you can decide,
+6. adds the terminal cat to fish (`~/.config/fish/conf.d/sxmshell.fish`) and
    to an existing `~/.bashrc` / `~/.zshrc`, and makes `kitty.conf` include
    `sxmshell-theme.conf` (the theme's colours, written by the shell),
-6. (re)starts the shell if you're already in Hyprland.
+7. (re)starts the shell if you're already in Hyprland.
 
 Every step is skipped when it is already done. Flags: `--yes`, `--dry-run`,
 `--no-packages`, `--update`, `--uninstall` (restores the commented-out lines).
@@ -46,8 +50,9 @@ To install by hand:
 
 | Purpose | Arch packages |
 |---|---|
-| Shell framework | `quickshell` (from the official repos if available, otherwise the AUR: `quickshell` or `quickshell-git`) |
-| Qt extras | `qt6-svg`, `qt6-imageformats` |
+| Shell framework | `quickshell` 0.2 or newer (from the official repos if available, otherwise the AUR: `quickshell` or `quickshell-git`) |
+| Qt extras | `qt6-svg`, `qt6-imageformats`, `qt6-multimedia` |
+| Python | `python` (the terminal cat, the sound check, the installer itself) |
 | Audio | `pipewire`, `wireplumber` |
 | Network | `networkmanager` (the `NetworkManager` service must be enabled) |
 | Bluetooth | `bluez`, `bluez-utils` (enable `bluetooth.service`) |
@@ -65,15 +70,23 @@ To install by hand:
 | Wallpaper picker | `swww` (or a running `hyprpaper`); `matugen` to take colors from it |
 | Live wallpapers (optional) | `mpvpaper` for videos; `linux-wallpaperengine` (AUR: `linux-wallpaperengine-git`) for Wallpaper Engine scenes and web items, which come from your Steam library (Wallpaper Engine is bought and its items subscribed to on Steam; the shell only reads the workshop folder) |
 | Clipboard history | `cliphist`, `wl-clipboard` (the `wl-paste --watch` lines in `sxmshell.conf` feed it) |
+| Music visualizer (optional) | `cava` |
+| External monitor brightness (optional) | `ddcutil` (and the `i2c-dev` module, which the installer loads at boot) |
+| Recording and colour picker (optional) | `wf-recorder`, `hyprpicker` |
+| Text from the screen (optional) | `tesseract`, `tesseract-data-eng`, `tesseract-data-tur` |
+| Dark/light by the wallpaper (optional) | `imagemagick` |
+| Other disks (optional) | `udisks2`, `gvfs`, `ntfs-3g`, `exfatprogs` |
 
 Everything except Quickshell and the fonts is optional: a missing service only
 hides or disables the related feature.
 
 ```sh
-sudo pacman -S --needed qt6-svg qt6-imageformats pipewire wireplumber networkmanager \
-    bluez bluez-utils upower power-profiles-daemon brightnessctl hyprsunset \
-    inter-font ttf-jetbrains-mono papirus-icon-theme libnotify pacman-contrib curl \
-    cliphist wl-clipboard grim slurp swww
+sudo pacman -S --needed qt6-svg qt6-imageformats qt6-multimedia python pipewire wireplumber \
+    pipewire-pulse networkmanager bluez bluez-utils upower power-profiles-daemon brightnessctl \
+    playerctl hyprsunset inter-font ttf-jetbrains-mono papirus-icon-theme libnotify \
+    pacman-contrib curl cliphist wl-clipboard grim slurp swww dconf gnome-themes-extra
+sudo pacman -S --needed ddcutil cava wf-recorder hyprpicker imagemagick \
+    tesseract tesseract-data-eng tesseract-data-tur        # optional extras
 paru -S quickshell ttf-material-symbols-variable-git matugen     # or yay
 sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon
 ```
@@ -84,7 +97,7 @@ Quickshell looks for named configs in `~/.config/quickshell/<name>/shell.qml`.
 
 ```sh
 git clone https://github.com/SXMSOFTWARE/sxmshell.git ~/sxmshell
-ln -sfn ~/sxmshell ~/.config/quickshell/sxmshell   # or: ./scripts/install.sh --link
+ln -sfn ~/sxmshell ~/.config/quickshell/sxmshell   # or: ./scripts/install.sh --no-packages
 qs -c sxmshell                                     # try it (autostart uses scripts/start.sh: flatpak apps + icon theme)
 ```
 

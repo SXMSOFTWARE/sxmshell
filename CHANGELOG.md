@@ -263,9 +263,28 @@ needs a run on Hyprland.
   it; it now stays until the pointer moves away.
 - A right-click menu moved to another right click comes in with its
   animation instead of jumping there.
+- The installer commented out every `$mainMod` bind on a key SxMshell
+  uses, including ones you wrote yourself. It now touches only the exact
+  binds of Hyprland's example config and lists your own instead.
+- CI failed on every preview state: two PNG fixtures (the profile photo and
+  a clipboard picture) were never committed because `.gitignore` drops
+  `*.png`.
+- `bootstrap.sh` and the docs described the repository as private.
+- INSTALL.md named a `--link` option that does not exist.
 
 ### Changed
 
+- Installer: `python` and `cava` are installed; ddcutil, cava, recording,
+  OCR, ImageMagick and disk tools are optional extras, asked about and
+  installed on their own so one failure doesn't stop the rest; Quickshell
+  older than 0.2 is named after the install.
+- The version lives in `VERSION`; a test checks it against
+  `services/Widgets.qml` and CHANGELOG.md. CONTRIBUTING.md describes a
+  release.
+- `scripts/lint.sh` runs shellcheck and every Python test (`--quick` skips
+  the QML checks). CI runs it with shellcheck and Lua required, plus the
+  SDDM theme test; it has read-only permissions and cancels a superseded
+  run.
 - The terminal greeting's cat keeps turning until the first command (fish),
   beside fuller system info: host, display, GPU, theme, icons, font, swap,
   disk, locale, flatpak packages and the terminal's colours.

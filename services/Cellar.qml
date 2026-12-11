@@ -340,6 +340,17 @@ Singleton {
         });
     }
 
+    // Windows, screens, sound and the last log in one text, copied to
+    // the clipboard so it can be pasted into a message.
+    function diagnose() {
+        call("diagnose", { cellar: current }, r => {
+            if (r.error)
+                return false;
+            Quickshell.clipboardText = r.text;
+            say(I18n.t("Diagnostics copied to the clipboard"), false, r.path);
+        }, I18n.t("Collecting diagnostics"));
+    }
+
     function openFolder(path) {
         if (path)
             Quickshell.execDetached(["xdg-open", path]);

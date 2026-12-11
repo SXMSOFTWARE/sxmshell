@@ -24,6 +24,14 @@ needs a run on Hyprland.
   winetricks components, downloadable Wine builds (Kron4ek, GE-Proton,
   checksums checked), automatic snapshots with a diff and restore, and
   backups. `sxm-cellar` in `~/.local/bin` for scripts. Needs `wine`.
+- SxMcellar: **Copy diagnostics** (the bug button on a cellar) puts the
+  cellar's Wine windows (place, size, screen), the screens and their
+  scale, the sound server, WineASIO and the last log's errors in one text
+  on the clipboard and in `~/.cache/sxmshell/cellar/tani-<cellar>.txt`.
+- SxMcellar: a **Window system** setting: X11 (through XWayland) or Wine's
+  own Wayland driver, which draws see-through windows such as FL Studio's
+  splash without black edges and places clicks itself. Not yet tried with
+  FL Studio on Hyprland.
 - **An AUR package** (`packaging/aur/sxmshell-git`, not published yet): the
   shell in `/etc/xdg/quickshell/sxmshell`, the commands in `/usr/bin`, and
   `sxmshell-setup` for the per-user Hyprland lines.
@@ -247,6 +255,11 @@ needs a run on Hyprland.
   now counts too.
 
 ### Fixed
+
+- SxMcellar: Edge WebView2 (FL Studio's FL Cloud and sound panels) starts
+  with `--no-sandbox --disable-gpu`, which under Wine otherwise left an
+  empty white window. A cellar's own
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` still wins.
 
 - Widgets: **Arrange** works again when Show widgets is off: it turns them
   on and opens arrange mode (before, the editor stayed away and the button

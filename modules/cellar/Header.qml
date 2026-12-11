@@ -66,6 +66,12 @@ ColumnLayout {
             onClicked: Cellar.openFolder(root.c ? root.c.prefix + "/drive_c" : "")
         }
         IconButton {
+            objectName: "diagnose"
+            icon: "bug_report"
+            tooltip: I18n.t("Copy diagnostics")
+            onClicked: Cellar.diagnose()
+        }
+        IconButton {
             icon: "stop_circle"
             visible: Cellar.processes.length > 0
             iconColor: Theme.colors.error

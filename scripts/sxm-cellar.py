@@ -30,6 +30,7 @@ Commands (arguments as one JSON object):
         backup{cellar}, backup-restore{cellar, id}
     mounts{cellar}, mount{cellar, letter, path}, unmount{cellar, letter}
     runner-releases{source}, runner-install{source, tag}
+    diagnose{cellar}: windows, screens, sound and the last log as text
 
 Python 3 standard library only. Wine is run with WINEPREFIX set to the
 cellar; nothing touches ~/.wine.
@@ -933,6 +934,9 @@ def save_cellar(cfg):
     write_json(os.path.join(d, "cellar.json"), data)
 
 
+WEBVIEW2_ARGS = "--no-sandbox --disable-gpu"
+
+
 def wine_env(cfg, runner=None, extra=None):
     runner = runner or find_runner(cfg.get("runner"))
     env = dict(os.environ)
@@ -957,6 +961,9 @@ def wine_env(cfg, runner=None, extra=None):
         env["WINEFSYNC"] = "1"
     if opts.get("dxvkHud"):
         env["DXVK_HUD"] = "fps,frametimes"
+    # Edge WebView2 (FL Studio's FL Cloud and sound panels) stays an empty
+    # white window under Wine with its sandbox and GPU drawing on.
+    env.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", WEBVIEW2_ARGS)
     for k, v in (cfg.get("env") or {}).items():
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k):
             env[k] = no_nul(str(v))
@@ -1852,7 +1859,9 @@ def read_settings(cfg):
         for name, t, data in k[1].values():
             overrides[name] = data
     dpi = user.value("Control Panel\\Desktop", "LogPixels") or 96
+    graphics = str(user.value("Software\\Wine\\Drivers", "Graphics") or "")
     return {"winver": winver or "win10", "audio": user.value("Software\\Wine\\Drivers", "Audio") or "",
+            "graphics": "wayland" if graphics.lower().startswith("wayland") else "x11",
             "dpi": dpi if isinstance(dpi, int) else 96, "overrides": overrides,
             "crashDialog": user.value("Software\\Wine\\WineDbg", "ShowCrashDialog") != 0,
             "smoothing": user.value("Control Panel\\Desktop", "FontSmoothing") == "2",
@@ -1884,6 +1893,14 @@ def cmd_set(a):
     elif key == "audio":
         apply_reg(cfg, [{"key": hkcu + "\\Software\\Wine\\Drivers", "values": [
             {"name": "Audio", "delete": not value, "type": "REG_SZ", "data": value or ""}]}])
+    elif key == "graphics":
+        if value not in ("x11", "wayland"):
+            raise Fail("Unknown window system", str(value))
+        # Wine's Wayland driver draws see-through windows (FL Studio's
+        # splash) and places clicks itself; X11 goes through XWayland.
+        wineserver_kill(cfg)
+        apply_reg(cfg, [{"key": hkcu + "\\Software\\Wine\\Drivers", "values": [
+            {"name": "Graphics", "delete": value == "x11", "type": "REG_SZ", "data": "wayland,x11"}]}])
     elif key == "dpi":
         apply_reg(cfg, [{"key": hkcu + "\\Control Panel\\Desktop", "values": [
             {"name": "LogPixels", "type": "REG_DWORD", "data": max(48, min(480, int(value)))}]}])
@@ -2790,6 +2807,143 @@ def cmd_runner_remove(a):
 
 # =============================================================== dispatch
 
+# ============================================================== diagnose
+
+def _out(cmd, timeout=5):
+    """A command's output, or "" when it is missing or fails."""
+    if not which(cmd[0]):
+        return ""
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout or ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def _short(text, n=80):
+    text = str(text if text is not None else "").replace("\n", " ")
+    return text if len(text) <= n else text[:n - 1] + "…"
+
+
+def _home(text):
+    return str(text).replace(HOME, "~") if HOME and HOME != "/" else str(text)
+
+
+def diagnose_text(cfg):
+    """One plain report on a cellar's windows, screens, sound and last log,
+    for pasting into a message."""
+    lines = ["# SxMcellar tanı — %s" % time.strftime("%Y-%m-%d %H:%M:%S"), ""]
+    s = read_settings(cfg)
+    try:
+        r = find_runner(cfg.get("runner"))
+        runner = r.get("version") or r.get("label") or r["id"]
+    except Fail:
+        runner = "yok"
+    lines += ["## Kiler", "ad: %s" % cfg.get("name"), "wine: %s" % runner,
+              "windows: %s  ses: %s  dpi: %s  pencere: %s" % (s["winver"], s["audio"] or "otomatik",
+                                                             s["dpi"], s.get("graphics", "x11")),
+              "seçenekler: %s" % json.dumps(cfg.get("options", {}), sort_keys=True),
+              "ortam değişkenleri: %s" % (", ".join(sorted(cfg.get("env", {}))) or "-")]
+    user = load_hive(os.path.join(cfg["prefix"], "user.reg"))
+    x11 = user.get("Software\\Wine\\X11 Driver")
+    if x11:
+        lines.append("X11 Driver: " + ", ".join("%s=%s" % (n, d) for n, _t, d in x11[1].values()))
+    over = s.get("overrides") or {}
+    if over:
+        lines.append("dll: " + _short(", ".join("%s=%s" % kv for kv in sorted(over.items())), 300))
+    lines.append("")
+
+    lines.append("## Oturum")
+    for k in ("XDG_SESSION_TYPE", "WAYLAND_DISPLAY", "DISPLAY", "GDK_SCALE", "QT_SCALE_FACTOR"):
+        lines.append("%s=%s" % (k, os.environ.get(k, "")))
+    hypr_ver = _out(["hyprctl", "version"]).split("\n")[0]
+    if hypr_ver:
+        lines.append(_short(hypr_ver, 120))
+    for opt in ("xwayland:force_zero_scaling", "xwayland:use_nearest_neighbor"):
+        out = _out(["hyprctl", "-j", "getoption", opt])
+        try:
+            lines.append("%s = %s" % (opt, json.loads(out).get("int")))
+        except (ValueError, AttributeError):
+            pass
+    lines.append("")
+
+    try:
+        mons = json.loads(_out(["hyprctl", "-j", "monitors"]) or "[]")
+    except ValueError:
+        mons = []
+    if mons:
+        lines.append("## Ekranlar")
+        for m in mons:
+            if isinstance(m, dict):
+                lines.append("%s %sx%s@%s konum %s,%s ölçek %s döndürme %s" % (
+                    m.get("name"), m.get("width"), m.get("height"), round(float(m.get("refreshRate") or 0)),
+                    m.get("x"), m.get("y"), m.get("scale"), m.get("transform")))
+        lines.append("")
+
+    procs = wine_processes(cfg)
+    pids = {p["pid"] for p in procs}
+    try:
+        clients = json.loads(_out(["hyprctl", "-j", "clients"]) or "[]")
+    except ValueError:
+        clients = []
+    wins = [c for c in clients if isinstance(c, dict) and (c.get("pid") in pids or
+            str(c.get("class") or "").lower().endswith(".exe"))]
+    lines.append("## Wine pencereleri (%d)" % len(wins))
+    for c in wins:
+        flags = [f for f in ("floating", "xwayland", "pinned") if c.get(f)]
+        if c.get("fullscreen"):
+            flags.append("fullscreen")
+        lines.append("- %s | %s | konum %s boyut %s | ekran %s | %s" % (
+            _short(c.get("class"), 30), _short(c.get("title"), 50), c.get("at"), c.get("size"),
+            c.get("monitor"), " ".join(flags) or "-"))
+    lines.append("")
+
+    lines.append("## Wine süreçleri (%d)" % len(procs))
+    for p in mark_windows(procs, window_pids()):
+        lines.append("- %s pid %s%s" % (p["name"], p["pid"], "" if p.get("window") is None else
+                                       (" pencereli" if p["window"] else " penceresiz")))
+    lines.append("")
+
+    lines.append("## Ses")
+    info = _out(["pactl", "info"])
+    for ln in info.splitlines():
+        if ln.split(":")[0].strip() in ("Server Name", "Default Sink", "Default Source", "Default Sample Specification"):
+            lines.append(ln.strip())
+    if not info:
+        lines.append("pactl yok ya da ses sunucusu yanıt vermiyor")
+    lines.append("pipewire-pulse: %s" % ("çalışıyor" if _out(["pgrep", "-x", "pipewire-pulse"]).strip() else "çalışmıyor"))
+    lines.append("wineasio: %s" % (_home(find_wineasio()) or "yok"))
+    lines.append("")
+
+    log = ""
+    try:
+        names = [n for n in os.listdir(LOGS) if n.startswith(cfg["id"] + "-") and n.endswith(".log")]
+        log = max((os.path.join(LOGS, n) for n in names), key=os.path.getmtime) if names else ""
+    except OSError:
+        pass
+    lines.append("## Son kayıt %s" % (_home(os.path.basename(log)) if log else "yok"))
+    if log:
+        try:
+            with open(log, encoding="utf-8", errors="replace") as f:
+                tail = f.read().splitlines()
+        except OSError:
+            tail = []
+        keep = [ln for ln in tail if re.search(r"err:|warn:|error|fail|unable|cannot|not found|exception",
+                                                ln, re.I)]
+        for ln in (keep[-40:] or tail[-25:]):
+            lines.append(_short(_home(ln), 200))
+    return "\n".join(lines) + "\n"
+
+
+def cmd_diagnose(a):
+    cfg = load_cellar(a.get("cellar"))
+    text = diagnose_text(cfg)
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    path = os.path.join(CACHE_DIR, "tani-%s.txt" % cfg["id"])
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return {"path": path, "text": text}
+
+
 COMMANDS = {
     "list": cmd_list, "runners": cmd_runners, "info": cmd_info, "size": cmd_size,
     "create": cmd_create, "delete": cmd_delete, "rename": cmd_rename, "clone": cmd_clone, "adopt": cmd_adopt,
@@ -2805,7 +2959,7 @@ COMMANDS = {
     "backup": cmd_backup, "backup-restore": cmd_backup_restore,
     "mounts": cmd_mounts, "mount": cmd_mount, "unmount": cmd_unmount,
     "runner-releases": cmd_runner_releases, "runner-install": cmd_runner_install,
-    "runner-remove": cmd_runner_remove,
+    "runner-remove": cmd_runner_remove, "diagnose": cmd_diagnose,
 }
 
 

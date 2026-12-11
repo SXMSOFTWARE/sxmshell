@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -356,8 +357,61 @@ class Cellars(unittest.TestCase):
         self.assertNotIn("\0", json.dumps(fl64[0]))
         res, _ = self.cli("run", json.dumps({"cellar": "fl", "target": fl64[0]["id"]}))
         self.assertNotIn("error", res, res)
-        with open(self.log) as f:
-            self.assertIn("FL64.exe", f.read())
+        # The program starts in the background; give the fake wine a moment.
+        for _ in range(50):
+            with open(self.log) as f:
+                calls = f.read()
+            if "FL64.exe" in calls:
+                break
+            time.sleep(0.1)
+        self.assertIn("FL64.exe", calls)
+
+    def test_diagnose_collects_windows_screens_sound(self):
+        bin_dir = os.path.join(self.tmp, "bin")
+        hypr = (
+            "#!/usr/bin/env python3\n"
+            "import json, sys\n"
+            "a = sys.argv[1:]\n"
+            "if a == ['version']: print('Hyprland 0.51.0')\n"
+            "elif a[:2] == ['-j', 'monitors']: print(json.dumps([{'name': 'HDMI-A-1', 'width': 1920,"
+            " 'height': 1080, 'refreshRate': 60.0, 'x': 0, 'y': 0, 'scale': 1.25, 'transform': 0}]))\n"
+            "elif a[:2] == ['-j', 'clients']: print(json.dumps([{'class': 'fl64.exe', 'title': 'FL Studio 2026',"
+            " 'at': [10, 20], 'size': [800, 600], 'monitor': 0, 'xwayland': True, 'pid': 1},"
+            " {'class': 'kitty', 'title': 'shell', 'pid': 2}]))\n"
+            "elif a[:2] == ['-j', 'getoption']: print(json.dumps({'int': 0}))\n")
+        pactl = "#!/bin/sh\necho 'Server Name: PulseAudio (on PipeWire 1.4.0)'\necho 'Default Sink: alsa_output.usb'\n"
+        for name, body in (("hyprctl", hypr), ("pactl", pactl)):
+            path = os.path.join(bin_dir, name)
+            with open(path, "w") as f:
+                f.write(body)
+            os.chmod(path, 0o755)
+        self.cli("create", json.dumps({"name": "FL", "template": "music", "fonts": False}))
+        logs = os.path.join(self.tmp, "cache", "cellar", "logs")
+        os.makedirs(logs, exist_ok=True)
+        with open(os.path.join(logs, "fl-fl-studio.log"), "w") as f:
+            f.write("# start\n# wine FL64.exe\n\nfine line\n0024:err:winediag:x drivers could not be enabled\n")
+        res, _ = self.cli("diagnose", json.dumps({"cellar": "fl"}))
+        self.assertNotIn("error", res, res)
+        text = res["text"]
+        for want in ("Hyprland 0.51.0", "HDMI-A-1 1920x1080@60", "ölçek 1.25", "fl64.exe | FL Studio 2026",
+                     "Server Name: PulseAudio (on PipeWire 1.4.0)", "drivers could not be enabled"):
+            self.assertIn(want, text)
+        self.assertNotIn("kitty", text)
+        self.assertNotIn("fine line", text)
+        with open(res["path"], encoding="utf-8") as f:
+            self.assertEqual(f.read(), text)
+
+    def test_graphics_setting(self):
+        self.cli("create", json.dumps({"name": "W", "template": "empty"}))
+        bad, _ = self.cli("set", json.dumps({"cellar": "w", "key": "graphics", "value": "mac"}))
+        self.assertEqual(bad["error"], "Unknown window system")
+        res, _ = self.cli("set", json.dumps({"cellar": "w", "key": "graphics", "value": "wayland"}))
+        self.assertNotIn("error", res, res)
+        prefix = os.path.join(self.tmp, "home", "cellars", "w", "prefix")
+        with open(os.path.join(prefix, "user.reg"), "a") as f:
+            f.write('\n[Software\\\\Wine\\\\Drivers] 1\n"Graphics"="wayland,x11"\n')
+        s, _ = self.cli("settings", json.dumps({"cellar": "w"}))
+        self.assertEqual(s["settings"]["graphics"], "wayland")
 
     def test_programs_launcher_and_mounts(self):
         self.cli("create", json.dumps({"name": "Apps", "template": "empty"}))
@@ -431,6 +485,16 @@ class Patched(unittest.TestCase):
     def patch(self, name, value):
         self.saved.setdefault(name, getattr(cel, name))
         setattr(cel, name, value)
+
+
+class Env(Patched):
+    def test_webview2_args_default_and_kept(self):
+        self.patch("find_runner", lambda _r: {"wine": "/w", "wineserver": "/ws", "bin": "/b"})
+        cfg = {"prefix": "/p", "options": {}, "env": {}}
+        env = cel.wine_env(cfg)
+        self.assertEqual(env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"], "--no-sandbox --disable-gpu")
+        cfg["env"] = {"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--mine"}
+        self.assertEqual(cel.wine_env(cfg)["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"], "--mine")
 
 
 class Errors(Patched):

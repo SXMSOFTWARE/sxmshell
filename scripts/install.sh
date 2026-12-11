@@ -26,12 +26,27 @@ LUA_MARK="-- sxmshell"
 LUA_REQUIRE='require("sxmshell")'
 LUA_KEYS='require("sxmshell-media-keys")'
 LUA_OFF="-- disabled by sxmshell: "
-# Example-config binds on keys SxMshell uses: SUPER+Q (close), O, F, T,
-# RETURN, V (clipboard) and SUPER+SHIFT+S (screenshot); in hyprland.conf
-# also M (the example's "exit", which ended the session) and L. A Lua
-# config needs no edit for those: sxmshell.lua unbinds its keys first.
-LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ (Q|O|F|T|N|RETURN|Return|V|SHIFT \+ S)",'
-CONF_CLASH='^bind[[:space:]]*=[[:space:]]*\$mainMod,[[:space:]]*(Q|O|F|T|N|M|L|RETURN|Return|V|[0-9]|mouse_down|mouse_up),|^bind[[:space:]]*=[[:space:]]*\$mainMod SHIFT,[[:space:]]*(S|[0-9]),'
+# Binds of Hyprland's example config on keys SxMshell uses. Only these exact
+# lines are commented out; a bind you wrote yourself on the same keys stays
+# and the installer names it (see warn_own_binds). A Lua config needs even
+# less: sxmshell.lua unbinds every key it binds before binding it.
+LUA_CLASH='^hl\.bind\(mainMod \.\. " \+ Q",[[:space:]]*hl\.dsp\.exec_cmd\(terminal\)\)|^hl\.bind\(mainMod \.\. " \+ V",[[:space:]]*hl\.dsp\.window\.float\(\{ action = "toggle" \}\)\)|^hl\.bind\(mainMod \.\. " \+ SHIFT \+ S",[[:space:]]*hl\.dsp\.window\.move\(\{ workspace = "special:magic" \}\)\)'
+_B='^bind[[:space:]]*=[[:space:]]*\$mainMod'
+_S='[[:space:]]*'
+_E='[[:space:]]*(#.*)?$'
+CONF_CLASH="$_B,${_S}Q,${_S}exec,$_S\\\$terminal$_E"
+CONF_CLASH+="|$_B,${_S}V,${_S}togglefloating,$_E"
+CONF_CLASH+="|$_B,${_S}M,${_S}exit,$_E"
+CONF_CLASH+="|$_B,${_S}M,${_S}exec,.*hyprctl dispatch exit$_E"
+CONF_CLASH+="|$_B,${_S}([0-9]),${_S}workspace,${_S}(10|[1-9])$_E"
+CONF_CLASH+="|$_B SHIFT,${_S}([0-9]),${_S}movetoworkspace,${_S}(10|[1-9])$_E"
+CONF_CLASH+="|$_B SHIFT,${_S}S,${_S}movetoworkspace,${_S}special:magic$_E"
+CONF_CLASH+="|$_B,${_S}mouse_down,${_S}workspace,${_S}e\\+1$_E"
+CONF_CLASH+="|$_B,${_S}mouse_up,${_S}workspace,${_S}e-1$_E"
+# Keys SxMshell binds (assets/hyprland/sxmshell.conf), to point out a user's
+# own bind that will now fire together with the shell's.
+CONF_OWN="^bind[a-z]*$_S=$_S(\\\$mainMod|SUPER),$_S(Q|O|F|T|N|M|L|V|W|A|SPACE|COMMA|ESCAPE|TAB|RETURN|Return|EQUAL|MINUS|[0-9]|mouse_down|mouse_up),"
+CONF_OWN+="|^bind[a-z]*$_S=$_S(\\\$mainMod|SUPER) SHIFT,$_S(S|N|F|R|C|T|A|G|[0-9]),"
 
 YES=0 DRY=0 PACKAGES=1 MODE=install
 for arg in "$@"; do
@@ -49,28 +64,35 @@ done
 PACMAN_PKGS=(
     hyprland                       # no-op if already installed
     qt6-svg qt6-imageformats qt6-multimedia
+    python                         # terminal cat, sound check, this installer
     pipewire wireplumber pipewire-pulse
     networkmanager
     bluez bluez-utils
     upower power-profiles-daemon
     brightnessctl playerctl
-    ddcutil                        # external monitor brightness (Settings -> Displays)
     hyprsunset
     inter-font ttf-jetbrains-mono papirus-icon-theme
     libnotify
     pacman-contrib curl            # checkupdates for the update count; weather
     cliphist wl-clipboard          # clipboard history (Super+V)
     grim slurp                     # screenshots (Super+Shift+S)
+    swww                           # wallpaper picker (Super+W)
+    dconf gnome-themes-extra       # GTK apps in dark mode (gsettings, Adwaita-dark)
+)
+# Extras: each one only adds a feature, and the shell hides it when missing.
+OPTIONAL_PKGS=(
+    ddcutil                        # external monitor brightness (Settings -> Displays)
+    cava                           # music visualizer (bar, island, widget)
     wf-recorder hyprpicker         # screen recording, colour picker
     tesseract tesseract-data-eng tesseract-data-tur  # text from the screen
     imagemagick                    # dark/light by the wallpaper
-    swww                           # wallpaper picker (Super+W)
     udisks2 gvfs ntfs-3g exfatprogs  # other disks: Thunar and Settings -> Disks
-    dconf gnome-themes-extra       # GTK apps in dark mode (gsettings, Adwaita-dark)
 )
 AUR_PKGS=(ttf-material-symbols-variable-git matugen bibata-cursor-theme-bin)
 # Installed from the official repos when available, otherwise from the AUR.
 MAYBE_AUR=(quickshell)
+# The oldest Quickshell with everything the shell imports (see INSTALL.md).
+QS_MIN=0.2.0
 SERVICES=(NetworkManager bluetooth power-profiles-daemon)
 CONFLICTS='waybar|mako|dunst|swaync|hyprpanel|swaync-client'
 
@@ -108,9 +130,16 @@ install_packages() {
 
     say "Packages: ${repo[*]}"
     say "AUR packages: ${aur[*]}"
+    say "Optional extras: ${OPTIONAL_PKGS[*]}"
     confirm "Install these packages?" || { warn "Skipping packages."; return; }
 
     run sudo pacman -S --needed --noconfirm "${repo[@]}" base-devel git
+    # The extras on their own, so one of them that can't be installed
+    # (a conflict, a mirror without it) doesn't stop the rest.
+    if confirm "Install the optional extras too?"; then
+        run sudo pacman -S --needed --noconfirm "${OPTIONAL_PKGS[@]}" ||
+            warn "Some optional extras were not installed; the shell hides what they add."
+    fi
 
     local helper
     helper="$(aur_helper || true)"
@@ -138,6 +167,34 @@ install_packages() {
     if [ ! -f /etc/modules-load.d/i2c-dev.conf ]; then
         run sudo sh -c 'echo i2c-dev > /etc/modules-load.d/i2c-dev.conf' || warn "Could not set up i2c-dev"
         run sudo modprobe i2c-dev || true
+    fi
+}
+
+# "1.2.3" >= "1.2"? Plain numbers only, compared part by part.
+version_at_least() {
+    local IFS=. i have want
+    read -r -a have <<<"$1"
+    read -r -a want <<<"$2"
+    for ((i = 0; i < ${#want[@]}; i++)); do
+        [ "${have[i]:-0}" -gt "${want[i]}" ] && return 0
+        [ "${have[i]:-0}" -lt "${want[i]}" ] && return 1
+    done
+    return 0
+}
+
+check_quickshell() {
+    if ! command -v qs >/dev/null; then
+        warn "Quickshell (qs) is not installed: install quickshell $QS_MIN or newer, then run this again."
+        return
+    fi
+    local v
+    v="$(qs --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n1 || true)"
+    if [ -z "$v" ]; then
+        warn "Could not read the Quickshell version; SxMshell needs $QS_MIN or newer."
+    elif version_at_least "$v" "$QS_MIN"; then
+        say "Quickshell $v"
+    else
+        warn "Quickshell $v is too old: SxMshell needs $QS_MIN or newer (update quickshell, or install quickshell-git)."
     fi
 }
 
@@ -229,6 +286,17 @@ unconfigure_hyprland_lua() {
     say "Removed SxMshell lines from $HYPR_LUA"
 }
 
+# A bind of the user's own on a key SxMshell uses stays as it is; say so,
+# because both binds now run on that key.
+warn_own_binds() {
+    local f="$1" n text
+    [ -f "$f" ] || return 0
+    while IFS=: read -r n text; do
+        [[ "$text" =~ $CONF_CLASH ]] && continue
+        warn "Kept line $n of $(basename "$f"): SxMshell binds this key too, so both run: $text"
+    done < <(grep -nE "$CONF_OWN" "$f" || true)
+}
+
 configure_hyprland() {
     if uses_lua; then
         configure_hyprland_lua
@@ -279,6 +347,7 @@ configure_hyprland() {
             sed -i -E "/$off/s/^/# disabled by sxmshell: /" "$HYPR_CONF"
         fi
     fi
+    warn_own_binds "$HYPR_CONF"
     if [ "$changed" = 1 ]; then
         say "Updated $HYPR_CONF (backup saved next to it)"
     else
@@ -526,6 +595,7 @@ preflight
 case "$MODE" in
     install)
         [ "$PACKAGES" = 1 ] && install_packages
+        check_quickshell
         link_shell
         configure_hyprland
         setup_hypridle

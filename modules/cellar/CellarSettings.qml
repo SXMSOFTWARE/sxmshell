@@ -132,12 +132,12 @@ Flickable {
             }
             SettingRow {
                 label: I18n.t("Window system")
-                description: I18n.t("Wayland draws see-through windows and places clicks itself; programs in this cellar stop when it changes")
+                description: I18n.t("X11 works best with most programs. Wine's Wayland driver is still incomplete; programs in this cellar stop when it changes")
                 Choice {
                     objectName: "graphics"
                     options: [
                         { id: "x11", label: "X11" },
-                        { id: "wayland", label: I18n.t("Wayland (new)") }
+                        { id: "wayland", label: I18n.t("Wayland (experimental)") }
                     ]
                     value: root.s ? (root.s.graphics || "x11") : "x11"
                     onPicked: id => Cellar.set("graphics", id)

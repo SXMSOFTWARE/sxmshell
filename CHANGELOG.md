@@ -28,10 +28,9 @@ needs a run on Hyprland.
   cellar's Wine windows (place, size, screen), the screens and their
   scale, the sound server, WineASIO and the last log's errors in one text
   on the clipboard and in `~/.cache/sxmshell/cellar/tani-<cellar>.txt`.
-- SxMcellar: a **Window system** setting: X11 (through XWayland) or Wine's
-  own Wayland driver, which draws see-through windows such as FL Studio's
-  splash without black edges and places clicks itself. Not yet tried with
-  FL Studio on Hyprland.
+- SxMcellar: a **Window system** setting: X11 (through XWayland, the
+  default) or Wine's own Wayland driver, marked experimental: with FL
+  Studio on Hyprland it worked worse than X11.
 - **An AUR package** (`packaging/aur/sxmshell-git`, not published yet): the
   shell in `/etc/xdg/quickshell/sxmshell`, the commands in `/usr/bin`, and
   `sxmshell-setup` for the per-user Hyprland lines.

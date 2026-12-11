@@ -181,6 +181,18 @@ needs a run on Hyprland.
   first tap asks, the second sends a polite stop, and one still running a
   few seconds later can be forced. The pid is checked against its start
   time first, so a reused pid is never hit.
+- **Quiet hours** (Settings → Notifications): Silent every day between
+  two times, also past midnight. Only the start and the end act, so
+  turning Silent off by hand in the night sticks, and Silent that was on
+  before the start stays on after the end.
+- **When idle** (Settings → System), instead of hypridle: lock, turn the
+  screens off (back on with any input) and sleep after the minutes set
+  there. Stay awake, game mode and video players hold them off; sleeping
+  can be limited to battery. The page says when hypridle runs too.
+- **Bluetooth batteries**: the level of headphones, mice and controllers
+  in the bar's tooltip, the control center tile and the Bluetooth page; a
+  device at 20% or less shows its level next to the bar icon, and a
+  notification comes at 20% and at 10% (Settings → Notifications).
 - Live wallpaper: **still picture in game mode** (Settings → Appearance,
   on by default), so the graphics card is the game's.
 - Privacy indicator: a camera used through PipeWire (browsers, portals)
@@ -288,6 +300,24 @@ needs a run on Hyprland.
 
 ### Changed
 
+- **Helpers start again by themselves** when they stop: NetworkManager's
+  event monitor, the phone's D-Bus monitor and `nvidia-smi`, waiting 1 s,
+  2 s, 4 s ... (at most a minute or five) and back to 1 s after a run of
+  30 s, so a restarted service or a crashed tool no longer leaves a
+  section frozen until the next login.
+- **Hyprland reloads and screens plugged in or out**: after `hyprctl
+  reload` the shortcuts, gestures, window rules and the shell's look are
+  sent to Hyprland again (classic `hyprland.conf`), and after a screen
+  comes or goes the brightness controls and Settings → Displays read the
+  screens again.
+- **Maintenance fixes ask for a fixed step, not a root shell**: with the
+  shell's password box, removing orphans and cleaning the cache run
+  `scripts/sxm-maint.sh orphans|cache` through pkexec. The installer puts
+  a root-owned copy in `/usr/lib/sxmshell` with its own polkit action, so
+  the password box says what it is for.
+- **Wallpapers take full paths only** (`~/…` and `file://` are turned
+  into one): a picture name can no longer reach swww, hyprpaper or
+  ImageMagick as an option.
 - **Less work while idle**: game mode follows Hyprland's window events
   instead of looking every 5 s; VPNs follow NetworkManager's events
   (a slow look every 2 minutes, every 5 s only while the page is open);

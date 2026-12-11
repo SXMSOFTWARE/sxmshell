@@ -83,7 +83,18 @@ backlight, an NVIDIA GPU or even some Quickshell modules.
    missing module (e.g. `Quickshell.Bluetooth`) would break *every* file importing
    `qs.services`. That is why Bluetooth lives in `qs.services.bluetooth` and is only
    imported by Loader-loaded files.
-4. **Missing hardware** is reported by the service (`Power.hasBattery`,
+4. **Long-running helpers** (`nmcli monitor`, `gdbus monitor`, `nvidia-smi
+   -lms`) are watched by `core/KeepRunning.qml`: when one exits it is started
+   again after 1 s, 2 s, 4 s ... up to `maxDelay`, and the wait goes back to
+   1 s after a run of 30 s (`core/Backoff.js`).
+5. **Hyprland reloads and hotplug**: `Compositor` turns `configreloaded` into
+   `configReloaded()` and `monitoradded` / `monitorremoved` into one
+   `monitorsChanged()` after things settle (1.5 s); what the shell sent to
+   Hyprland is sent again, and screen lists are read again.
+6. **Optional Wayland protocols**: `modules/idle/IdleActions.qml` uses
+   `IdleMonitor` (ext-idle-notify) and is a lazy SafeModule, built only
+   while Settings → System → When idle is on.
+7. **Missing hardware** is reported by the service (`Power.hasBattery`,
    `Brightness.available`, `Gpu.available`, ...) and the UI hides itself.
 
 Sections hide with a `shown` property, not `visible`: an item's effective

@@ -34,10 +34,14 @@ and runs `scripts/install.sh`, which:
      exit, workspaces 1–10, special workspace, scroll). Only those exact
      lines are touched: a bind you wrote yourself on a key SxMshell uses
      stays, and the installer lists it so you can decide,
-6. adds the terminal cat to fish (`~/.config/fish/conf.d/sxmshell.fish`) and
+6. copies the housekeeping helper to `/usr/lib/sxmshell/sxm-maint` with a polkit
+   action, so Settings → System → Maintenance can remove orphans and clean the
+   package cache from the shell's password box (asks every time; skipped with
+   `--no-packages`),
+7. adds the terminal cat to fish (`~/.config/fish/conf.d/sxmshell.fish`) and
    to an existing `~/.bashrc` / `~/.zshrc`, and makes `kitty.conf` include
    `sxmshell-theme.conf` (the theme's colours, written by the shell),
-7. (re)starts the shell if you're already in Hyprland.
+8. (re)starts the shell if you're already in Hyprland.
 
 Every step is skipped when it is already done. Flags: `--yes`, `--dry-run`,
 `--no-packages`, `--update`, `--uninstall` (restores the commented-out lines).
@@ -147,7 +151,9 @@ systemd-homed and fprintd work as they do at login. Another service can be set w
 (another locker already holds it), SxMlock does not pretend: it runs
 `session.lockCommand` instead. Sleeping with "lock before sleep" waits until the
 compositor confirms the lock. A shell reload keeps the session locked. For locking on
-idle, point hypridle at the shell:
+idle, either turn on Settings → System → **When idle** (lock, screens off and sleep,
+no hypridle needed; then stop hypridle so both don't act), or point hypridle at the
+shell:
 
 ```ini
 # ~/.config/hypr/hypridle.conf

@@ -135,6 +135,9 @@ Singleton {
                 property int batteryCritical: 5
                 // suspend | hibernate | nothing
                 property string batteryAction: "suspend"
+                // A notification when a Bluetooth device's battery gets to
+                // 20% and to 10% (headphones, mice, controllers).
+                property bool bluetoothBatteryWarn: true
                 // Game mode by itself while a game (Steam, Lutris, Heroic,
                 // gamescope, Wine) is running.
                 property bool autoGameMode: true

@@ -2648,4 +2648,29 @@ test("Hypr.luaDispatch maps dpms on and off", () => {
     assert.strictEqual(HY.luaDispatch("dpms toggle; os.exit()"), "");
 });
 
+// ---- Bluetooth battery (core/BtBattery.js) ----------------------------------
+const BB = tryLoad("core/BtBattery.js");
+test("BtBattery.js loads", () => assert.ok(!BB.__error, BB.__error));
+test("BtBattery.percent: whole percent, -1 without a level", () => {
+    assert.strictEqual(BB.percent({ batteryAvailable: true, battery: 0.804 }), 80);
+    assert.strictEqual(BB.percent({ batteryAvailable: true, battery: 1.3 }), 100);
+    assert.strictEqual(BB.percent({ batteryAvailable: false, battery: 0.5 }), -1);
+    assert.strictEqual(BB.percent(null), -1);
+});
+test("BtBattery.warn: once at 20%, once more at 10%", () => {
+    assert.strictEqual(BB.warn(0, 80), 0);
+    assert.strictEqual(BB.warn(0, 20), 1);
+    assert.strictEqual(BB.warn(1, 15), 0);
+    assert.strictEqual(BB.warn(1, 10), 2);
+    assert.strictEqual(BB.warn(2, 5), 0);
+    assert.strictEqual(BB.warn(undefined, 9), 2);
+    assert.strictEqual(BB.warn(0, -1), 0);
+});
+test("BtBattery.withLevel and lowest", () => {
+    assert.strictEqual(BB.withLevel("Buds", 42), "Buds (42%)");
+    assert.strictEqual(BB.withLevel("Mouse", -1), "Mouse");
+    assert.strictEqual(BB.lowest([{ batteryAvailable: true, battery: 0.5 }, { batteryAvailable: false }, { batteryAvailable: true, battery: 0.3 }]), 30);
+    assert.strictEqual(BB.lowest([]), -1);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

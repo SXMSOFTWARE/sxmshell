@@ -42,7 +42,7 @@ ColumnLayout {
             Layout.fillWidth: true
             icon: BluetoothStatus.deviceIcon(modelData)
             title: modelData.name || modelData.address
-            subtitle: (modelData.connected ? I18n.t("Connected") : modelData.paired ? I18n.t("Paired") : I18n.t("Available")) + (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
+            subtitle: (modelData.connected ? I18n.t("Connected") : modelData.paired ? I18n.t("Paired") : I18n.t("Available")) + (BluetoothStatus.batteryOf(modelData) >= 0 ? " · " + I18n.t("battery %1%", [BluetoothStatus.batteryOf(modelData)]) : "")
             active: modelData.connected
             busy: modelData.state === BluetoothDeviceState.Connecting || modelData.state === BluetoothDeviceState.Disconnecting || modelData.pairing === true
             trailingIcon: modelData.paired ? "delete" : ""

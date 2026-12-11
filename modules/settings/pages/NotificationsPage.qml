@@ -62,6 +62,14 @@ ColumnLayout {
                 onMoved: Config.notifications.maxHistory = Math.round(value)
             }
         }
+        SettingRow {
+            label: I18n.t("Bluetooth battery warnings")
+            description: I18n.t("Headphones, mice and controllers at 20% and at 10%")
+            Switch {
+                checked: Config.tools.bluetoothBatteryWarn
+                onClicked: Config.tools.bluetoothBatteryWarn = !Config.tools.bluetoothBatteryWarn
+            }
+        }
     }
 
     Section {

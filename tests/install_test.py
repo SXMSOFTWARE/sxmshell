@@ -457,5 +457,72 @@ class Conf(unittest.TestCase):
                 self.assertIn(line, p.stderr)
             self.assertNotIn("togglefloating", p.stderr)
 
+
+class Update(unittest.TestCase):
+    """--update in a checkout whose branch came from FETCH_HEAD (no upstream)."""
+
+    def git(self, cwd, *args):
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        return subprocess.run(["git", "-c", "init.defaultBranch=main", "-c", "advice.detachedHead=false", *args],
+                              cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = self.tmp.name
+        self.home = os.path.join(t, "home")
+        os.makedirs(self.home)
+        # The installer refuses root and needs pacman: stand in for both.
+        self.bin = os.path.join(t, "fakebin")
+        os.makedirs(self.bin)
+        for name, body in (("pacman", "exit 0"), ("id", "echo 1000")):
+            with open(os.path.join(self.bin, name), "w") as f:
+                f.write("#!/bin/sh\n" + body + "\n")
+            os.chmod(os.path.join(self.bin, name), 0o755)
+        src = self.src = os.path.join(t, "src")
+        os.makedirs(os.path.join(src, "scripts"))
+        with open(INSTALL) as f, open(os.path.join(src, "scripts", "install.sh"), "w") as g:
+            g.write(f.read())
+        self.git(t, "init", "-q", src)
+        self.git(src, "add", "-A")
+        self.git(src, "commit", "-qm", "one")
+        self.git(src, "switch", "-qc", "feature/x")
+        self.git(src, "commit", "-q", "--allow-empty", "-m", "two")
+        self.git(src, "switch", "-q", "main")
+        self.git(t, "clone", "-q", "--bare", src, os.path.join(t, "origin.git"))
+        self.git(src, "remote", "add", "origin", os.path.join(t, "origin.git"))
+        self.work = os.path.join(t, "work")
+        self.git(t, "clone", "-q", os.path.join(t, "origin.git"), self.work)
+        # As in the instructions: fetch the branch and switch to FETCH_HEAD.
+        self.git(self.work, "fetch", "-q", "origin", "feature/x")
+        self.git(self.work, "switch", "-qC", "feature/x", "FETCH_HEAD")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def update(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("HYPR", "XDG_CONFIG"))}
+        env.update(HOME=self.home, PATH=self.bin + ":" + os.environ["PATH"])
+        p = subprocess.run(["bash", os.path.join(self.work, "scripts", "install.sh"), "--update", "--no-packages", "--yes"],
+                           env=env, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return p.stdout + p.stderr
+
+    def test_sets_the_upstream_and_pulls(self):
+        self.assertNotEqual(subprocess.run(["git", "-C", self.work, "rev-parse", "@{u}"], capture_output=True).returncode, 0)
+        self.git(self.src, "switch", "-q", "feature/x")
+        self.git(self.src, "commit", "-q", "--allow-empty", "-m", "three")
+        self.git(self.src, "push", "-q", "origin", "feature/x")
+        self.update()
+        self.assertEqual(self.git(self.work, "rev-parse", "--abbrev-ref", "@{u}"), "origin/feature/x")
+        self.assertEqual(self.git(self.work, "log", "-1", "--format=%s"), "three")
+        self.assertTrue(os.path.islink(os.path.join(self.home, ".local", "bin", "sxm-cellar")))
+
+    def test_a_branch_origin_lacks_is_left_alone(self):
+        self.git(self.work, "switch", "-qc", "local-only")
+        out = self.update()
+        self.assertIn("local-only has no branch on origin", out)
+        self.assertTrue(os.path.islink(os.path.join(self.home, ".local", "bin", "sxm-cat")))
+
+
 if __name__ == "__main__":
     unittest.main()

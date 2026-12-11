@@ -250,6 +250,9 @@ needs a run on Hyprland.
   an older cellar gets them once, at its next run. A program that runs
   without a window for 20 seconds is marked "no window", and its log says
   why.
+- **`install.sh --update` on a branch with no upstream** (one switched to
+  from `FETCH_HEAD`) stopped at `git pull`. It now tracks `origin/<branch>`
+  when origin has that branch, or skips the pull and finishes the update.
 - **Connecting to Wi-Fi.** A click on a network while the page was still
   scanning (it scans as it opens) was silently dropped, and the scan then
   cleared the "connecting" state. Every nmcli action now waits its turn in

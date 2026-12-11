@@ -241,6 +241,33 @@ unlink_bins() {
     done
 }
 
+# --update: pull this checkout. A branch switched to from FETCH_HEAD has no
+# upstream yet; when origin has a branch of the same name it becomes the
+# upstream (so the shell's own updates work too), otherwise the pull is
+# skipped and the rest of the update still runs.
+update_checkout() {
+    if ! git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        say "Not a git checkout: $REPO, skipping git pull"
+        return 0
+    fi
+    if git -C "$REPO" rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+        run git -C "$REPO" pull --ff-only
+        return
+    fi
+    local branch
+    branch=$(git -C "$REPO" symbolic-ref --quiet --short HEAD) || {
+        say "Detached HEAD, skipping git pull"
+        return 0
+    }
+    if git -C "$REPO" ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+        run git -C "$REPO" fetch origin "$branch"
+        run git -C "$REPO" branch --set-upstream-to="origin/$branch" "$branch"
+        run git -C "$REPO" pull --ff-only
+    else
+        say "$branch has no branch on origin, skipping git pull"
+    fi
+}
+
 backup_hypr() {
     local f="${1:-$HYPR_CONF}"
     run cp "$f" "$f.sxmshell-backup-$(date +%Y%m%d%H%M%S)"
@@ -673,7 +700,7 @@ case "$MODE" in
         restart_shell
         ;;
     update)
-        run git -C "$REPO" pull --ff-only
+        update_checkout
         link_bins
         restart_shell
         ;;

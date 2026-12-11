@@ -4,6 +4,14 @@
 #   self-update.sh apply   fast-forward only; prints "updated OLD..NEW"
 # Never merges, rebases or throws local changes away.
 dir=$(cd "$(dirname "$0")/.." && pwd -P)
+# Nobody is at a terminal: never ask for a password or a host key, and run
+# no hooks from the checkout (a pulled post-merge hook would run as us).
+GIT_TERMINAL_PROMPT=0
+GIT_ASKPASS=true
+SSH_ASKPASS=true
+GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes"
+export GIT_TERMINAL_PROMPT GIT_ASKPASS SSH_ASKPASS GIT_SSH_COMMAND
+git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
 git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "error not a git checkout"; exit 0; }
 up=$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null) || { echo "error no upstream branch"; exit 0; }
 case $1 in

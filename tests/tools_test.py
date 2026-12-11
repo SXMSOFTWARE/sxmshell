@@ -242,5 +242,56 @@ class WallpaperScript(unittest.TestCase):
             self.assertNotIn("swww img", log, bad)
 
 
+
+class SelfUpdate(unittest.TestCase):
+    """scripts/self-update.sh in a throwaway clone of a throwaway remote."""
+
+    def git(self, cwd, *args):
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", GIT_CONFIG_GLOBAL="/dev/null")
+        subprocess.run(["git", "-C", cwd] + list(args), check=True, capture_output=True, env=env)
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.remote = os.path.join(self.tmp, "remote.git")
+        self.work = os.path.join(self.tmp, "work")
+        self.clone = os.path.join(self.tmp, "clone")
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", self.remote], check=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", self.work], check=True)
+        os.makedirs(os.path.join(self.work, "scripts"))
+        shutil.copy(os.path.join(SCRIPTS, "self-update.sh"), os.path.join(self.work, "scripts"))
+        self.git(self.work, "add", ".")
+        self.git(self.work, "commit", "-qm", "one")
+        self.git(self.work, "push", "-q", self.remote, "main")
+        subprocess.run(["git", "clone", "-q", self.remote, self.clone], check=True)
+        # A hook in the checkout must not run on update.
+        self.marker = os.path.join(self.tmp, "hook-ran")
+        hook = os.path.join(self.clone, ".git", "hooks", "post-merge")
+        with open(hook, "w") as f:
+            f.write("#!/bin/sh\ntouch %s\n" % self.marker)
+        os.chmod(hook, 0o755)
+        with open(os.path.join(self.work, "new.txt"), "w") as f:
+            f.write("x\n")
+        self.git(self.work, "add", ".")
+        self.git(self.work, "commit", "-qm", "two")
+        self.git(self.work, "push", "-q", self.remote, "main")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_update(self, cmd):
+        env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null")
+        r = subprocess.run(["sh", os.path.join(self.clone, "scripts", "self-update.sh"), cmd], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL, timeout=30)
+        return r.stdout
+
+    def test_check_then_fast_forward_without_hooks(self):
+        out = self.run_update("check")
+        self.assertIn("behind 1", out)
+        self.assertIn("log two", out)
+        out = self.run_update("apply")
+        self.assertTrue(out.startswith("updated "), out)
+        self.assertTrue(os.path.exists(os.path.join(self.clone, "new.txt")))
+        self.assertFalse(os.path.exists(self.marker), "the checkout's post-merge hook ran")
+
+
 if __name__ == "__main__":
     unittest.main()

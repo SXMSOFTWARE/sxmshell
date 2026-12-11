@@ -2,7 +2,7 @@
 # Run the preview for the default state and every tests/preview/states/*.qml.
 # Fails if any state prints a QML warning.  Screenshots go to $OUT (default /tmp/sxmshell-states).
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 OUT=${OUT:-/tmp/sxmshell-states}
 mkdir -p "$OUT"
 run() {

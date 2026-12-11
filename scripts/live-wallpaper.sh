@@ -43,7 +43,18 @@ launch() {
     shift
     command -v "$1" >/dev/null 2>&1 || { echo "$1 is not installed" >&2; return 3; }
     setsid "$@" >/dev/null 2>&1 </dev/null &
-    printf '%s\n%s\n' "$!" "$(basename "$1")" >"$pidfile"
+    lpid=$!
+    printf '%s\n%s\n' "$lpid" "$(basename "$1")" >"$pidfile" || return 3
+    # Until the child execs it still carries this shell's name, and stop_one
+    # would take it for a stranger. Wait (up to a second) so a stop or play
+    # that comes right after this one always finds the player.
+    me=$(cat "/proc/$$/comm" 2>/dev/null) || return 0
+    tries=0
+    while [ "$tries" -lt 20 ] && [ "$(cat "/proc/$lpid/comm" 2>/dev/null)" = "$me" ]; do
+        sleep 0.05
+        tries=$((tries + 1))
+    done
+    return 0
 }
 
 slot_ok() {
@@ -79,6 +90,7 @@ play)
     stop_all
     status=0
     while [ $# -gt 0 ]; do
+        # shellcheck disable=SC2034 # read inside the eval below
         slot=$1
         shift
         # Collect this job's words up to "::" (re-set "$@" as the rest).

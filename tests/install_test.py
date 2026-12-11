@@ -106,6 +106,31 @@ class Lua(unittest.TestCase):
         self.assertIn('\n--   hl.exec_cmd("waybar & hyprpaper & firefox")', t)
         self.assertIn("disabling", out)
 
+    def test_users_own_binds_on_shell_keys_stay(self):
+        with open(self.lua, "a") as f:
+            f.write('hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("firefox"))\n')
+            f.write('hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("thunar"))\n')
+        self.install()
+        t = self.text()
+        self.assertIn('\nhl.bind(mainMod .. " + F", hl.dsp.exec_cmd("firefox"))', t)
+        self.assertIn('\nhl.bind(mainMod .. " + T", hl.dsp.exec_cmd("thunar"))', t)
+
+    def fake_qs(self, version_line):
+        p = os.path.join(self.bin, "qs")
+        with open(p, "w") as f:
+            f.write("#!/bin/sh\necho '%s'\n" % version_line)
+        os.chmod(p, 0o755)
+
+    def test_old_quickshell_is_named(self):
+        self.fake_qs("quickshell 0.1.0")
+        self.assertIn("Quickshell 0.1.0 is too old", self.install())
+
+    def test_new_quickshell_passes(self):
+        self.fake_qs("quickshell 0.2.1, revision 1a2b3c")
+        out = self.install()
+        self.assertIn("Quickshell 0.2.1", out)
+        self.assertNotIn("too old", out)
+
     def test_backs_up_before_changing(self):
         self.install()
         backups = [n for n in os.listdir(self.hypr) if n.startswith("hyprland.lua.sxmshell-backup-")]
@@ -344,6 +369,32 @@ class Conf(unittest.TestCase):
             self.assertIn("\nbind = $mainMod, S, togglespecialworkspace", t)
             self.assertFalse(os.path.exists(os.path.join(hypr, "hyprland.lua")))
 
+
+    def test_users_own_binds_stay_and_are_named(self):
+        with tempfile.TemporaryDirectory() as home:
+            hypr = os.path.join(home, ".config", "hypr")
+            os.makedirs(hypr)
+            conf = os.path.join(hypr, "hyprland.conf")
+            mine = "bind = $mainMod, Q, exec, firefox\nbind = $mainMod, F, fullscreen, 0\nbind = SUPER, RETURN, exec, alacritty\n"
+            with open(conf, "w") as f:
+                f.write("bind = $mainMod, V, togglefloating,\n" + mine)
+            fb = os.path.join(home, "fakebin")
+            os.makedirs(fb)
+            for name, body in (("pacman", "exit 0"), ("id", "echo 1000")):
+                with open(os.path.join(fb, name), "w") as f:
+                    f.write("#!/bin/sh\n" + body + "\n")
+                os.chmod(os.path.join(fb, name), 0o755)
+            env = {k: v for k, v in os.environ.items() if not k.startswith(("HYPR", "XDG_CONFIG"))}
+            env.update(HOME=home, PATH=fb + ":" + os.environ["PATH"])
+            p = subprocess.run(["bash", INSTALL, "--no-packages", "--yes"], env=env, capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            with open(conf) as f:
+                t = f.read()
+            self.assertIn("# disabled by sxmshell: bind = $mainMod, V, togglefloating,", t)
+            for line in mine.splitlines():
+                self.assertIn("\n" + line + "\n", t)
+                self.assertIn(line, p.stderr)
+            self.assertNotIn("togglefloating", p.stderr)
 
 if __name__ == "__main__":
     unittest.main()

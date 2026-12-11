@@ -1,5 +1,6 @@
 """Loads assets/hyprland/sxmshell.lua in a stand-in for Hyprland's Lua API
-and checks what it asks Hyprland to do. Skipped when no Lua is installed.
+and checks what it asks Hyprland to do. Skipped when no Lua is installed,
+unless SXM_REQUIRE_LUA=1 (CI), where a missing Lua fails.
 Run: python3 tests/hypr_lua_test.py"""
 
 import json
@@ -82,6 +83,10 @@ def run(modules=("sxmshell",), files=None, kb_options="", **opts):
 
 def keys(log):
     return {b["keys"]: b for b in log["binds"]}
+
+
+if LUA is None and os.environ.get("SXM_REQUIRE_LUA") == "1":
+    raise SystemExit("hypr_lua_test: no Lua interpreter (lua5.4, lua, luajit) and SXM_REQUIRE_LUA=1")
 
 
 @unittest.skipIf(LUA is None, "no Lua interpreter")

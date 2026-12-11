@@ -79,6 +79,7 @@ play)
     stop_all
     status=0
     while [ $# -gt 0 ]; do
+        # shellcheck disable=SC2034 # read inside the eval below
         slot=$1
         shift
         # Collect this job's words up to "::" (re-set "$@" as the rest).

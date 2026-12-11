@@ -4,26 +4,39 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR replaces the run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # shellcheck and Lua must be present: a missing one fails instead of skipping.
+      SXM_STRICT: "1"
     steps:
       - uses: actions/checkout@v4
-
-      - name: Unit tests (colour engine, helpers)
-        run: node tests/unit.test.js
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Qt runtime dependencies
+      - name: Install tools and Qt runtime dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 \
+          sudo apt-get install -y shellcheck lua5.4 fish \
+            xvfb libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 \
             libxcb-keysyms1 libxcb-shape0 libxcb-render-util0 libxcb-image0 libegl1 libgl1 \
             fonts-inter papirus-icon-theme
           pip install PySide6==6.10.1
+
+      - name: shellcheck, unit tests and script tests
+        run: scripts/lint.sh --quick
 
       - name: QML smoke test (stub Quickshell, every preview state)
         run: OUT=previews tests/preview/all-states.sh
@@ -32,6 +45,9 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1920x1080x24" python tests/preview/run.py \
             --state idle --config tests/preview/configs/quiet.json --idle-frames 20 --out previews/idle.png
+
+      - name: SDDM login theme
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" python tests/sddm_test.py
 
       - uses: actions/upload-artifact@v4
         if: always()

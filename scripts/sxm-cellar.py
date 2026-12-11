@@ -70,10 +70,11 @@ DEBUG_LEVELS = {"quiet": "-all", "normal": "fixme-all", "verbose": "warn+all"}
 class Fail(Exception):
     """A message for the user (English; the shell translates it)."""
 
-    def __init__(self, message, detail=""):
+    def __init__(self, message, detail="", **extra):
         super().__init__(message)
         self.message = message
         self.detail = detail
+        self.extra = extra
 
 
 _out_lock = threading.Lock()
@@ -305,6 +306,15 @@ class Hive:
         v = k[1].get(name.lower())
         return v[2] if v else None
 
+    def remove(self, path):
+        """Drop a key and everything under it."""
+        low = path.lower()
+        for k in [k for k in self.keys if k == low or k.startswith(low + "\\")]:
+            del self.keys[k]
+            self.children.pop(k, None)
+        parent, _, child = low.rpartition("\\")
+        self.children.get(parent, {}).pop(child, None)
+
 
 def parse_hive(text):
     """A Wine registry file (system.reg, user.reg, userdef.reg)."""
@@ -367,7 +377,7 @@ def load_hive(path):
         with open(cache + ".tmp", "wb") as f:
             pickle.dump((tag, hive), f, protocol=pickle.HIGHEST_PROTOCOL)
         os.replace(cache + ".tmp", cache)
-    except OSError:
+    except Exception:  # noqa: BLE001 - the cache is only a speed-up
         pass
     return hive
 
@@ -973,9 +983,14 @@ def apply_reg(cfg, entries, wait=True):
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(b"\xff\xfe" + text.encode("utf-16-le"))
-        run_wine(cfg, ["regedit", "/S", path], timeout=120)
+        p = run_wine(cfg, ["regedit", "/S", path], timeout=120)
+        if p.returncode != 0:
+            raise Fail("Wine's regedit failed", (p.stdout or "").strip()[-400:])
         if wait and not wine_processes(cfg, apps_only=True):
             wineserver_wait(cfg)
+        # Still running: Wine has the values, its file gets them later.
+        if wine_processes(cfg):
+            record_pending(cfg, parse_reg_file(text))
     finally:
         try:
             os.unlink(path)
@@ -1464,24 +1479,62 @@ def scan_wine_procs(proc="/proc"):
 
 
 def mark_windows(procs, window_pids):
-    """window: True/False by the compositor's window list, None when unknown."""
+    """window: True/False by the compositor's window list, None when unknown.
+    window_pids holds pids and "class:<name>" for each window's class: a
+    Wine window may report another pid (XWayland), but its class is the
+    program's file name."""
     out = []
     for p in procs:
         q = dict(p)
-        q["window"] = None if window_pids is None else p["pid"] in window_pids
+        q["window"] = None if window_pids is None else (
+            p["pid"] in window_pids or "class:" + p["name"].lower() in window_pids)
         out.append(q)
     return out
 
 
 def window_pids():
-    """Pids that own a window on Hyprland; None without hyprctl."""
+    """Pids and classes of the windows on Hyprland; None without hyprctl."""
     if not which("hyprctl"):
         return None
     try:
         r = subprocess.run(["hyprctl", "-j", "clients"], capture_output=True, text=True, timeout=5)
-        return {c.get("pid") for c in json.loads(r.stdout or "[]") if isinstance(c, dict)}
+        out = set()
+        for c in json.loads(r.stdout or "[]"):
+            if isinstance(c, dict):
+                out.add(c.get("pid"))
+                for k in ("class", "initialClass"):
+                    if c.get(k):
+                        out.add("class:" + str(c[k]).lower())
+        return out
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
+
+
+def stop_stuck(cfg, exe, min_age=20):
+    """Stop an earlier run of exe that has been going without a window: a
+    program that allows one copy only hands the new start to it, so
+    nothing would open. Returns the pids it stopped."""
+    owners = window_pids()
+    if owners is None or not exe:
+        return []
+    stopped = []
+    for p in mark_windows(wine_processes(cfg, apps_only=True), owners):
+        if p["name"].lower() == exe.lower() and p["window"] is False and proc_age(p["pid"]) >= min_age:
+            try:
+                os.kill(p["pid"], signal.SIGTERM)
+                stopped.append(p["pid"])
+            except OSError:
+                pass
+    for _ in range(25):
+        if not any(os.path.exists("/proc/%d" % pid) for pid in stopped):
+            break
+        time.sleep(0.2)
+    for pid in stopped:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    return stopped
 
 
 def proc_age(pid, proc="/proc"):
@@ -1674,12 +1727,13 @@ def cmd_run(a):
     env_extra = {}
     if not os.path.isfile(os.path.expanduser(target)):
         env_extra = find_program(cfg, target).get("env", {})
+    exe = os.path.basename(argv[0].replace("\\", "/")) if argv else ""
+    restarted = bool(stop_stuck(cfg, exe))
     prepared = ensure_runtime(cfg)
     if prepared:
         cfg = load_cellar(cfg["id"])
     p, log = launch(cfg, argv, cwd, label, env_extra)
-    exe = os.path.basename(argv[0].replace("\\", "/")) if argv else ""
-    return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared}
+    return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared, "restarted": restarted}
 
 
 TOOLS = {
@@ -1881,21 +1935,102 @@ def installed_verbs(cfg):
         return set()
 
 
-def winetricks(cfg, verb, log_name=None):
+def cellar_lock(cfg):
+    """One install at a time in a cellar: winetricks waits for every Wine
+    program in the prefix, so two at once wait for each other."""
+    import fcntl
+    f = open(os.path.join(cellar_dir(cfg["id"]), ".lock"), "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        step("Waiting for the other install in this cellar", waiting=True)
+        fcntl.flock(f, fcntl.LOCK_EX)
+    return f
+
+
+def winetricks_step(text):
+    """What winetricks is doing, from the end of its log, in a few words."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for line in reversed(lines[-40:]):
+        if "This will hang until all wine processes" in line:
+            return "Waiting for Wine to finish"
+        if re.match(r"^Executing (cabextract|7z|unzip|tar)\b", line):
+            return "Unpacking"
+        if line.startswith("Executing ") and re.search(r"(^|[\s/])wine(64)?\s", line[10:]):
+            return "Running its installer"
+        if line.startswith("Downloading "):
+            return "Downloading"
+    return ""
+
+
+def winetricks_percent(text):
+    """The download's percentage from wget's or curl's last line, or None."""
+    for line in reversed(text.splitlines()[-5:]):
+        found = re.findall(r"(\d{1,3})(?:\.\d)?%", line)
+        if found:
+            n = int(found[-1])
+            return n if 0 <= n <= 100 else None
+    return None
+
+
+def winetricks(cfg, verb, snapshot=False):
     if not which("winetricks"):
         raise Fail("winetricks is not installed", "pacman -S winetricks")
     if not re.match(r"^[a-z0-9_.=-]+$", verb):
         raise Fail("Unknown component", verb)
+    apps = wine_processes(cfg, apps_only=True)
+    if apps:
+        names = sorted({p["name"] for p in apps}, key=str.lower)
+        raise Fail("Close the programs running in this cellar first", ", ".join(names), busy=names)
+    lock = cellar_lock(cfg)
+    if snapshot:
+        take_snapshot(cfg, "Before " + verb, auto=True)
     os.makedirs(LOGS, exist_ok=True)
     log_path = os.path.join(LOGS, "%s-winetricks-%s.log" % (cfg["id"], verb))
     env = wine_env(cfg)
     env["WINETRICKS_LATEST_VERSION_CHECK"] = "disabled"
     with open(log_path, "w", encoding="utf-8") as log:
+        p = subprocess.Popen(["winetricks", "--unattended", verb], env=env, stdout=log, stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL, start_new_session=True)
+
+    def stop(*_):
         try:
-            p = subprocess.run(["winetricks", "--unattended", verb], env=env, stdout=log, stderr=subprocess.STDOUT,
-                               stdin=subprocess.DEVNULL, timeout=3600)
-        except subprocess.TimeoutExpired:
-            return False
+            os.killpg(p.pid, signal.SIGTERM)
+        except OSError:
+            pass
+        raise KeyboardInterrupt
+
+    old = signal.signal(signal.SIGTERM, stop)
+    last = None
+    deadline = time.time() + 3600
+    try:
+        while p.poll() is None:
+            time.sleep(0.5)
+            try:
+                with open(log_path, encoding="utf-8", errors="replace") as f:
+                    f.seek(max(0, os.path.getsize(log_path) - 8192))
+                    text = f.read()
+            except OSError:
+                text = ""
+            what = winetricks_step(text)
+            pct = winetricks_percent(text) if what == "Downloading" else None
+            if what == "Waiting for Wine to finish":
+                others = [q["name"] for q in wine_processes(cfg, apps_only=True)]
+                if others:
+                    what = "Waiting for %s to close" % ", ".join(sorted(set(others), key=str.lower))
+            now = (what, pct)
+            if what and now != last:
+                extra = {"verb": verb}
+                if pct is not None:
+                    extra["progress"] = pct / 100.0
+                step(what, **extra)
+                last = now
+            if time.time() > deadline:
+                os.killpg(p.pid, signal.SIGTERM)
+                return False
+    finally:
+        signal.signal(signal.SIGTERM, old)
+        lock.close()
     return p.returncode == 0
 
 
@@ -1910,7 +2045,7 @@ def cmd_component(a):
     cfg = load_cellar(a.get("cellar"))
     verb = a.get("verb", "")
     step("Installing %s" % verb, verb=verb, waiting=True)
-    ok = winetricks(cfg, verb)
+    ok = winetricks(cfg, verb, snapshot=True)
     if not ok:
         raise Fail("winetricks couldn't install it", os.path.join(LOGS, "%s-winetricks-%s.log" % (cfg["id"], verb)))
     return {"verb": verb}
@@ -1918,10 +2053,68 @@ def cmd_component(a):
 
 # =============================================================== registry
 
+def pending_file(cfg):
+    return os.path.join(CACHE_DIR, "pending", cfg["id"] + ".json")
+
+
+def record_pending(cfg, entries):
+    """Edits a running Wine holds in memory: it writes the hive file only
+    every 30 seconds or when it quits, so until then reads see them here."""
+    now = time.time_ns()
+    mtimes = []
+    for h in HIVES:
+        try:
+            mtimes.append(os.stat(os.path.join(cfg["prefix"], h)).st_mtime_ns)
+        except OSError:
+            pass
+    oldest = min(mtimes) if mtimes else 0
+    batches = [b for b in read_json(pending_file(cfg), []) or [] if isinstance(b, dict) and b.get("t", 0) > oldest]
+    batches.append({"t": now, "entries": entries})
+    os.makedirs(os.path.dirname(pending_file(cfg)), exist_ok=True)
+    write_json(pending_file(cfg), batches[-200:])
+
+
+def overlay_pending(cfg, root, path, hive):
+    """The hive with the edits Wine hasn't written to its file yet."""
+    batches = read_json(pending_file(cfg), []) or []
+    if not batches:
+        return hive
+    try:
+        mtime = os.stat(path).st_mtime_ns
+    except OSError:
+        mtime = 0
+    fname = ROOTS[root][0]
+    for b in batches:
+        if not isinstance(b, dict) or b.get("t", 0) <= mtime:
+            continue
+        for e in b.get("entries", []):
+            try:
+                eroot, esub = split_key(e["key"])
+            except (Fail, KeyError, TypeError):
+                continue
+            if ROOTS[eroot][0] != fname:
+                continue
+            _, inner = hive_path("", eroot, esub)
+            if e.get("delete"):
+                hive.remove(inner)
+                continue
+            k = hive.key(inner)
+            for v in e.get("values", []):
+                if v.get("delete"):
+                    k[1].pop(v["name"].lower(), None)
+                else:
+                    t = TYPE_BY_NAME.get(v.get("type"))
+                    if t is None:
+                        m = re.match(r"^REG_(\d+)$", str(v.get("type")))
+                        t = int(m.group(1)) if m else REG_SZ
+                    k[1][v["name"].lower()] = (v["name"], t, v.get("data"))
+    return hive
+
+
 def _hive_for(cfg, full):
     root, sub = split_key(full)
     path, inner = hive_path(cfg["prefix"], root, sub)
-    return root, sub, load_hive(path), inner
+    return root, sub, overlay_pending(cfg, root, path, load_hive(path)), inner
 
 
 def cmd_reg_children(a):
@@ -1956,7 +2149,7 @@ def cmd_reg_search(a):
     out = []
     for root in ("HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE"):
         path, _ = hive_path(cfg["prefix"], root, "")
-        hive = load_hive(path)
+        hive = overlay_pending(cfg, root, path, load_hive(path))
         for low, (kpath, vals) in hive.keys.items():
             full = root + "\\" + kpath
             if q in kpath.lower().rsplit("\\", 1)[-1]:
@@ -2618,11 +2811,16 @@ def main(argv):
             return 1
     else:
         args = {}
+
+    # Stop (the shell's Stop button sends SIGTERM): one "Stopped" line.
+    def stopped(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, stopped)
     try:
         emit(call(name, args))
         return 0
     except Fail as e:
-        emit({"error": e.message, "detail": e.detail})
+        emit(dict(e.extra, error=e.message, detail=e.detail))
         return 1
     except KeyboardInterrupt:
         emit({"error": "Stopped"})

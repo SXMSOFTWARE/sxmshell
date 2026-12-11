@@ -1341,6 +1341,7 @@ test("Cellar.isFl, labelParts, whyLabel", () => {
     assert.strictEqual(CJ.isFl({ exe: "/x/FLEngine.exe" }), false);
     assert.deepStrictEqual(plain(CJ.labelParts("Before flstudio_win64.exe")), { text: "Before %1", args: ["flstudio_win64.exe"] });
     assert.deepStrictEqual(plain(CJ.labelParts("Before editing")), { text: "Before editing", args: [] });
+    assert.deepStrictEqual(plain(CJ.labelParts("Waiting for FL64.exe to close")), { text: "Waiting for %1 to close", args: ["FL64.exe"] });
     assert.deepStrictEqual(plain(CJ.labelParts("Installing corefonts")), { text: "Installing %1", args: ["corefonts"] });
     assert.deepStrictEqual(plain(CJ.labelParts("My label")), { text: "My label", args: [] });
     assert.strictEqual(CJ.whyLabel("vendor"), "Its maker's settings");

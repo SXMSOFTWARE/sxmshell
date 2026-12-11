@@ -248,6 +248,20 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- SxMcellar: Windows components (tahoma, corefonts…) no longer hang.
+  winetricks waits for every Wine program in the prefix, so a running or
+  hung program kept it going forever: the Components page now says what
+  runs and offers Stop, installs go one at a time, the sidebar shows what
+  winetricks is doing (downloading, unpacking, its installer) and has a
+  Stop button. A registry snapshot is taken before each one.
+- SxMcellar: registry edits show at once while a program runs. Wine keeps
+  them in memory and writes its file up to 30 seconds later, so the editor
+  showed the old value; it now reads them as Wine has them.
+- SxMcellar: starting a program whose earlier run still hangs without a
+  window (FL Studio allows one copy, so the new start went to the hung one
+  and nothing opened) stops the old one first.
+- SxMcellar: "Running" in the cellar list follows what runs now, and a
+  Wine window is recognised by its class too, not only by its process id.
 - **SxMcellar: FL Studio started but never showed a window.** Cellars were
   made with Wine's browser engine (Gecko) and .NET (Mono) turned off, so
   programs with an embedded page stopped at an error while their process

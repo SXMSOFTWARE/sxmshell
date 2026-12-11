@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "scripts", "sxm-cellar.py")
 spec = importlib.util.spec_from_file_location("sxmcellar", SCRIPT)
 cel = importlib.util.module_from_spec(spec)
+sys.modules["sxmcellar"] = cel  # parsed hives are cached with pickle
 spec.loader.exec_module(cel)
 
 HIVE = r'''WINE REGISTRY Version 2
@@ -381,6 +382,124 @@ class Cellars(unittest.TestCase):
         self.assertEqual(res["error"], "Unknown command")
         res, _ = self.cli("create", "not json")
         self.assertIn("error", res)
+
+
+class Patched(unittest.TestCase):
+    """Module functions with what they look at (processes, windows) swapped out."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.saved = {}
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            setattr(cel, k, v)
+        shutil.rmtree(self.tmp)
+
+    def patch(self, name, value):
+        self.saved.setdefault(name, getattr(cel, name))
+        setattr(cel, name, value)
+
+
+class Winetricks(Patched):
+    LOG = """Executing cd /usr/bin
+Executing mkdir -p /home/sxm/.cache/winetricks/tahoma
+Downloading https://example.org/IELPKTH.CAB to /home/sxm/.cache/winetricks/tahoma
+   150K .......... .......... .......... .......... .......... 49%  359K 1s
+"""
+
+    def test_what_it_is_doing(self):
+        self.assertEqual(cel.winetricks_step(self.LOG), "Downloading")
+        self.assertEqual(cel.winetricks_percent(self.LOG), 49)
+        more = self.LOG + "Executing cabextract -q -d /p/c:/windows/temp /c/IELPKTH.CAB\n"
+        self.assertEqual(cel.winetricks_step(more), "Unpacking")
+        more += "Executing wine regedit /S /p/x.reg\n"
+        self.assertEqual(cel.winetricks_step(more), "Running its installer")
+        more += "warning: Running /usr/bin/wineserver -w. This will hang until all wine processes in prefix=/p terminate\n"
+        self.assertEqual(cel.winetricks_step(more), "Waiting for Wine to finish")
+        self.assertEqual(cel.winetricks_step("Executing cd /usr/bin\n"), "")
+
+    def test_refuses_while_a_program_runs(self):
+        # winetricks waits for every Wine program in the prefix: a hung one
+        # would keep the install going forever.
+        self.patch("which", lambda name: "/usr/bin/" + name)
+        self.patch("wine_processes", lambda cfg, apps_only=False: [
+            {"pid": 1, "name": "FL64.exe", "system": False}, {"pid": 2, "name": "FL64.exe", "system": False}])
+        with self.assertRaises(cel.Fail) as e:
+            cel.winetricks({"id": "x", "prefix": self.tmp}, "tahoma")
+        self.assertEqual(e.exception.message, "Close the programs running in this cellar first")
+        self.assertEqual(e.exception.extra["busy"], ["FL64.exe"])
+
+
+class Windows(Patched):
+    def test_a_wine_window_is_known_by_its_class(self):
+        procs = [{"pid": 10, "name": "FL64.exe", "system": False}]
+        self.assertTrue(cel.mark_windows(procs, {99, "class:fl64.exe"})[0]["window"])
+        self.assertFalse(cel.mark_windows(procs, {99, "class:kitty"})[0]["window"])
+
+    def test_a_windowless_earlier_run_is_stopped_before_a_new_one(self):
+        p = subprocess.Popen(["sleep", "30"])
+        try:
+            self.patch("window_pids", lambda: {"class:kitty"})
+            self.patch("wine_processes", lambda cfg, apps_only=False: [
+                {"pid": p.pid, "name": "FL64.exe", "system": False}])
+            self.patch("proc_age", lambda pid: 45)
+            self.assertEqual(cel.stop_stuck({"id": "x"}, "fl64.exe"), [p.pid])
+            self.assertIsNotNone(p.wait(timeout=5))
+            # One with a window is left alone, so is a young one.
+            self.patch("window_pids", lambda: {"class:fl64.exe"})
+            self.assertEqual(cel.stop_stuck({"id": "x"}, "FL64.exe"), [])
+        finally:
+            p.kill()
+            p.wait()
+
+    def test_nothing_is_stopped_without_the_window_list(self):
+        self.patch("window_pids", lambda: None)
+        self.assertEqual(cel.stop_stuck({"id": "x"}, "FL64.exe"), [])
+
+
+class PendingEdits(Patched):
+    """Wine running: an edit is in its memory, the hive file gets it later."""
+
+    def setUp(self):
+        super().setUp()
+        self.patch("CACHE_DIR", os.path.join(self.tmp, "cache"))
+        self.prefix = os.path.join(self.tmp, "prefix")
+        os.makedirs(self.prefix)
+        self.user = os.path.join(self.prefix, "user.reg")
+        with open(self.user, "w") as f:
+            f.write(HIVE)
+        os.utime(self.user, (1000, 1000))
+        self.cfg = {"id": "fl", "prefix": self.prefix}
+
+    def values(self, key):
+        _, _, hive, inner = cel._hive_for(self.cfg, key)
+        k = hive.get(inner)
+        return {n: d for n, t, d in k[1].values()} if k else None
+
+    def test_an_edit_shows_before_wine_writes_it(self):
+        key = "HKEY_CURRENT_USER\\Software\\Image-Line\\FL Studio 21"
+        cel.record_pending(self.cfg, [{"key": key, "delete": False, "values": [
+            {"name": "Num", "type": "REG_DWORD", "data": 7}, {"name": "Plain", "delete": True},
+            {"name": "New", "type": "REG_SZ", "data": "x"}]}])
+        v = self.values(key)
+        self.assertEqual(v["Num"], 7)
+        self.assertEqual(v["New"], "x")
+        self.assertNotIn("Plain", v)
+        cel.record_pending(self.cfg, [{"key": "HKEY_CURRENT_USER\\Software\\Image-Line", "delete": True, "values": []}])
+        self.assertIsNone(self.values(key))
+        _, _, hive, _ = cel._hive_for(self.cfg, "HKEY_CURRENT_USER\\Software")
+        self.assertEqual(hive.subkeys("Software"), ["Wine"])
+        # Another hive is untouched.
+        self.assertIsNone(cel._hive_for(self.cfg, "HKEY_LOCAL_MACHINE\\Software")[2].get("Software\\Image-Line"))
+
+    def test_once_wine_wrote_the_file_it_is_read_from_there(self):
+        key = "HKEY_CURRENT_USER\\Control Panel\\Desktop"
+        cel.record_pending(self.cfg, [{"key": key, "delete": False, "values": [
+            {"name": "LogPixels", "type": "REG_DWORD", "data": 144}]}])
+        self.assertEqual(self.values(key)["LogPixels"], 144)
+        os.utime(self.user, None)
+        self.assertEqual(self.values(key)["LogPixels"], 120)
 
 
 @unittest.skipUnless(os.environ.get("SXM_WINE_TESTS") == "1" and shutil.which("wine"), "set SXM_WINE_TESTS=1 with Wine")

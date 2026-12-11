@@ -49,8 +49,10 @@ Singleton {
     property var regResults: []
     property bool regSearching: false
 
-    // Work in progress: id -> {label, step, progress, cellar}.
+    // Work in progress: id -> {label, step, progress, cellar, stoppable}.
     property var jobs: ({})
+    // id -> its Process, for the Stop button.
+    property var _procs: ({})
     readonly property var jobList: Object.keys(jobs).map(k => Object.assign({ id: k }, jobs[k]))
     readonly property bool busy: jobList.length > 0
 
@@ -77,11 +79,20 @@ Singleton {
         });
         if (label) {
             const j = Object.assign({}, jobs);
-            j[id] = { label: label, step: "", progress: -1, cellar: (args && args.cellar) || "" };
+            j[id] = { label: label, step: "", progress: -1, cellar: (args && args.cellar) || "", stoppable: cmd === "component" };
             jobs = j;
         }
+        _procs[id] = proc;
         proc.running = true;
         return id;
+    }
+
+    // The Stop button on a job: the script stops what it started and
+    // answers "Stopped".
+    function stopJob(id) {
+        const proc = _procs[id];
+        if (proc && proc.running)
+            proc.signal(15);
     }
 
     function _step(id, s) {
@@ -93,6 +104,7 @@ Singleton {
     }
 
     function _end(proc, res) {
+        delete _procs[proc.jobId];
         if (proc.jobId in jobs) {
             const j = Object.assign({}, jobs);
             delete j[proc.jobId];
@@ -276,7 +288,7 @@ Singleton {
             const l = Object.assign({}, runLabels);
             l[String(r.exe || "").toLowerCase()] = r.label;
             runLabels = l;
-            say(r.prepared && r.prepared.length ? I18n.t("Wine's browser engine and .NET were put in this cellar; starting %1", [r.label]) : I18n.t("Starting %1", [r.label]));
+            say(r.restarted ? I18n.t("%1 was still running from before without a window; it was stopped and started again", [r.label]) : r.prepared && r.prepared.length ? I18n.t("Wine's browser engine and .NET were put in this cellar; starting %1", [r.label]) : I18n.t("Starting %1", [r.label]));
             procTimer.restart();
             Qt.callLater(loadProcesses);
         });
@@ -340,8 +352,15 @@ Singleton {
             return;
         const id = current;
         call("ps", { cellar: id }, r => {
-            if (id === current && !r.error)
+            if (id === current && !r.error) {
                 processes = r.processes;
+                // The list's "Running" follows what runs now, not what ran
+                // when the list was read.
+                const live = r.processes.some(p => !p.system);
+                const c = cellars.find(x => x.id === id);
+                if (c && c.running !== live)
+                    cellars = cellars.map(x => x.id === id ? Object.assign({}, x, { running: live, server: r.processes.length > 0 }) : x);
+            }
             return true;
         });
     }
@@ -444,8 +463,15 @@ Singleton {
     function installComponent(verb) {
         const id = current;
         call("component", { cellar: id, verb: verb }, r => {
-            if (r.error)
+            if (r.error === "Stopped") {
+                say(I18n.t("Stopped installing %1", [verb]));
+                return true;
+            }
+            if (r.error) {
+                if (r.busy)
+                    Qt.callLater(loadProcesses);
                 return;
+            }
             say(I18n.t("%1 is installed", [verb]));
             if (id === current)
                 loadComponents();

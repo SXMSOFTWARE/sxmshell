@@ -228,6 +228,9 @@ function labelParts(s) {
     m = /^Installing (.+)$/.exec(s);
     if (m)
         return { text: "Installing %1", args: [m[1]] };
+    m = /^Waiting for (.+) to close$/.exec(s);
+    if (m)
+        return { text: "Waiting for %1 to close", args: [m[1]] };
     return { text: s, args: [] };
 }
 

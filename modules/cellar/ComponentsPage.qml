@@ -20,6 +20,10 @@ Flickable {
     function busy(verb) {
         return Cellar.jobList.some(j => j.cellar === Cellar.current && j.label === I18n.t("Installing %1", [verb]));
     }
+    // An install is going: its own installer counts as a running program.
+    readonly property bool installing: Cellar.jobList.some(j => j.cellar === Cellar.current && j.stoppable)
+    // Programs running here: winetricks would wait for them to close.
+    readonly property var blockers: installing ? [] : [...new Set(Cellar.apps.map(a => a.name))]
 
     ColumnLayout {
         id: column
@@ -50,9 +54,40 @@ Flickable {
             }
         }
 
+        Rectangle {
+            objectName: "componentsBlocked"
+            Layout.fillWidth: true
+            visible: root.blockers.length > 0
+            implicitHeight: blockRow.implicitHeight + Theme.spacing.md * 2
+            radius: Theme.shape.large
+            color: Theme.alpha(Theme.colors.warning, 0.12)
+            RowLayout {
+                id: blockRow
+                anchors.fill: parent
+                anchors.margins: Theme.spacing.md
+                spacing: Theme.spacing.md
+                Icon {
+                    icon: "pause_circle"
+                    size: 20
+                    color: Theme.colors.warning
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    text: I18n.t("%1 is running in this cellar. Components install only when nothing runs here: winetricks waits for every program to close.", [root.blockers.join(", ")])
+                    wrapMode: Text.Wrap
+                }
+                TextButton {
+                    objectName: "componentsStopAll"
+                    text: I18n.t("Stop them")
+                    icon: "stop_circle"
+                    onClicked: Cellar.stop(0)
+                }
+            }
+        }
+
         StyledText {
             Layout.fillWidth: true
-            text: I18n.t("Each one goes into this cellar only. A snapshot is taken first, so you can go back.")
+            text: I18n.t("Each one goes into this cellar only. The registry is saved first, so you can go back under Snapshots. One installs at a time.")
             wrapMode: Text.Wrap
             color: Theme.colors.onSurfaceVariant
         }
@@ -105,7 +140,7 @@ Flickable {
                         }
                         TextButton {
                             visible: !comp.modelData.installed
-                            enabled: Cellar.tools.winetricks && !comp.working
+                            enabled: Cellar.tools.winetricks && !comp.working && root.blockers.length === 0
                             busy: comp.working
                             text: I18n.t("Install")
                             onClicked: Cellar.installComponent(comp.modelData.verb)
@@ -133,7 +168,7 @@ Flickable {
                     }
                     TextButton {
                         id: add
-                        enabled: Cellar.tools.winetricks
+                        enabled: Cellar.tools.winetricks && root.blockers.length === 0
                         text: I18n.t("Install")
                         icon: "download"
                         onClicked: {

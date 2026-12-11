@@ -204,6 +204,14 @@ Rectangle {
                             font.pixelSize: Theme.font.label
                             font.weight: Font.Medium
                         }
+                        IconButton {
+                            objectName: "jobStop"
+                            visible: !!job.modelData.stoppable
+                            icon: "close"
+                            size: Theme.size.controlSm
+                            tooltip: I18n.t("Stop")
+                            onClicked: Cellar.stopJob(job.modelData.id)
+                        }
                     }
                     StyledText {
                         Layout.fillWidth: true

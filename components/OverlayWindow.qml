@@ -11,7 +11,13 @@ import qs.themes
 WlrLayershell {
     id: root
 
-    property bool open: false
+    // A window built on demand (SafeModule lazy) sets `want` instead of
+    // `open`: it opens just after it is built, so its onOpenChanged
+    // handlers and opening animation run as for a window that was there.
+    property bool want: false
+    property bool _built: false
+    property bool open: want && _built
+    Component.onCompleted: Qt.callLater(() => root._built = true)
     property bool exclusiveKeyboard: false
     property real scrimOpacity: 0
     readonly property bool shown: open || hideDelay.running

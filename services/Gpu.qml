@@ -12,6 +12,9 @@ import qs.core
 //   AMD:    sysfs files (gpu_busy_percent, hwmon, mem_info_vram_*).
 //   Intel / unknown: temperature only when a sensor is found.
 // Everything is optional; `available` is false when nothing is readable.
+// Sampling runs only while something shows the values (acquire/release, as
+// with Cava): a GPU section in the bar, or the open control center. With
+// neither, nvidia-smi is not running and the card is left alone for games.
 Singleton {
     id: root
 
@@ -26,6 +29,15 @@ Singleton {
     property string vramTotalPath: ""
 
     readonly property bool available: usage >= 0 || temp >= 0
+    property int users: 0
+    readonly property bool sampling: users > 0
+
+    function acquire() {
+        users += 1;
+    }
+    function release() {
+        users = Math.max(0, users - 1);
+    }
 
     Process {
         running: true
@@ -49,7 +61,7 @@ Singleton {
 
     // NVIDIA streaming sampler.
     Process {
-        running: root.vendor === "nvidia"
+        running: root.vendor === "nvidia" && root.sampling
         command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits", "-lms", String(Math.max(1000, Config.system.gpuPollInterval))]
         stdout: SplitParser {
             onRead: line => {
@@ -66,7 +78,7 @@ Singleton {
 
     // sysfs sampler (AMD / Intel temperature).
     Timer {
-        running: root.vendor === "amd" || (root.vendor === "intel" && root.tempPath !== "")
+        running: root.sampling && (root.vendor === "amd" || (root.vendor === "intel" && root.tempPath !== ""))
         interval: Math.max(1000, Config.system.gpuPollInterval)
         repeat: true
         triggeredOnStart: true

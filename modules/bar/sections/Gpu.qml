@@ -13,6 +13,9 @@ BarButton {
     readonly property bool hot: Gpu.temp >= Config.system.tempWarning
 
     shown: Gpu.available
+    // Keeps the sampler running while this section is in the bar.
+    Component.onCompleted: Gpu.acquire()
+    Component.onDestruction: Gpu.release()
     spacing: 5
     tooltip: `GPU (${Gpu.vendor})` + (Gpu.usage >= 0 ? `\nUsage ${Math.round(Gpu.usage * 100)}%` : "") + (Gpu.temp >= 0 ? `\nTemperature ${Math.round(Gpu.temp)}°C` : "") + (Gpu.vramTotal > 0 ? `\nVRAM ${Math.round(Gpu.vramUsed)} / ${Math.round(Gpu.vramTotal)} MiB` : "")
 

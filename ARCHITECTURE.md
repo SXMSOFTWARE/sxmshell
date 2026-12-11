@@ -73,6 +73,9 @@ backlight, an NVIDIA GPU or even some Quickshell modules.
 
 1. **Top-level modules** are created by `core/SafeModule.qml` with
    `Qt.createComponent`. A compile error in, say, the dock is logged and skipped.
+   A module marked `lazy` is built the first time its `wanted` turns true and
+   dropped `keepMs` (60 s) after it turns false; its window opens through
+   `OverlayWindow.want`, so `onOpenChanged` still fires on the first open.
 2. **Bar sections** are loaded by URL through `Loader`s (see `Registry`). A failing
    section collapses to zero width.
 3. **Services with optional QML modules** live in their own QML module. QML
@@ -97,7 +100,14 @@ deadlocks at `false`.
 - **CPU / RAM / temperature**: one timer (default 2 s) reads `/proc` and `/sys` in
   process with `FileView`; no processes are spawned.
 - **GPU**: NVIDIA uses a single streaming `nvidia-smi -lms` process instead of
-  spawning one per sample; AMD / Intel read sysfs.
+  spawning one per sample; AMD / Intel read sysfs. Like `cava`, it runs only while
+  something on screen holds it (`acquire()` / `release()`).
+- **No idle polling** where an event exists: game mode follows Hyprland's
+  `openwindow` / `closewindow`, VPNs follow `Network.nmEvent`, the phone follows
+  `gdbus monitor` on KDE Connect; the camera scan runs only while `/dev/video*`
+  exists. `python3 scripts/dev/idle-spawns.py` counts processes started per
+  minute by a running shell, to catch new polling.
+- **Config writes** are debounced (300 ms) and flushed on exit.
 - Popups (launcher, control center) only exist while open (`OverlayWindow` unmaps
   after the close animation; the control center's pages are loaded on demand).
 

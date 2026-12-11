@@ -27,7 +27,7 @@ OverlayWindow {
 
     screen: pinnedScreen
     namespace: "sxmshell-clipboard"
-    open: ShellState.clipboardOpen
+    want: ShellState.clipboardOpen
     exclusiveKeyboard: true
     scrimOpacity: 0.25
     onDismissed: ShellState.clipboardOpen = false

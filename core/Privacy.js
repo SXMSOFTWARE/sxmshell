@@ -26,6 +26,15 @@ function screenShare(nodes) {
     return nodes.some(n => (n.name || "").indexOf("xdph-streaming") === 0);
 }
 
+// Video capture streams through PipeWire (the camera portal, OBS, browsers
+// that use PipeWire for the camera). Screen sharing has its own check.
+function cameraApps(nodes) {
+    return unique(nodes.filter(n => {
+        const p = n.props || {};
+        return n.isStream && !n.isSink && p["media.class"] === "Stream/Input/Video" && (n.name || "").indexOf("xdph") !== 0;
+    }).map(appName));
+}
+
 // scripts/camera-users.sh: one process name per line.
 function parseCamera(out) {
     return unique(String(out || "").split("\n").map(l => l.trim()));

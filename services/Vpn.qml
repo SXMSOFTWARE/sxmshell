@@ -88,9 +88,20 @@ Singleton {
         interval: 2500
         onTriggered: root.refresh()
     }
+    // NetworkManager's VPN and WireGuard connections show up as NM events,
+    // so there is nothing to poll for them. VPN programs with their own
+    // daemon (Mullvad, Tailscale, …) are checked on a clock, but only when
+    // one is installed: every 5 s while the page is open, every 2 min
+    // otherwise.
+    Connections {
+        target: Network
+        function onNmEvent() {
+            root.refresh();
+        }
+    }
     Timer {
-        interval: root.watching ? 5000 : 30000
-        running: true
+        interval: root.watching ? 5000 : 120000
+        running: root.watching || root.providers.length > 0
         repeat: true
         onTriggered: root.refresh()
     }

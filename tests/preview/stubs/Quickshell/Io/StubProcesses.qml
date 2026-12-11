@@ -30,6 +30,7 @@ QtObject {
         { match: "find-cpu-temp.sh", out: "" },
         { match: "gpu-detect.sh", out: "vendor=none\n" },
         { match: "nmcli monitor", persistent: true, out: "" },
+        { match: "gdbus monitor --session --dest org.kde.kdeconnect", persistent: true, out: "" },
         { match: "nmcli radio wifi;", out: "#radio\nenabled\n#dev\nwifi:connected:SxM-Home 5G\nethernet:unavailable:\nloopback:connected (externally):lo\n#wifi\n*:SxM-Home 5G:86:WPA2\n :SxM-Home:71:WPA2\n :Kafe\\: Misafir:54:\n :TurkTelekom_ZT8E1:38:WPA2 WPA3\n :Komsu-Net:22:WPA2\n#saved\nSxM-Home 5G:802-11-wireless\nSxM-Home:802-11-wireless\nlo:loopback\n" },
         { match: "-name cursors", out: "/usr/share/icons/Adwaita/cursors\n/usr/share/icons/Bibata-Modern-Classic/cursors\n/usr/share/icons/Bibata-Modern-Ice/cursors\n" },
         { match: "brightness.sh", out: "#detect\nDisplay 1\n   I2C bus:          /dev/i2c-4\n   DRM connector:    card1-HDMI-A-1\n   Monitor:          DEL:DELL U2720Q:AB12\n\n#vcp 4\nVCP 10 C 35 100\n#backlight\nintel_backlight,backlight,72000,60%,120000\n" },

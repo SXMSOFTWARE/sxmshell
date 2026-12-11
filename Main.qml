@@ -6,7 +6,9 @@ import qs.services
 
 // Composition root. Each top-level module is instantiated through SafeModule,
 // so one module failing to load (missing optional dependency, syntax error
-// in a user edit) never takes down the rest of the shell.
+// in a user edit) never takes down the rest of the shell. Windows that are
+// opened now and then (settings, calendar, clipboard, wallpapers, updates,
+// overview, welcome) are lazy: built when opened, let go a minute after.
 Scope {
     SafeModule {
         source: Qt.resolvedUrl("modules/background/Background.qml")
@@ -43,12 +45,18 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/settings/Settings.qml")
+        lazy: true
+        wanted: ShellState.settingsOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/calendar/Calendar.qml")
+        lazy: true
+        wanted: ShellState.calendarOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/clipboard/ClipboardHistory.qml")
+        lazy: true
+        wanted: ShellState.clipboardOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/screenshot/ScreenshotBar.qml")
@@ -61,6 +69,8 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/wallpaper/WallpaperPicker.qml")
+        lazy: true
+        wanted: ShellState.wallpaperOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/polkit/PolkitDialog.qml")
@@ -76,9 +86,13 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/updates/UpdatesWindow.qml")
+        lazy: true
+        wanted: ShellState.updatesOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/overview/Overview.qml")
+        lazy: true
+        wanted: ShellState.overviewOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/switcher/Switcher.qml")
@@ -88,6 +102,8 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/welcome/Welcome.qml")
+        lazy: true
+        wanted: ShellState.welcomeOpen || (Config.ready && !Config.firstRun.done)
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/lock/Lock.qml")

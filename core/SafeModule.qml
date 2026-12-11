@@ -5,13 +5,22 @@ import Quickshell
 // If the file fails to compile, for example because an optional Quickshell
 // module is missing on this system, the error is logged and the rest of the
 // shell keeps running.
+//
+// A lazy module is only built while `wanted` is true (its window is open),
+// and is let go `keepMs` after it closes, so a window that is rarely used
+// costs no memory, while one opened again soon is still there (and its
+// closing animation is never cut short).
 Scope {
     id: root
 
     // Pass an absolute URL: source: Qt.resolvedUrl("modules/x/X.qml")
     required property url source
     property bool active: true
+    property bool lazy: false
+    property bool wanted: false
+    property int keepMs: 60000
     property var object: null
+    readonly property bool needed: active && (!lazy || wanted)
 
     function load() {
         if (object || !active)
@@ -27,12 +36,30 @@ Scope {
     }
 
     function unload() {
+        idle.stop();
         if (object) {
             object.destroy();
             object = null;
         }
     }
 
-    onActiveChanged: active ? load() : unload()
-    Component.onCompleted: load()
+    Timer {
+        id: idle
+        interval: root.keepMs
+        onTriggered: if (!root.needed)
+            root.unload()
+    }
+
+    onNeededChanged: {
+        if (needed) {
+            idle.stop();
+            load();
+        } else if (!active) {
+            unload();
+        } else if (object) {
+            idle.restart();
+        }
+    }
+    Component.onCompleted: if (needed)
+        load()
 }

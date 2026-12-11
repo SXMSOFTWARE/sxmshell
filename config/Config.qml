@@ -57,8 +57,18 @@ Singleton {
     readonly property alias firstRun: adapter.firstRun
 
     function save() {
+        saveLater.stop();
         file.writeAdapter();
     }
+
+    Timer {
+        id: saveLater
+        interval: 300
+        onTriggered: file.writeAdapter()
+    }
+    // A change still waiting when the shell quits is written then.
+    Component.onDestruction: if (saveLater.running)
+        file.writeAdapter()
 
     // Settings whose defaults changed, for a config file written before.
     function migrate() {
@@ -86,12 +96,15 @@ Singleton {
         id: file
 
         watchChanges: true
-        onFileChanged: reload()
+        // Not while a change of ours waits to be written: it would be lost.
+        onFileChanged: if (!saveLater.running)
+            reload()
         onLoaded: {
             root.migrate();
             root.ready = true;
         }
-        onAdapterUpdated: writeAdapter()
+        // A slider sends a change for every step: write once it settles.
+        onAdapterUpdated: saveLater.restart()
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound) {
                 // A new config: the welcome screen runs once.
@@ -488,6 +501,9 @@ Singleton {
                     // Stop the players on battery and show the item's still
                     // picture instead.
                     property bool pauseOnBattery: false
+                    // Stop the players in game mode (the still picture shows),
+                    // so the graphics card is the game's.
+                    property bool pauseInGameMode: true
                     // What is playing ({} = a still picture); started again
                     // at login.
                     property var current: ({})

@@ -40,7 +40,7 @@ OverlayWindow {
 
     screen: pinnedScreen
     namespace: "sxmshell-wallpaper"
-    open: ShellState.wallpaperOpen
+    want: ShellState.wallpaperOpen
     exclusiveKeyboard: true
     scrimOpacity: 0.1
     onDismissed: ShellState.wallpaperOpen = false

@@ -164,10 +164,16 @@ Singleton {
         onTriggered: root.refresh()
     }
 
+    // NetworkManager reported a change (nmcli monitor); Vpn listens too.
+    signal nmEvent
+
     Timer {
         id: debounce
         interval: 400
-        onTriggered: root.refresh()
+        onTriggered: {
+            root.refresh();
+            root.nmEvent();
+        }
     }
 
     Timer {

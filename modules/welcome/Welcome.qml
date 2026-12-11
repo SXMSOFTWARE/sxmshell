@@ -22,7 +22,7 @@ OverlayWindow {
 
     screen: pinnedScreen
     namespace: "sxmshell-welcome"
-    open: ShellState.welcomeOpen
+    want: ShellState.welcomeOpen
     exclusiveKeyboard: true
     scrimOpacity: 0.55
     // Only the buttons close it.

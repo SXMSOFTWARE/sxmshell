@@ -1050,6 +1050,16 @@ test("Privacy.js loads", () => assert.ok(!PV.__error, PV.__error));
         assert.strictEqual(PV.screenShare(nodes), false);
         assert.strictEqual(PV.screenShare(nodes.concat([node({ isStream: true, audio: false, name: "xdph-streaming-94", props: { "media.class": "Video/Source" } })])), true);
     });
+    test("Privacy.cameraApps: PipeWire video capture streams, not screen sharing", () => {
+        const video = [
+            node({ isStream: true, audio: false, name: "zoom", props: { "media.class": "Stream/Input/Video", "application.name": "Zoom" } }),
+            node({ isStream: true, audio: false, name: "zoom", props: { "media.class": "Stream/Input/Video", "application.name": "Zoom" } }),
+            node({ isStream: true, audio: false, name: "xdph-streaming-94", props: { "media.class": "Stream/Input/Video" } }),
+            node({ isStream: false, audio: false, name: "v4l2_input.usb", props: { "media.class": "Video/Source" } }),
+        ];
+        assert.deepStrictEqual(plain(PV.cameraApps(nodes.concat(video))), ["Zoom"]);
+        assert.deepStrictEqual(plain(PV.cameraApps(nodes)), []);
+    });
 }
 test("Privacy.parseCamera: process names, once each", () => {
     assert.deepStrictEqual(plain(PV.parseCamera("firefox\nfirefox\nzoom\n\n")), ["firefox", "zoom"]);
@@ -1444,6 +1454,12 @@ test("LiveWallpaper.paused: only on battery, and only when asked", () => {
     assert.strictEqual(LW.paused(false, { pauseOnBattery: true }), false);
     assert.strictEqual(LW.paused(true, { pauseOnBattery: false }), false);
     assert.strictEqual(LW.paused(true, {}), false);
+});
+test("LiveWallpaper.paused: game mode stops the players unless turned off", () => {
+    assert.strictEqual(LW.paused(false, {}, true), true);
+    assert.strictEqual(LW.paused(false, { pauseInGameMode: true }, true), true);
+    assert.strictEqual(LW.paused(false, { pauseInGameMode: false }, true), false);
+    assert.strictEqual(LW.paused(false, { pauseInGameMode: true }, false), false);
 });
 
 test("Layouts.withVisualizer: added at the start of the right side when on", () => {

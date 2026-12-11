@@ -17,7 +17,8 @@ import "../core/Profile.js" as P
 //     (scripts/live-thumbs.sh).
 //   - fps, sound and pause changes restart the players at once.
 //   - with pauseOnBattery, on battery the players stop and the item's
-//     still picture shows; they start again on mains.
+//     still picture shows; they start again on mains. Game mode does the
+//     same (pauseInGameMode, on by default).
 // What is playing is remembered and started again at login.
 Singleton {
     id: root
@@ -33,7 +34,8 @@ Singleton {
     readonly property var current: Config.wallpaper.live.current ?? ({})
     readonly property var screens: Config.wallpaper.live.screens ?? ({})
     readonly property bool playing: current.path !== undefined || Object.keys(screens).some(k => screens[k] && screens[k].path !== undefined)
-    readonly property bool paused: L.paused(Power.usingBattery, Config.wallpaper.live)
+    readonly property bool paused: L.paused(Power.usingBattery, Config.wallpaper.live, GameMode.active)
+    readonly property bool pausedOnBattery: L.paused(Power.usingBattery, Config.wallpaper.live, false)
     readonly property var opts: ({
             fps: Config.wallpaper.live.fps,
             mute: Config.wallpaper.live.mute,

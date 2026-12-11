@@ -1,15 +1,17 @@
 pragma Singleton
 
 import QtQuick
+import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.core
 import "../core/Privacy.js" as P
 
-// Microphone, camera and screen-sharing use. The microphone and the screen
-// come from PipeWire as they change; the camera (most apps open /dev/video
-// directly) is checked every few seconds while the shell runs.
+// Microphone, camera and screen-sharing use. The microphone, the screen and
+// cameras opened through PipeWire come from PipeWire as they change. Apps
+// that open /dev/video directly are found by a scan every few seconds, which
+// only runs while a /dev/video* device exists.
 Singleton {
     id: root
 
@@ -23,7 +25,9 @@ Singleton {
             }))
     readonly property var mic: P.micApps(nodes)
     readonly property bool screen: P.screenShare(nodes)
-    property var camera: []
+    readonly property var pwCamera: P.cameraApps(nodes)
+    property var v4l2Camera: []
+    readonly property var camera: P.unique(pwCamera.concat(v4l2Camera))
     readonly property bool active: mic.length > 0 || camera.length > 0 || screen
     readonly property string summary: P.summary({ mic: mic, camera: camera, screen: screen })
 
@@ -32,8 +36,20 @@ Singleton {
         objects: root.streams
     }
 
+    // /dev/video* devices, watched without starting a process.
+    FolderListModel {
+        id: videoDevices
+        folder: "file:///dev"
+        nameFilters: ["video*"]
+        showDirs: false
+        showHidden: true
+    }
+    property bool hasCameraDevice: videoDevices.count > 0
+    onHasCameraDeviceChanged: if (!hasCameraDevice)
+        v4l2Camera = []
+
     Timer {
-        running: true
+        running: root.hasCameraDevice
         repeat: true
         triggeredOnStart: true
         interval: 4000
@@ -47,8 +63,8 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const list = P.parseCamera(text);
-                if (JSON.stringify(list) !== JSON.stringify(root.camera))
-                    root.camera = list;
+                if (JSON.stringify(list) !== JSON.stringify(root.v4l2Camera))
+                    root.v4l2Camera = list;
             }
         }
     }

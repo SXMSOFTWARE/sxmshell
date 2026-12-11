@@ -61,13 +61,38 @@ Singleton {
         rescan.restart();
     }
 
-    Timer {
+    // KDE Connect announces changes on D-Bus (a device comes or goes, its
+    // battery moves, the daemon starts), so the list is read when it says
+    // something, not on a clock. Without gdbus the old poll comes back; while
+    // a phone is connected a slow check catches anything missed.
+    Process {
+        id: monitor
         running: Config.phone.enabled
-        interval: Math.max(10, Config.phone.intervalSeconds) * 1000
-        repeat: true
-        triggeredOnStart: true
+        command: ["gdbus", "monitor", "--session", "--dest", "org.kde.kdeconnect"]
+        stdout: SplitParser {
+            onRead: settle.restart()
+        }
+        onExited: root.monitorFailed = true
+    }
+    property bool monitorFailed: false
+    Timer {
+        id: settle
+        interval: 1000
         onTriggered: root.refresh()
     }
+    Timer {
+        running: Config.phone.enabled && (root.monitorFailed || root.connected)
+        interval: root.monitorFailed ? Math.max(10, Config.phone.intervalSeconds) * 1000 : 300000
+        repeat: true
+        onTriggered: root.refresh()
+    }
+    Connections {
+        target: Config.phone
+        function onEnabledChanged() {
+            root.refresh();
+        }
+    }
+    Component.onCompleted: refresh()
     Timer {
         id: rescan
         interval: 3000

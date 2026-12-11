@@ -25,7 +25,7 @@ OverlayWindow {
 
     screen: pinnedScreen
     namespace: "sxmshell-updates"
-    open: ShellState.updatesOpen
+    want: ShellState.updatesOpen
     exclusiveKeyboard: true
     scrimOpacity: 0.25
     onDismissed: ShellState.updatesOpen = false

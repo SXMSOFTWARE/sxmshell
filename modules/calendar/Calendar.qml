@@ -37,7 +37,7 @@ OverlayWindow {
 
     screen: pinnedScreen
     namespace: "sxmshell-calendar"
-    open: ShellState.calendarOpen
+    want: ShellState.calendarOpen
     onDismissed: ShellState.calendarOpen = false
     // Opened by resting on the clock: the panel and the strip up to the bar
     // keep it open.

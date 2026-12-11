@@ -175,6 +175,11 @@ needs a run on Hyprland.
 - **Middle-click scrolling** in Firefox and Zen (also as flatpaks): the
   installer sets `general.autoScroll` in each profile's `user.js`.
 
+- Live wallpaper: **still picture in game mode** (Settings → Appearance,
+  on by default), so the graphics card is the game's.
+- Privacy indicator: a camera used through PipeWire (browsers, portals)
+  now counts too.
+
 ### Fixed
 
 - **The wallpaper was gone after a restart** with a live wallpaper: the
@@ -277,6 +282,19 @@ needs a run on Hyprland.
 
 ### Changed
 
+- **Less work while idle**: game mode follows Hyprland's window events
+  instead of looking every 5 s; VPNs follow NetworkManager's events
+  (a slow look every 2 minutes, every 5 s only while the page is open);
+  the phone follows KDE Connect over D-Bus; the camera is only looked for
+  while a `/dev/video*` device exists; the GPU is sampled only while the
+  bar shows it or the control center is open; the desktop visualizer runs
+  `cava` only while music plays. `scripts/dev/idle-spawns.py` counts what
+  a running shell starts per minute.
+- **Faster start**: Settings, the calendar, clipboard history, the
+  wallpaper picker, updates, the overview and the welcome screen are built
+  the first time they open and dropped a minute after they close.
+- Settings are written to `config.json` once per burst of changes
+  (300 ms) instead of on every change, e.g. while dragging a slider.
 - SxMshell is licensed under the GNU GPL v3.0 (`LICENSE`); until now the
   repository had no licence.
 - Installer: `python` and `cava` are installed; ddcutil, cava, recording,

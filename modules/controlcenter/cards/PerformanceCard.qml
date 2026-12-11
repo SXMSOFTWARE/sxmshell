@@ -10,7 +10,24 @@ import qs.core
 // System readout in mono: name, value, a hairline meter. Neutral unless a
 // value crosses its warning line.
 ColumnLayout {
+    id: card
     spacing: Theme.spacing.sm
+
+    // GPU figures are sampled only while the control center is open.
+    property bool holdingGpu: false
+    readonly property bool wantGpu: ShellState.controlCenterOpen
+    function holdGpu(on) {
+        if (on === holdingGpu)
+            return;
+        holdingGpu = on;
+        if (on)
+            Gpu.acquire();
+        else
+            Gpu.release();
+    }
+    onWantGpuChanged: holdGpu(wantGpu)
+    Component.onCompleted: holdGpu(wantGpu)
+    Component.onDestruction: holdGpu(false)
 
     Metric {
         label: I18n.t("cpu")

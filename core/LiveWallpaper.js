@@ -229,6 +229,9 @@ function still(item) {
     return item && item.preview ? String(item.preview) : "";
 }
 
-function paused(onBattery, opts) {
-    return !!onBattery && !!(opts && opts.pauseOnBattery);
+// Stopped (the still picture shows) on battery when asked, and in game mode
+// unless turned off, so the graphics card is left to the game.
+function paused(onBattery, opts, gaming) {
+    const o = opts || {};
+    return (!!onBattery && !!o.pauseOnBattery) || (!!gaming && o.pauseInGameMode !== false);
 }

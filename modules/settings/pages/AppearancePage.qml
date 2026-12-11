@@ -250,10 +250,19 @@ ColumnLayout {
         SettingRow {
             objectName: "liveBattery"
             label: I18n.t("Still picture on battery")
-            description: LiveWallpaper.paused && LiveWallpaper.playing ? I18n.t("On battery now: the players are stopped") : I18n.t("Stops the players while unplugged and shows the item's preview; they start again on mains")
+            description: LiveWallpaper.pausedOnBattery && LiveWallpaper.playing ? I18n.t("On battery now: the players are stopped") : I18n.t("Stops the players while unplugged and shows the item's preview; they start again on mains")
             Switch {
                 checked: Config.wallpaper.live.pauseOnBattery
                 onClicked: Config.wallpaper.live.pauseOnBattery = !Config.wallpaper.live.pauseOnBattery
+            }
+        }
+        SettingRow {
+            objectName: "liveGameMode"
+            label: I18n.t("Still picture in game mode")
+            description: I18n.t("Stops the players while game mode is on, so the graphics card is the game's")
+            Switch {
+                checked: Config.wallpaper.live.pauseInGameMode
+                onClicked: Config.wallpaper.live.pauseInGameMode = !Config.wallpaper.live.pauseInGameMode
             }
         }
         SettingRow {

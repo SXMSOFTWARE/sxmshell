@@ -16,8 +16,21 @@ Item {
     implicitWidth: 400
     implicitHeight: 136
 
-    Component.onCompleted: Cava.acquire()
-    Component.onDestruction: Cava.release()
+    // cava runs only while music plays; a quiet widget shows flat bars.
+    property bool holding: false
+    readonly property bool wanted: Media.playing
+    function hold(on) {
+        if (on === holding)
+            return;
+        holding = on;
+        if (on)
+            Cava.acquire();
+        else
+            Cava.release();
+    }
+    onWantedChanged: hold(wanted)
+    Component.onCompleted: hold(wanted)
+    Component.onDestruction: hold(false)
 
     Spectrum {
         anchors.fill: parent

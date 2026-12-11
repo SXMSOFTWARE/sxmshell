@@ -27,6 +27,28 @@ Singleton {
     // True once the probe below has answered.
     property bool probed: false
 
+    // Hyprland read its config again (a saved hyprland.conf, `hyprctl
+    // reload`): settings pushed as keywords are gone and must be sent again.
+    signal configReloaded
+    // A screen was plugged in or out (after it settled).
+    signal monitorsChanged
+
+    Connections {
+        target: root.isHyprland ? Hyprland : null
+        function onRawEvent(event) {
+            const n = event.name;
+            if (n === "configreloaded")
+                root.configReloaded();
+            else if (n === "monitoradded" || n === "monitoraddedv2" || n === "monitorremoved" || n === "monitorremovedv2")
+                monitorSettle.restart();
+        }
+    }
+    Timer {
+        id: monitorSettle
+        interval: 1500
+        onTriggered: root.monitorsChanged()
+    }
+
     Process {
         running: root.isHyprland
         command: ["sh", "-c", "test -f \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua\" && echo lua || echo conf"]

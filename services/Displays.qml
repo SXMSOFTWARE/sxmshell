@@ -174,4 +174,14 @@ Singleton {
         id: writer
         onExited: code => root.status = code === 0 ? "Saved to " + (root.lua ? "~/.config/hypr/sxmshell-monitors.lua" : "~/.config/hypr/sxmshell-monitors.conf") : "Could not write " + (root.lua ? root.luaFile : root.configFile)
     }
+
+    // A screen plugged in or out: read the list again, unless changes made
+    // here are still waiting to be applied or confirmed.
+    Connections {
+        target: Compositor
+        function onMonitorsChanged() {
+            if (root.loaded && !root.dirty && !root.confirming)
+                root.refresh();
+        }
+    }
 }

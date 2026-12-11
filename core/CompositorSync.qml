@@ -49,6 +49,14 @@ Scope {
         hyprWrite.restart()
     onHyprReadyChanged: if (hyprReady)
         hyprWrite.restart()
+    // A classic config loses the colours and blur on every reload.
+    Connections {
+        target: Compositor
+        function onConfigReloaded() {
+            if (root.hyprReady && !Compositor.luaConfig)
+                hyprWrite.restart();
+        }
+    }
 
     Timer {
         id: hyprWrite

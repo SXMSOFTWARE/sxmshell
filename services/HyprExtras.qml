@@ -45,6 +45,15 @@ Singleton {
     }
 
     onReadyChanged: start()
+    // A classic config loses keywords on every reload; a Lua config reads
+    // our file again by itself.
+    Connections {
+        target: Compositor
+        function onConfigReloaded() {
+            if (!Compositor.luaConfig)
+                root.start();
+        }
+    }
     readonly property string _key: JSON.stringify(extras)
     on_KeyChanged: start()
 

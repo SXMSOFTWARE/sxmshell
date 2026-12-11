@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.core
+import qs.integrations
 import "../core/BrightnessParse.js" as B
 
 // Backlight brightness through brightnessctl (laptops / internal panels).
@@ -139,6 +140,17 @@ Singleton {
 
     Process {
         id: writeProc
+    }
+
+    // A screen plugged in or out: the backlight may come or go, and the
+    // DDC list (if it was read) is out of date.
+    Connections {
+        target: Compositor
+        function onMonitorsChanged() {
+            root.refresh();
+            if (root.scanned)
+                root.refreshMonitors();
+        }
     }
 
     Component.onCompleted: refresh()

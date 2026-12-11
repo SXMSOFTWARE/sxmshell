@@ -34,6 +34,11 @@ Singleton {
     property var backups: []
     property var processes: []
     readonly property var apps: processes.filter(p => !p.system)
+    // Running for a while without a window: stopped at an error or hung.
+    readonly property var stuck: apps.filter(p => p.window === false && p.age >= 20)
+    // exe name (lower case) -> the label its log was written under.
+    property var runLabels: ({})
+    property var _hinted: ({})
 
     // Registry browser.
     property string regKey: ""
@@ -268,7 +273,10 @@ Singleton {
         call("run", { cellar: id, target: target, args: args || "" }, r => {
             if (r.error)
                 return;
-            say(I18n.t("Starting %1", [r.label]));
+            const l = Object.assign({}, runLabels);
+            l[String(r.exe || "").toLowerCase()] = r.label;
+            runLabels = l;
+            say(r.prepared && r.prepared.length ? I18n.t("Wine's browser engine and .NET were put in this cellar; starting %1", [r.label]) : I18n.t("Starting %1", [r.label]));
             procTimer.restart();
             Qt.callLater(loadProcesses);
         });
@@ -336,6 +344,35 @@ Singleton {
                 processes = r.processes;
             return true;
         });
+    }
+
+    // Why a program shows no window: its log, with what it points at.
+    function explain(p) {
+        const label = runLabels[String(p.name).toLowerCase()] || p.name;
+        call("log", { cellar: current, label: label, exe: p.name }, r => {
+            if (r.error) {
+                say(I18n.t("%1 is running but shows no window", [p.name]), true, I18n.t("No log: it wasn't started from SxMcellar"));
+                return true;
+            }
+            const why = {
+                gecko: I18n.t("It needs Wine's browser engine (Gecko). Turn on Settings → Browser engine and .NET, stop it and start it again."),
+                mono: I18n.t("It needs .NET (Wine Mono). Turn on Settings → Browser engine and .NET, or install dotnet48 under Components."),
+                crash: I18n.t("It crashed inside Wine. Another Wine version (Settings → Wine) often helps.")
+            }[r.hint] || I18n.t("Nothing known in its log. Stop it and look at the log.");
+            say(I18n.t("%1 is running but shows no window", [p.name]) + ". " + why, true, r.path);
+            return true;
+        });
+    }
+    onStuckChanged: {
+        for (const p of stuck) {
+            if (_hinted[p.pid])
+                continue;
+            const h = Object.assign({}, _hinted);
+            h[p.pid] = true;
+            _hinted = h;
+            explain(p);
+            break;
+        }
     }
 
     function stop(pid) {

@@ -231,6 +231,42 @@ class FakeProc(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+class Embedded(unittest.TestCase):
+    """FL Studio and friends need Wine's browser engine (Gecko) and .NET (Mono)."""
+    RUNNER = {"wine": "/usr/bin/wine", "wineserver": "/usr/bin/wineserver", "bin": "/usr/bin"}
+
+    def test_gecko_and_mono_are_on_by_default(self):
+        env = cel.wine_env({"prefix": "/tmp/p", "options": {}}, self.RUNNER)
+        self.assertNotIn("mshtml=", env["WINEDLLOVERRIDES"])
+        self.assertNotIn("mscoree=", env["WINEDLLOVERRIDES"])
+        env = cel.wine_env({"prefix": "/tmp/p", "options": {"skipMonoGecko": True}}, self.RUNNER)
+        self.assertIn("mshtml=", env["WINEDLLOVERRIDES"])
+
+    def test_missing_parts_of_a_prefix(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            self.assertEqual(cel.missing_runtime(tmp), ["gecko", "mono"])
+            os.makedirs(os.path.join(tmp, "drive_c", "windows", "system32", "gecko", "2.47.4"))
+            os.makedirs(os.path.join(tmp, "drive_c", "windows", "mono", "mono-2.0"))
+            self.assertEqual(cel.missing_runtime(tmp), [])
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_windows_mark_a_program_that_shows_nothing(self):
+        procs = [{"pid": 10, "name": "FL64.exe", "system": False}, {"pid": 11, "name": "services.exe", "system": True}]
+        out = cel.mark_windows(procs, {10})
+        self.assertTrue(out[0]["window"])
+        self.assertFalse(out[1]["window"])
+        self.assertIsNone(cel.mark_windows(procs, None)[0]["window"])
+
+    def test_log_hints(self):
+        self.assertEqual(cel.log_hint("err:mshtml:create_document Could not load embedded Gecko\n"), "gecko")
+        self.assertEqual(cel.log_hint("Could not find Wine Gecko. HTML rendering will be disabled."), "gecko")
+        self.assertEqual(cel.log_hint("err:mscoree:CLRRuntimeInfo_GetRuntimeHost Wine Mono is not installed"), "mono")
+        self.assertEqual(cel.log_hint("wine: Unhandled page fault on read access"), "crash")
+        self.assertEqual(cel.log_hint("fixme:ntdll:whatever"), "")
+
+
 FAKE_WINE = r'''#!/usr/bin/env python3
 # Stands in for wine: makes a prefix on wineboot, records every call.
 import os, sys
@@ -310,6 +346,33 @@ class Cellars(unittest.TestCase):
         self.assertIn("M", [m["letter"] for m in res["mounts"]])
         self.assertIn("error", self.cli("mount", json.dumps({"cellar": "apps", "letter": "c", "path": self.tmp}))[0])
         self.assertIn("error", self.cli("unmount", json.dumps({"cellar": "apps", "letter": "z"}))[0])
+
+    def test_a_run_first_puts_gecko_and_mono_into_an_old_cellar(self):
+        self.cli("create", json.dumps({"name": "FL", "template": "music", "fonts": False}))
+        exe = os.path.join(self.tmp, "FL64.exe")
+        open(exe, "wb").close()
+        res, _ = self.cli("add-program", json.dumps({"cellar": "fl", "path": exe}))
+        res_id = res["program"]
+        open(self.log, "w").close()
+        res, _ = self.cli("run", json.dumps({"cellar": "fl", "target": res_id}))
+        self.assertTrue(res.get("ok"), res)
+        self.assertEqual(res.get("prepared"), ["gecko", "mono"])
+        with open(self.log) as f:
+            calls = f.read().splitlines()
+        self.assertIn("wineboot -u", calls)
+        # Only once: the next run starts straight away.
+        res, _ = self.cli("run", json.dumps({"cellar": "fl", "target": exe}))
+        self.assertFalse(res.get("prepared"))
+        with open(self.log) as f:
+            self.assertEqual(f.read().count("wineboot -u"), 1)
+        log, _ = self.cli("log", json.dumps({"cellar": "fl", "label": "FL64.exe"}))
+        self.assertTrue(log.get("ok"), log)
+        self.assertIn("WINEPREFIX=", log["text"])
+        # Started from the app menu: only the exe name is known.
+        res, _ = self.cli("run", json.dumps({"cellar": "fl", "target": res_id}))
+        log, _ = self.cli("log", json.dumps({"cellar": "fl", "label": "", "exe": "FL64.exe"}))
+        self.assertTrue(log.get("ok"), log)
+        self.assertIn("FL64.exe", log["text"])
 
     def test_errors_are_one_line(self):
         res, _ = self.cli("info", json.dumps({"cellar": "../etc"}))

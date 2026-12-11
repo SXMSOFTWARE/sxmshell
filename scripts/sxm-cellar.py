@@ -18,7 +18,7 @@ Commands (arguments as one JSON object):
     programs{cellar}, add-program{cellar, path, name}, set-program{cellar,
         program, name, args, env, pinned, hidden}, launcher{cellar, program, on}
     run{cellar, target, args}, tool{cellar, tool}, install{cellar, file}
-    ps{cellar}, kill{cellar, pid?}
+    ps{cellar}, kill{cellar, pid?}, log{cellar, label, exe?}
     settings{cellar}, set{cellar, key, value}
     components{cellar}, component{cellar, verb}
     reg-children{cellar, key}, reg-search{cellar, query}, reg-set{cellar, key,
@@ -914,7 +914,10 @@ def wine_env(cfg, runner=None, extra=None):
     opts = cfg.get("options", {})
     env["WINEDEBUG"] = DEBUG_LEVELS.get(opts.get("debug", "quiet"), "-all")
     overrides = ["winemenubuilder.exe=d"]
-    if opts.get("skipMonoGecko", True):
+    # Off by default: without Gecko (Wine's browser engine) and Mono (.NET)
+    # programs with an embedded page, such as FL Studio, stop at an error
+    # and hang without a window.
+    if opts.get("skipMonoGecko", False):
         overrides += ["mscoree=", "mshtml="]
     env["WINEDLLOVERRIDES"] = ";".join(overrides)
     if opts.get("esync"):
@@ -1460,6 +1463,39 @@ def scan_wine_procs(proc="/proc"):
     return out
 
 
+def mark_windows(procs, window_pids):
+    """window: True/False by the compositor's window list, None when unknown."""
+    out = []
+    for p in procs:
+        q = dict(p)
+        q["window"] = None if window_pids is None else p["pid"] in window_pids
+        out.append(q)
+    return out
+
+
+def window_pids():
+    """Pids that own a window on Hyprland; None without hyprctl."""
+    if not which("hyprctl"):
+        return None
+    try:
+        r = subprocess.run(["hyprctl", "-j", "clients"], capture_output=True, text=True, timeout=5)
+        return {c.get("pid") for c in json.loads(r.stdout or "[]") if isinstance(c, dict)}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def proc_age(pid, proc="/proc"):
+    """Seconds since the process started, or -1."""
+    try:
+        with open(os.path.join(proc, str(pid), "stat")) as f:
+            fields = f.read().rsplit(")", 1)[1].split()
+        with open(os.path.join(proc, "uptime")) as f:
+            up = float(f.read().split()[0])
+        return max(0, int(up - int(fields[19]) / os.sysconf("SC_CLK_TCK")))
+    except (OSError, ValueError, IndexError):
+        return -1
+
+
 def wine_processes(cfg, apps_only=False):
     real = os.path.realpath(cfg["prefix"])
     return [p for p in scan_wine_procs() if p["prefix"] == real and not (apps_only and p["system"])]
@@ -1467,7 +1503,10 @@ def wine_processes(cfg, apps_only=False):
 
 def cmd_ps(a):
     cfg = load_cellar(a.get("cellar"))
-    return {"processes": wine_processes(cfg)}
+    procs = mark_windows(wine_processes(cfg), window_pids())
+    for p in procs:
+        p["age"] = proc_age(p["pid"])
+    return {"processes": procs}
 
 
 def cmd_kill(a):
@@ -1499,7 +1538,7 @@ def launch(cfg, argv, cwd, label, env_extra=None, wrap=True):
     if wrap and opts.get("gamemode") and which("gamemoderun"):
         cmd = ["gamemoderun"] + cmd
     os.makedirs(LOGS, exist_ok=True)
-    log_path = os.path.join(LOGS, "%s-%s.log" % (cfg["id"], slug(label, "run")))
+    log_path = log_path_for(cfg, label)
     log = open(log_path, "w", encoding="utf-8")
     log.write("# %s\n# %s\n# WINEPREFIX=%s WINEDEBUG=%s\n\n" % (time.strftime("%Y-%m-%d %H:%M:%S"),
               " ".join(cmd), cfg["prefix"], env.get("WINEDEBUG", "")))
@@ -1543,6 +1582,91 @@ def split_args(text):
         raise Fail("The arguments have an unclosed quote")
 
 
+def missing_runtime(prefix):
+    """Which of Gecko and Mono a prefix lacks."""
+    win = os.path.join(prefix, "drive_c", "windows")
+    out = []
+    if not any(os.path.isdir(os.path.join(win, d, "gecko")) for d in ("system32", "syswow64")):
+        out.append("gecko")
+    if not os.path.isdir(os.path.join(win, "mono")):
+        out.append("mono")
+    return out
+
+
+def ensure_runtime(cfg):
+    """Cellars made before Gecko and Mono were on: put them in once (wineboot -u
+    installs them from the wine-gecko / wine-mono packages, or offers to
+    download them). Returns what was missing, or []."""
+    if cfg.get("options", {}).get("skipMonoGecko", False):
+        return []
+    missing = missing_runtime(cfg["prefix"])
+    tried = cfg.get("runtimeTried") or ""
+    if not missing or tried == cfg.get("runner", ""):
+        return []
+    step("Installing Wine's browser engine and .NET (once)", progress=0.3)
+    run_wine(cfg, ["wineboot", "-u"], timeout=900)
+    wineserver_wait(cfg, timeout=180)
+    cfg = load_cellar(cfg["id"])
+    cfg["runtimeTried"] = cfg.get("runner", "")
+    save_cellar(cfg)
+    return missing
+
+
+HINTS = (
+    ("gecko", re.compile(r"Gecko|mshtml|embedded (browser|web)", re.I)),
+    ("mono", re.compile(r"Wine Mono|mscoree|\.NET Framework", re.I)),
+    ("crash", re.compile(r"Unhandled (page fault|exception)|wine: Call from .* to unimplemented", re.I)),
+)
+
+
+def log_hint(text):
+    """What a program's log points at: gecko, mono, crash or ""."""
+    for name, rx in HINTS:
+        if rx.search(text or ""):
+            return name
+    return ""
+
+
+def log_path_for(cfg, label):
+    return os.path.join(LOGS, "%s-%s.log" % (cfg["id"], slug(label, "run")))
+
+
+def newest_log_for_exe(cfg, exe):
+    """The latest of this cellar's logs whose command ran `exe`."""
+    best, when = "", -1
+    try:
+        names = os.listdir(LOGS)
+    except OSError:
+        return ""
+    for n in names:
+        if not (n.startswith(cfg["id"] + "-") and n.endswith(".log")):
+            continue
+        p = os.path.join(LOGS, n)
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                head = f.read(4096).split("\n")[1]
+            m = os.path.getmtime(p)
+        except (OSError, IndexError):
+            continue
+        if exe and exe.lower() in head.lower().replace("\\", "/") and m > when:
+            best, when = p, m
+    return best
+
+
+def cmd_log(a):
+    cfg = load_cellar(a.get("cellar"))
+    path = log_path_for(cfg, a.get("label") or "")
+    if not os.path.isfile(path):
+        path = newest_log_for_exe(cfg, a.get("exe") or a.get("label") or "")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        raise Fail("No log for that program yet")
+    text = text[-12000:]
+    return {"path": path, "text": text, "hint": log_hint(text)}
+
+
 def cmd_run(a):
     cfg = load_cellar(a.get("cellar"))
     target = a.get("target") or a.get("program") or ""
@@ -1550,8 +1674,12 @@ def cmd_run(a):
     env_extra = {}
     if not os.path.isfile(os.path.expanduser(target)):
         env_extra = find_program(cfg, target).get("env", {})
+    prepared = ensure_runtime(cfg)
+    if prepared:
+        cfg = load_cellar(cfg["id"])
     p, log = launch(cfg, argv, cwd, label, env_extra)
-    return {"pid": p.pid, "log": log, "label": label}
+    exe = os.path.basename(argv[0].replace("\\", "/")) if argv else ""
+    return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared}
 
 
 TOOLS = {
@@ -2450,7 +2578,7 @@ COMMANDS = {
     "create": cmd_create, "delete": cmd_delete, "rename": cmd_rename, "clone": cmd_clone, "adopt": cmd_adopt,
     "programs": cmd_programs, "add-program": cmd_add_program, "set-program": cmd_set_program,
     "launcher": cmd_launcher, "run": cmd_run, "tool": cmd_tool, "install": cmd_install,
-    "ps": cmd_ps, "kill": cmd_kill, "settings": cmd_settings, "set": cmd_set,
+    "ps": cmd_ps, "kill": cmd_kill, "log": cmd_log, "settings": cmd_settings, "set": cmd_set,
     "components": cmd_components, "component": cmd_component,
     "reg-children": cmd_reg_children, "reg-search": cmd_reg_search, "reg-set": cmd_reg_set,
     "reg-delete": cmd_reg_delete, "reg-add-key": cmd_reg_add_key, "reg-preview": cmd_reg_preview,

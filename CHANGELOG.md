@@ -243,6 +243,13 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **SxMcellar: FL Studio started but never showed a window.** Cellars were
+  made with Wine's browser engine (Gecko) and .NET (Mono) turned off, so
+  programs with an embedded page stopped at an error while their process
+  kept running. Both are on now (Settings → Browser engine and .NET), and
+  an older cellar gets them once, at its next run. A program that runs
+  without a window for 20 seconds is marked "no window", and its log says
+  why.
 - **Connecting to Wi-Fi.** A click on a network while the page was still
   scanning (it scans as it opens) was silently dropped, and the scan then
   cleared the "connecting" state. Every nmcli action now waits its turn in

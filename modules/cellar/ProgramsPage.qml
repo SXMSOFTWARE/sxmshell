@@ -27,6 +27,10 @@ ColumnLayout {
         const file = String(p.exe || "").split("/").pop().toLowerCase();
         return Cellar.apps.some(a => a.name.toLowerCase() === file);
     }
+    function stuck(p) {
+        const file = String(p.exe || "").split("/").pop().toLowerCase();
+        return Cellar.stuck.some(a => a.name.toLowerCase() === file);
+    }
 
     spacing: Theme.spacing.md
 
@@ -74,6 +78,7 @@ ColumnLayout {
             required property var modelData
             required property int index
             readonly property bool live: root.running(modelData)
+            readonly property bool hung: root.stuck(modelData)
 
             width: grid.cellWidth
             height: grid.cellHeight
@@ -134,7 +139,7 @@ ColumnLayout {
                             width: 10
                             height: 10
                             radius: 5
-                            color: Theme.colors.success
+                            color: cell.hung ? Theme.colors.error : Theme.colors.success
                         }
                         Icon {
                             visible: cell.modelData.pinned
@@ -158,10 +163,10 @@ ColumnLayout {
                     StyledText {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
-                        text: cell.modelData.missing ? I18n.t("File is gone") : cell.live ? I18n.t("Running") : (cell.modelData.publisher || String(cell.modelData.exe).split("/").pop())
+                        text: cell.modelData.missing ? I18n.t("File is gone") : cell.hung ? I18n.t("Running, no window") : cell.live ? I18n.t("Running") : (cell.modelData.publisher || String(cell.modelData.exe).split("/").pop())
                         elide: Text.ElideMiddle
                         font.pixelSize: Theme.font.small
-                        color: cell.modelData.missing ? Theme.colors.error : cell.live ? Theme.colors.success : Theme.colors.onSurfaceVariant
+                        color: cell.modelData.missing || cell.hung ? Theme.colors.error : cell.live ? Theme.colors.success : Theme.colors.onSurfaceVariant
                     }
                     Item {
                         Layout.fillHeight: true

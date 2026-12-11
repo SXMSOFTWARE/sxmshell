@@ -107,10 +107,11 @@ ColumnLayout {
             Rectangle {
                 id: chip
                 required property var modelData
+                readonly property bool hung: Cellar.stuck.some(p => p.pid === modelData.pid)
                 implicitHeight: 28
                 implicitWidth: chipRow.implicitWidth + Theme.spacing.md + 4
                 radius: Theme.shape.full
-                color: Theme.alpha(Theme.colors.success, 0.14)
+                color: Theme.alpha(hung ? Theme.colors.error : Theme.colors.success, 0.14)
                 RowLayout {
                     id: chipRow
                     anchors.verticalCenter: parent.verticalCenter
@@ -120,11 +121,18 @@ ColumnLayout {
                         implicitWidth: 6
                         implicitHeight: 6
                         radius: 3
-                        color: Theme.colors.success
+                        color: chip.hung ? Theme.colors.error : Theme.colors.success
                     }
                     StyledText {
-                        text: chip.modelData.name
+                        text: chip.hung ? I18n.t("%1 · no window", [chip.modelData.name]) : chip.modelData.name
                         font.pixelSize: Theme.font.small
+                    }
+                    IconButton {
+                        visible: chip.hung
+                        icon: "help"
+                        size: 22
+                        tooltip: I18n.t("Why?")
+                        onClicked: Cellar.explain(chip.modelData)
                     }
                     IconButton {
                         icon: "close"

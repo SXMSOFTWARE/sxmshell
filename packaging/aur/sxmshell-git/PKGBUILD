@@ -48,6 +48,8 @@ optdepends=(
     'kdeconnect: phone link'
     'khal: calendar events (or any folder of .ics files)'
     'wine: SxMcellar, Windows programs'
+    'wine-gecko: SxMcellar, embedded pages (FL Studio needs it)'
+    'wine-mono: SxMcellar, .NET programs'
     'winetricks: SxMcellar components (fonts, DXVK, Visual C++)'
     'zenity: SxMcellar file chooser'
     'wineasio: SxMcellar low-latency audio for FL Studio (AUR)'

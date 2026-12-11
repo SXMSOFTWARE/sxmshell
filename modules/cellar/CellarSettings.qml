@@ -189,6 +189,15 @@ Flickable {
                 }
             }
             SettingRow {
+                objectName: "cellarRuntime"
+                label: I18n.t("Browser engine and .NET")
+                description: I18n.t("Wine Gecko and Wine Mono. FL Studio and other programs with an embedded page need them; off, they stop at an error and show no window.")
+                Switch {
+                    checked: !root.o.skipMonoGecko
+                    onClicked: Cellar.set("skipMonoGecko", checked)
+                }
+            }
+            SettingRow {
                 label: I18n.t("Virtual desktop")
                 description: I18n.t("Programs open inside one window of this size, like 1920x1080. Empty for normal windows.")
                 Field {

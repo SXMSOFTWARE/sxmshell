@@ -129,7 +129,7 @@ Health) checks what the shell needs, one line per check, and changes nothing.
 | Material Symbols font | strongly | icons; without it they show as words |
 | NetworkManager, BlueZ, PipeWire | for those pages | Wi-Fi, Bluetooth, sound |
 | swww, matugen, cliphist, grim, slurp, cava, brightnessctl, ddcutil | optional | each one turns its part on |
-| wine (winetricks, zenity, wineasio) | for SxMcellar | Windows programs such as FL Studio |
+| wine (wine-gecko, wine-mono, winetricks, zenity, wineasio) | for SxMcellar | Windows programs such as FL Studio |
 
 `sxmshell-doctor` tells you which of these this machine has.
 

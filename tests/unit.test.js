@@ -3062,4 +3062,46 @@ test("ConfigCheck: broken file name and the recovery script", () => {
     fs.rmSync(d, { recursive: true });
 });
 
+// ---- Wi-Fi connecting (core/NetConnect.js) ------------------------------------
+const NC = tryLoad("core/NetConnect.js");
+test("NetConnect.js loads", () => assert.ok(!NC.__error, NC.__error));
+test("NetConnect.errorKind: nmcli's errors", () => {
+    assert.strictEqual(NC.errorKind(""), "");
+    assert.strictEqual(NC.errorKind("Error: Connection activation failed: Secrets were required, but not provided.\n"), "password");
+    assert.strictEqual(NC.errorKind("Error: 802-11-wireless-security.key-mgmt: property is missing."), "keymgmt");
+    assert.strictEqual(NC.errorKind("Error: No network with SSID 'Kafe' found."), "notfound");
+    assert.strictEqual(NC.errorKind("Error: Failed to add/activate new connection: Not authorized to control networking."), "denied");
+    assert.strictEqual(NC.errorKind("Error: Scanning not allowed immediately following previous scan."), "busy");
+    assert.strictEqual(NC.errorKind("Error: Connection activation failed: IP configuration could not be reserved"), "failed");
+    assert.strictEqual(NC.errorKind("Error: something new"), "other");
+});
+test("NetConnect.plan: saved or new, with or without a password", () => {
+    const cmds = p => JSON.parse(JSON.stringify(p.map(s => s.cmd.join(" "))));
+    assert.deepStrictEqual(cmds(NC.plan("Home", "", true)), ["nmcli connection up id Home"]);
+    assert.deepStrictEqual(cmds(NC.plan("Home", "pw", true)), ["nmcli connection modify id Home wifi-sec.psk pw", "nmcli connection up id Home"]);
+    assert.deepStrictEqual(cmds(NC.plan("Kafe", "pw", false)), ["nmcli device wifi connect Kafe password pw"]);
+    assert.deepStrictEqual(cmds(NC.plan("Kafe", "", false)), ["nmcli device wifi connect Kafe"]);
+    // A name with spaces stays one argument.
+    assert.deepStrictEqual([...NC.plan("My Net", "", true)[0].cmd], ["nmcli", "connection", "up", "id", "My Net"]);
+});
+test("NetConnect.retryPlan: a complete profile, WPA3-only gets SAE", () => {
+    const r = NC.retryPlan("TT", "pw", "WPA2 WPA3");
+    assert.strictEqual(r[0].optional, true);
+    assert.deepStrictEqual([...r[1].cmd], ["nmcli", "connection", "add", "type", "wifi", "con-name", "TT", "ssid", "TT", "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", "pw"]);
+    assert.strictEqual(r[2].cmd.join(" "), "nmcli connection up id TT");
+    assert.strictEqual(NC.keyMgmt("WPA3"), "sae");
+    assert.strictEqual(NC.keyMgmt("WPA1 WPA2"), "wpa-psk");
+    assert.strictEqual(NC.keyMgmt(""), "wpa-psk");
+});
+test("NetConnect.masked hides passwords; enqueue keeps one rescan and the newest connect", () => {
+    assert.deepStrictEqual([...NC.masked(["nmcli", "device", "wifi", "connect", "X", "password", "secret"]).slice(-1)], ["••••"]);
+    assert.deepStrictEqual([...NC.masked(["nmcli", "connection", "modify", "id", "X", "wifi-sec.psk", "s"]).slice(-1)], ["••••"]);
+    let q = NC.enqueue([], { kind: "rescan" });
+    q = NC.enqueue(q, { kind: "rescan" });
+    q = NC.enqueue(q, { kind: "connect", ssid: "A" });
+    q = NC.enqueue(q, { kind: "run" });
+    q = NC.enqueue(q, { kind: "connect", ssid: "B" });
+    assert.deepStrictEqual([...q.map(a => a.kind + (a.ssid || ""))], ["rescan", "connectB", "run"]);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

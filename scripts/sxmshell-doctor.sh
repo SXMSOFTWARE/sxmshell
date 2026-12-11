@@ -108,6 +108,36 @@ opt fd "launcher file search (find works too)" "pacman -S fd"
 opt brightnessctl "screen brightness" "pacman -S brightnessctl"
 opt playerctl "media keys" "pacman -S playerctl"
 
+# Wi-Fi: the Wi-Fi page talks to NetworkManager through nmcli.
+if have nmcli; then
+    if [ "$(nmcli -t -f RUNNING general 2>/dev/null)" = "running" ]; then
+        line ok "NetworkManager" "running"
+    else
+        line warn "NetworkManager" "not running: the Wi-Fi page cannot connect (sudo systemctl enable --now NetworkManager)"
+    fi
+else
+    line warn "nmcli" "Wi-Fi page off (pacman -S networkmanager)"
+fi
+
+# Bluetooth: BlueZ must run, and rfkill must not block the adapter.
+if have bluetoothctl; then
+    if have systemctl && ! systemctl is-active --quiet bluetooth 2>/dev/null; then
+        line warn "bluetooth service" "not running: no adapter shows up (sudo systemctl enable --now bluetooth)"
+    else
+        line ok "bluetooth service" "running"
+    fi
+    if have rfkill; then
+        rf=$(rfkill list bluetooth 2>/dev/null)
+        if printf '%s\n' "$rf" | grep -q "Hard blocked: yes"; then
+            line warn "bluetooth rfkill" "hard blocked: a hardware switch or the firmware turned it off"
+        elif printf '%s\n' "$rf" | grep -q "Soft blocked: yes"; then
+            line warn "bluetooth rfkill" "soft blocked: turning Bluetooth on in the shell unblocks it (or: rfkill unblock bluetooth)"
+        fi
+    fi
+else
+    line warn "bluetoothctl" "Bluetooth off (pacman -S bluez bluez-utils)"
+fi
+
 # External monitors' brightness (DDC) needs the i2c-dev module.
 if have ddcutil; then
     if [ -e /dev/i2c-0 ] || ls /dev/i2c-* >/dev/null 2>&1; then

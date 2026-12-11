@@ -10,7 +10,7 @@ QtObject {
 
     property bool checked: false
     property int grabAt: 1300
-    property int finishAt: 1900
+    property int finishAt: 2600
     property int step: 0
 
     function surface() {

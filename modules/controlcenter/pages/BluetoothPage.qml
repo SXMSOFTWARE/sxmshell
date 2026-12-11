@@ -14,9 +14,21 @@ ColumnLayout {
     spacing: Theme.spacing.sm
 
     // Scan while the page is open.
-    Component.onCompleted: if (BluetoothStatus.enabled)
-        BluetoothStatus.setDiscovering(true)
+    Component.onCompleted: {
+        BluetoothStatus.lastError = "";
+        if (BluetoothStatus.enabled)
+            BluetoothStatus.setDiscovering(true);
+    }
     Component.onDestruction: BluetoothStatus.setDiscovering(false)
+
+    // Turned on from this page: start looking for devices right away.
+    Connections {
+        target: BluetoothStatus
+        function onEnabledChanged() {
+            if (BluetoothStatus.enabled)
+                BluetoothStatus.setDiscovering(true);
+        }
+    }
 
     PageHeader {
         Layout.fillWidth: true
@@ -28,9 +40,20 @@ ColumnLayout {
 
     StyledText {
         Layout.fillWidth: true
-        text: !BluetoothStatus.available ? I18n.t("No Bluetooth adapter found.") : !BluetoothStatus.enabled ? I18n.t("Bluetooth is off.") : BluetoothStatus.discovering ? I18n.t("Searching for devices…") : I18n.t("%1 devices", [BluetoothStatus.devices.length])
+        text: !BluetoothStatus.available ? I18n.t("No Bluetooth adapter found. Is the bluetooth service running? (systemctl enable --now bluetooth)") : BluetoothStatus.blocked ? I18n.t("Bluetooth is blocked (airplane mode or a hardware switch). Turning it on unblocks it.") : !BluetoothStatus.enabled ? I18n.t("Bluetooth is off.") : BluetoothStatus.discovering ? I18n.t("Searching for devices…") : I18n.t("%1 devices", [BluetoothStatus.devices.length])
+        wrapMode: Text.Wrap
         font.pixelSize: Theme.font.small
         color: Theme.colors.onSurfaceVariant
+    }
+
+    StyledText {
+        objectName: "btError"
+        Layout.fillWidth: true
+        visible: BluetoothStatus.lastError !== ""
+        text: BluetoothStatus.lastError
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.font.small
+        color: Theme.colors.error
     }
 
     Repeater {

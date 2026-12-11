@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import qs.core
 import "../core/Utils.js" as Utils
+import "../core/NetConnect.js" as NC
 
 // NetworkManager via nmcli.
 // Event-driven: `nmcli monitor` runs in the background and every change it
@@ -25,6 +26,9 @@ Singleton {
     property bool scanning: false
     property string connectingTo: ""
     property string lastError: ""
+    // A network that asked for a password nobody gave: the Wi-Fi page opens
+    // the password field for it.
+    property string needsPassword: ""
 
     readonly property string icon: {
         if (!available)
@@ -52,7 +56,7 @@ Singleton {
 
     function rescan() {
         scanning = true;
-        run(["nmcli", "device", "wifi", "rescan"]);
+        _push({ kind: "rescan", steps: [{ cmd: ["nmcli", "device", "wifi", "rescan"], optional: true }] });
     }
 
     function setWifiEnabled(on) {
@@ -61,13 +65,11 @@ Singleton {
 
     function connect(ssid, password) {
         lastError = "";
+        needsPassword = "";
         connectingTo = ssid;
-        if (savedNetworks.indexOf(ssid) >= 0 && !password)
-            run(["nmcli", "connection", "up", "id", ssid]);
-        else if (password)
-            run(["nmcli", "device", "wifi", "connect", ssid, "password", password]);
-        else
-            run(["nmcli", "device", "wifi", "connect", ssid]);
+        const net = networks.find(n => n.ssid === ssid);
+        const saved = savedNetworks.indexOf(ssid) >= 0;
+        _push({ kind: "connect", ssid: ssid, password: password || "", security: net ? net.security : "", retried: false, steps: NC.plan(ssid, password || "", saved) });
     }
 
     function disconnect() {
@@ -79,11 +81,96 @@ Singleton {
         run(["nmcli", "connection", "delete", "id", ssid]);
     }
 
+    // Every nmcli action goes through one queue, one at a time. Nothing is
+    // dropped: a click while a scan runs (the Wi-Fi page scans as it opens)
+    // connects once the scan is done.
     function run(cmd) {
-        if (actionProc.running)
+        _push({ kind: "run", steps: [{ cmd: cmd, optional: false }] });
+    }
+
+    property var _queue: []
+    property var _action: null
+    property int _step: 0
+    property int _runId: 0
+    property bool _gotExit: false
+
+    function _push(action) {
+        _queue = NC.enqueue(_queue, action);
+        if (!actionProc.running && _action === null)
+            _next();
+    }
+
+    function _next() {
+        if (_queue.length === 0) {
+            _action = null;
             return;
-        actionProc.command = cmd;
+        }
+        _action = _queue[0];
+        _queue = _queue.slice(1);
+        _step = 0;
+        _start();
+    }
+
+    function _start() {
+        _runId++;
+        _gotExit = false;
+        actionProc.command = _action.steps[_step].cmd;
         actionProc.running = true;
+    }
+
+    function _finished(code, err) {
+        const a = _action;
+        if (!a)
+            return;
+        const step = a.steps[_step];
+        if ((code === 0 || step.optional) && _step + 1 < a.steps.length) {
+            _step++;
+            _start();
+            return;
+        }
+        if (a.kind === "connect") {
+            const kind = code === 0 ? "" : NC.errorKind(err);
+            if (kind === "keymgmt" && !a.retried && a.password !== "") {
+                // nmcli made a profile without a security type: make it
+                // again by hand and try once more.
+                a.retried = true;
+                a.steps = NC.retryPlan(a.ssid, a.password, a.security);
+                _step = 0;
+                _start();
+                return;
+            }
+            if (code !== 0) {
+                lastError = _message(kind, err, a.ssid);
+                if (kind === "password")
+                    needsPassword = a.ssid;
+            }
+            if (connectingTo === a.ssid)
+                connectingTo = "";
+        } else if (a.kind === "run" && code !== 0) {
+            const kind = NC.errorKind(err);
+            lastError = kind === "denied" ? _message(kind, err, "") : err.trim() || I18n.t("nmcli failed (exit code %1)", [code]);
+        }
+        // A rescan that comes too soon is refused; that is not worth an error.
+        refresh();
+        if (a.kind === "rescan")
+            rescanDone.restart();
+        _next();
+    }
+
+    function _message(kind, err, ssid) {
+        switch (kind) {
+        case "password":
+            return I18n.t("%1 needs a password. If you typed one, it was not accepted.", [ssid]);
+        case "notfound":
+            return I18n.t("%1 is out of range. Scan again and retry.", [ssid]);
+        case "denied":
+            return I18n.t("NetworkManager refused: this session is not allowed to change networks (polkit).");
+        case "failed":
+            return I18n.t("Could not connect to %1. Check the password and try again.", [ssid]);
+        case "keymgmt":
+            return I18n.t("Could not save %1 (NetworkManager made an incomplete profile).", [ssid]);
+        }
+        return err.trim() || I18n.t("Could not connect to %1.", [ssid]);
     }
 
     function _parse(out) {
@@ -112,7 +199,7 @@ Singleton {
                 const prev = wifi[ssid];
                 const active = inUse === "*" || !!(prev && prev.active);
                 if (!prev || s > prev.signal || active)
-                    wifi[ssid] = { ssid: ssid, signal: Math.max(s, prev ? prev.signal : 0), secure: sec !== "" && sec !== "--", active: active };
+                    wifi[ssid] = { ssid: ssid, signal: Math.max(s, prev ? prev.signal : 0), secure: sec !== "" && sec !== "--", security: sec, active: active };
             } else if (section === "saved") {
                 const [name, t] = Utils.splitTerse(line);
                 if (t === "802-11-wireless")
@@ -147,14 +234,20 @@ Singleton {
     Process {
         id: actionProc
         stderr: StdioCollector {
-            onStreamFinished: if (text.trim() !== "")
-                root.lastError = text.trim()
+            id: actionErr
         }
         onExited: code => {
-            root.connectingTo = "";
-            root.refresh();
-            if (root.scanning)
-                rescanDone.restart();
+            root._gotExit = true;
+            root._finished(code, actionErr.text || "");
+        }
+        // nmcli is not installed: the process stops without an exit code.
+        // Treat that as a failure so the queue moves on.
+        onRunningChanged: if (!running) {
+            const id = root._runId;
+            Qt.callLater(() => {
+                if (id === root._runId && !root._gotExit && root._action !== null)
+                    root._finished(127, "");
+            });
         }
     }
 

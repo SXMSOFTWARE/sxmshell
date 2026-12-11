@@ -16,7 +16,21 @@ ColumnLayout {
 
     spacing: Theme.spacing.sm
 
-    Component.onCompleted: Network.rescan()
+    Component.onCompleted: {
+        Network.lastError = "";
+        Network.needsPassword = "";
+        Network.rescan();
+    }
+
+    // NetworkManager asked for a password (a new network, or a saved one
+    // whose password changed): open the field for it.
+    Connections {
+        target: Network
+        function onNeedsPasswordChanged() {
+            if (Network.needsPassword !== "")
+                root.passwordFor = Network.needsPassword;
+        }
+    }
 
     PageHeader {
         Layout.fillWidth: true
@@ -93,7 +107,8 @@ ColumnLayout {
                 }
             }
 
-            // Password entry for new secured networks.
+            // Password entry: new secured networks, and any network that
+            // NetworkManager asked a password for.
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 44

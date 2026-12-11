@@ -96,5 +96,26 @@ class Doctor(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(self.home)), before)
 
 
+    def test_network_and_bluetooth(self):
+        # Both stacks up: two ok lines.
+        self.tool("nmcli", 'echo running')
+        self.tool("bluetoothctl", "exit 0")
+        self.tool("systemctl", "exit 0")
+        self.tool("rfkill", "printf '0: hci0: Bluetooth\\n\\tSoft blocked: no\\n\\tHard blocked: no\\n'")
+        _, lines = self.run_doctor("--plain")
+        self.assertEqual(lines["NetworkManager"][0], "ok")
+        self.assertEqual(lines["bluetooth service"][0], "ok")
+        self.assertNotIn("bluetooth rfkill", lines)
+        # NetworkManager stopped, bluetooth stopped, adapter soft blocked.
+        self.tool("nmcli", 'echo stopped')
+        self.tool("systemctl", "exit 3")
+        self.tool("rfkill", "printf '0: hci0: Bluetooth\\n\\tSoft blocked: yes\\n\\tHard blocked: no\\n'")
+        _, lines = self.run_doctor("--plain")
+        self.assertEqual(lines["NetworkManager"][0], "warn")
+        self.assertIn("enable --now NetworkManager", lines["NetworkManager"][1])
+        self.assertEqual(lines["bluetooth service"][0], "warn")
+        self.assertEqual(lines["bluetooth rfkill"][0], "warn")
+        self.assertIn("rfkill unblock bluetooth", lines["bluetooth rfkill"][1])
+
 if __name__ == "__main__":
     unittest.main()

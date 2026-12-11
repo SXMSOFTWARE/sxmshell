@@ -295,6 +295,22 @@ try("extras", function()
     end
 end)
 
+-- Windows programs (Wine, SxMcellar): their fades, drag images and splash
+-- screens are short-lived see-through windows. Hyprland's open and close
+-- animations, shadows and blur behind them left dark edges and ghosts.
+try("window rule wine", function()
+    if type(hl.window_rule) ~= "function" then
+        error("this Hyprland has no hl.window_rule", 0)
+    end
+    hl.window_rule({
+        name      = "sxmshell-wine",
+        match     = { class = "^(.*\\.[Ee][Xx][Ee])$" },
+        no_anim   = true,
+        no_blur   = true,
+        no_shadow = true,
+    })
+end)
+
 if #problems > 0 then
     for _, p in ipairs(problems) do
         print("sxmshell: skipped " .. p)

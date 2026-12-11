@@ -256,6 +256,12 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- Windows programs (Wine, SxMcellar) open and close without Hyprland's
+  animations, shadow and blur (`sxmshell.lua` / `sxmshell.conf`): FL
+  Studio's fades and drag images left dark edges and ghosts.
+- SxMcellar: Edge WebView2 is told it runs on Windows 7 (only
+  `msedgewebview2.exe`, set once when it is installed), for FL Studio's
+  empty white panel window. Not yet tried on a real desktop.
 - SxMcellar: Edge WebView2 (FL Studio's FL Cloud and sound panels) starts
   with `--no-sandbox --disable-gpu`, which under Wine otherwise left an
   empty white window. A cellar's own

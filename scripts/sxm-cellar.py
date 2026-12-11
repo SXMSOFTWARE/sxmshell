@@ -1763,9 +1763,29 @@ def cmd_run(a):
     prepared = ensure_runtime(cfg)
     if prepared:
         cfg = load_cellar(cfg["id"])
+    webview2_compat(cfg)
     p, log = launch(cfg, argv, cwd, label, env_extra)
     return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared, "restarted": restarted}
 
+
+
+def webview2_compat(cfg):
+    """Edge WebView2 (FL Studio's FL Cloud and news panels) draws only an
+    empty white window under Wine unless it is told it runs on Windows 7.
+    Set once, for msedgewebview2.exe only, when WebView2 is installed."""
+    drive = os.path.join(cfg["prefix"], "drive_c")
+    if not any(os.path.isdir(os.path.join(drive, pf, "Microsoft", "EdgeWebView"))
+               for pf in ("Program Files (x86)", "Program Files")):
+        return False
+    user = load_hive(os.path.join(cfg["prefix"], "user.reg"))
+    if user.value("Software\\Wine\\AppDefaults\\msedgewebview2.exe", "Version"):
+        return False
+    try:
+        apply_reg(cfg, [{"key": "HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\msedgewebview2.exe",
+                         "values": [{"name": "Version", "type": "REG_SZ", "data": "win7"}]}])
+    except Fail:
+        return False
+    return True
 
 TOOLS = {
     "winecfg": ["winecfg"], "regedit": ["regedit"], "taskmgr": ["taskmgr"], "control": ["control"],

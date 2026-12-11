@@ -497,6 +497,33 @@ class Env(Patched):
         self.assertEqual(cel.wine_env(cfg)["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"], "--mine")
 
 
+class WebView2(Patched):
+    def prefix(self, installed=True, version=None):
+        pre = os.path.join(self.tmp, "prefix")
+        os.makedirs(os.path.join(pre, "drive_c"), exist_ok=True)
+        if installed:
+            os.makedirs(os.path.join(pre, "drive_c", "Program Files (x86)", "Microsoft", "EdgeWebView", "Application"))
+        reg = "WINE REGISTRY Version 2\n\n[Software\\\\Wine] 1\n"
+        if version:
+            reg += '\n[Software\\\\Wine\\\\AppDefaults\\\\msedgewebview2.exe] 1\n"Version"="%s"\n' % version
+        with open(os.path.join(pre, "user.reg"), "w") as f:
+            f.write(reg)
+        return {"prefix": pre}
+
+    def test_sets_windows_7_once(self):
+        calls = []
+        self.patch("apply_reg", lambda cfg, entries, wait=True: calls.append(entries))
+        self.assertTrue(cel.webview2_compat(self.prefix()))
+        self.assertEqual(calls[0][0]["key"], "HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\msedgewebview2.exe")
+        self.assertEqual(calls[0][0]["values"][0]["data"], "win7")
+
+    def test_leaves_alone_without_webview2_or_when_set(self):
+        self.patch("apply_reg", lambda *a, **k: self.fail("should not write"))
+        self.assertFalse(cel.webview2_compat(self.prefix(installed=False)))
+        shutil.rmtree(os.path.join(self.tmp, "prefix"))
+        self.assertFalse(cel.webview2_compat(self.prefix(version="win10")))
+
+
 class Errors(Patched):
     def run_main(self, exc):
         def boom(_a):

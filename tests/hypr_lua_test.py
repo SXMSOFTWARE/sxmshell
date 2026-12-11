@@ -133,6 +133,13 @@ class Integration(unittest.TestCase):
         self.assertIn("^sxmshell-overview$", noanim)
         self.assertEqual(len(noanim), 19)
 
+    def test_wine_windows_skip_animations_shadow_and_blur(self):
+        rules = [r for r in run()["window_rules"] if r.get("name") == "sxmshell-wine"]
+        self.assertEqual(len(rules), 1)
+        r = rules[0]
+        self.assertEqual(r["match"], {"class": "^(.*\\.[Ee][Xx][Ee])$"})
+        self.assertTrue(r["no_anim"] and r["no_blur"] and r["no_shadow"])
+
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
         self.assertEqual(len(keys(log)), 60)

@@ -1,0 +1,14 @@
+post_install() {
+    echo "==> SxMshell is in /etc/xdg/quickshell/sxmshell."
+    echo "==> Run 'sxmshell-setup' as your user to load it in Hyprland,"
+    echo "==> then log in again. 'sxmshell-doctor' checks what is missing."
+}
+
+post_upgrade() {
+    echo "==> SxMshell updated. Restart it: pkill -f 'qs -c sxmshell'; sxmshell &"
+    echo "==> (or log in again)."
+}
+
+pre_remove() {
+    echo "==> Run 'sxmshell-setup --uninstall' first to take the Hyprland lines out."
+}

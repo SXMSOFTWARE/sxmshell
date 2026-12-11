@@ -117,6 +117,32 @@ Details: [INSTALL.md](INSTALL.md).
 Something missing or not working? `sxmshell-doctor` (also Settings → About →
 Health) checks what the shell needs, one line per check, and changes nothing.
 
+## Requirements
+
+| | Needed | For |
+|---|---|---|
+| Arch Linux (or a derivative) | yes | the installer uses pacman; the shell itself runs anywhere Quickshell does |
+| Hyprland | yes | `hyprland.lua` and the classic `hyprland.conf` both work |
+| Quickshell | yes | 0.2 or newer (`qs --version`) |
+| Material Symbols font | strongly | icons; without it they show as words |
+| NetworkManager, BlueZ, PipeWire | for those pages | Wi-Fi, Bluetooth, sound |
+| swww, matugen, cliphist, grim, slurp, cava, brightnessctl, ddcutil | optional | each one turns its part on |
+
+`sxmshell-doctor` tells you which of these this machine has.
+
+## FAQ
+
+- **How much memory does it use?** Settings → System → Performance and memory shows
+  it. The *Lowest* profile and *Free memory* keep it small when idle.
+- **Wi-Fi or Bluetooth does not connect.** The page says why. INSTALL.md →
+  Troubleshooting has the commands that show what NetworkManager and BlueZ say.
+- **My Hyprland keys clash with the shell's.** Yours are kept; the installer lists
+  the ones that share a key. Settings → Shortcuts changes the shell's.
+- **I broke `config.json` by hand.** The shell puts the last good copy back, keeps
+  your file as `config.json.broken-<date>` and tells you.
+- **How do I go back?** `scripts/install.sh --uninstall` takes away what the
+  installer added; your settings stay in `~/.config/sxmshell`.
+
 ## Configuration
 
 Everything lives in **`~/.config/sxmshell/config.json`**. It is created with all

@@ -1,0 +1,93 @@
+# Maintainer: SXMSOFTWARE <https://github.com/SXMSOFTWARE>
+# SxMshell from the git main branch. The shell goes to
+# /etc/xdg/quickshell/sxmshell, where `qs -c sxmshell` finds it; Hyprland is
+# set up per user with `sxmshell-setup` (scripts/install.sh --no-packages).
+pkgname=sxmshell-git
+_name=sxmshell
+pkgver=0.2.0.r0.g0000000
+pkgrel=1
+pkgdesc="A Quickshell desktop shell for Hyprland: bar, dock, launcher, control center, notifications and a cat"
+arch=(any)
+url="https://github.com/SXMSOFTWARE/sxmshell"
+license=(GPL-3.0-only)
+# The same list as scripts/install.sh (PACMAN_PKGS and AUR_PKGS);
+# tests/packaging_test.py keeps the two in step.
+depends=(
+    quickshell hyprland
+    qt6-svg qt6-imageformats qt6-multimedia
+    python
+    pipewire wireplumber pipewire-pulse
+    networkmanager
+    bluez bluez-utils
+    upower power-profiles-daemon
+    brightnessctl playerctl
+    hyprsunset
+    inter-font ttf-jetbrains-mono papirus-icon-theme ttf-material-symbols-variable-git
+    libnotify
+    pacman-contrib curl
+    cliphist wl-clipboard
+    grim slurp
+    swww
+    dconf gnome-themes-extra
+)
+optdepends=(
+    'matugen: colours from the wallpaper'
+    'bibata-cursor-theme-bin: the default cursor'
+    'ddcutil: external monitor brightness (load i2c-dev)'
+    'cava: music visualizer'
+    'wf-recorder: screen recording'
+    'hyprpicker: colour picker'
+    'tesseract: text from the screen'
+    'tesseract-data-eng: text from the screen, English'
+    'tesseract-data-tur: text from the screen, Turkish'
+    'imagemagick: dark or light by the wallpaper'
+    'udisks2: other disks in Settings -> Disks'
+    'gvfs: other disks in the file manager'
+    'ntfs-3g: NTFS disks'
+    'exfatprogs: exFAT disks'
+    'kdeconnect: phone link'
+    'khal: calendar events (or any folder of .ics files)'
+)
+makedepends=(git)
+provides=(sxmshell)
+conflicts=(sxmshell)
+install=sxmshell.install
+source=("$_name::git+$url.git")
+sha256sums=(SKIP)
+
+pkgver() {
+    cd "$_name"
+    git describe --long --tags --abbrev=7 2>/dev/null | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g' ||
+        printf '0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+check() {
+    cd "$_name"
+    # The parts that need no display: shell scripts and the JavaScript.
+    if command -v node >/dev/null; then
+        node tests/unit.test.js
+    fi
+}
+
+package() {
+    cd "$_name"
+    local dest="$pkgdir/etc/xdg/quickshell/$_name"
+    install -d "$dest"
+    # What git tracks, without tests, plans and CI.
+    git archive --format=tar HEAD | tar -x -C "$dest" \
+        --exclude=tests --exclude=docs --exclude=.github --exclude=packaging \
+        --exclude=.gitignore
+    install -d "$pkgdir/usr/bin"
+    ln -s "/etc/xdg/quickshell/$_name/scripts/start.sh" "$pkgdir/usr/bin/sxmshell"
+    ln -s "/etc/xdg/quickshell/$_name/scripts/sxmshell-doctor.sh" "$pkgdir/usr/bin/sxmshell-doctor"
+    ln -s "/etc/xdg/quickshell/$_name/scripts/sxm-cat.py" "$pkgdir/usr/bin/sxm-cat"
+    ln -s "/etc/xdg/quickshell/$_name/scripts/sxm-sound-check.py" "$pkgdir/usr/bin/sxm-sound-check"
+    install -Dm755 /dev/stdin "$pkgdir/usr/bin/sxmshell-setup" <<SETUP
+#!/bin/sh
+# Hyprland, hypridle, the login screen and the terminal for this user;
+# packages come from pacman, so none are installed here.
+exec /etc/xdg/quickshell/$_name/scripts/install.sh --no-packages "\$@"
+SETUP
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 README.md INSTALL.md CHANGELOG.md -t "$pkgdir/usr/share/doc/$pkgname/"
+}

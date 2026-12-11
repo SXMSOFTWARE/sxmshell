@@ -9,6 +9,15 @@ needs a run on Hyprland.
 
 ### Added
 
+- **An AUR package** (`packaging/aur/sxmshell-git`, not published yet): the
+  shell in `/etc/xdg/quickshell/sxmshell`, the commands in `/usr/bin`, and
+  `sxmshell-setup` for the per-user Hyprland lines.
+- **Releases from a tag**: pushing a `v*` tag that matches `VERSION` runs
+  the checks, builds a source archive with its checksum and opens a draft
+  GitHub release with that version's CHANGELOG section. Nothing is published
+  until a maintainer publishes the draft.
+- **Requirements and FAQ** in the README; Wi-Fi and Bluetooth
+  troubleshooting commands in INSTALL.md.
 - **Shortcut guide**: `Super + /` or `Super + F1` (the slash needs Shift on
   a Turkish Q keyboard). Every bound key, grouped, your own extra binds and
   the launcher's prefixes, with a filter; the gear opens Settings →
@@ -224,6 +233,23 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **Connecting to Wi-Fi.** A click on a network while the page was still
+  scanning (it scans as it opens) was silently dropped, and the scan then
+  cleared the "connecting" state. Every nmcli action now waits its turn in
+  one queue. A network that asks for a password (a new one, or a saved one
+  whose password changed) opens the password field with an error that says
+  so; a new password for a saved network goes into that profile instead of
+  making a second one; when nmcli leaves a profile without a security type
+  (a NetworkManager bug), it is made again by hand and tried once more.
+  Errors are in plain words, and a refused scan is no longer shown as one.
+- **Connecting to Bluetooth devices.** Pairing a new device stopped at
+  "paired": nothing connected it and it was not trusted, so it never came
+  back by itself. Now a paired device is trusted and connected; a device
+  that does not pair (it wants a code) or does not connect says so, with
+  what to do. Turning Bluetooth on when rfkill blocks it unblocks it first,
+  turning it on from the Bluetooth page starts looking for devices, and
+  with no adapter the page says to check the bluetooth service.
+  `sxmshell-doctor` checks NetworkManager, the bluetooth service and rfkill.
 - **A broken `config.json`** (a typo while editing it by hand) is no longer
   overwritten by the next change: it is kept as
   `config.json.broken-<date>`, the last good copy (`config.json.bak`,
@@ -338,6 +364,10 @@ needs a run on Hyprland.
 
 ### Changed
 
+- **`install.sh --uninstall` takes away everything it added**: also the
+  commands in `~/.local/bin` that point into the shell (another command of
+  the same name stays) and hypridle's lock command (back to hyprlock). It
+  leaves `/etc/modules-load.d/i2c-dev.conf` and says so.
 - **Writes into Hyprland go through one queue** (`Compositor.applyConfig`):
   theme, keys and window extras that change together are written at once
   and Hyprland reloads once, only when a file really changed (a classic

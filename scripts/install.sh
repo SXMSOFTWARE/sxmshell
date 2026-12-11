@@ -7,7 +7,7 @@
 #   scripts/install.sh --no-packages only link the shell and configure Hyprland
 #   scripts/install.sh --update      git pull, the commands again, restart the shell
 #   scripts/install.sh --links       only the commands in ~/.local/bin
-#   scripts/install.sh --uninstall   remove the link and the Hyprland lines
+#   scripts/install.sh --uninstall   remove the links, the Hyprland lines and the rest it set up
 #
 # Safe to run again: every step checks whether it is already done. Your
 # settings (~/.config/sxmshell) are never touched, and the Hyprland config
@@ -226,6 +226,19 @@ link_bins() {
     say "Linked ~/.local/bin/sxm-cat, sxm-sound-check and sxmshell-doctor"
 }
 
+# Uninstall: only the links that point into this checkout; a command of the
+# same name that is not ours stays.
+unlink_bins() {
+    local n l
+    for n in sxm-cat sxm-sound-check sxmshell-doctor; do
+        l="$HOME/.local/bin/$n"
+        [ -L "$l" ] || continue
+        case "$(readlink "$l")" in
+            "$REPO"/*|"$TARGET"/*) run rm "$l" ;;
+        esac
+    done
+}
+
 backup_hypr() {
     local f="${1:-$HYPR_CONF}"
     run cp "$f" "$f.sxmshell-backup-$(date +%Y%m%d%H%M%S)"
@@ -379,6 +392,18 @@ setup_hypridle() {
     backup_hypr "$HYPRIDLE_CONF"
     sed -i -E 's|^([[:space:]]*)lock_cmd[[:space:]]*=.*hyprlock.*$|\1lock_cmd = qs -c sxmshell ipc call lock lock  # sxmshell (was hyprlock)|' "$HYPRIDLE_CONF"
     say "hypridle now locks with SxMlock (backup saved next to it)"
+}
+
+# Uninstall: hypridle locks with hyprlock again.
+unsetup_hypridle() {
+    [ -f "$HYPRIDLE_CONF" ] || return 0
+    grep -q '# sxmshell (was hyprlock)' "$HYPRIDLE_CONF" || return 0
+    if [ "$DRY" = 1 ]; then
+        say "(dry-run) would point hypridle's lock_cmd back at hyprlock"
+        return
+    fi
+    sed -i -E 's|^([[:space:]]*)lock_cmd[[:space:]]*=.*# sxmshell \(was hyprlock\)$|\1lock_cmd = pidof hyprlock \|\| hyprlock|' "$HYPRIDLE_CONF"
+    say "hypridle locks with hyprlock again"
 }
 
 # The login screen: with SDDM, the SxMshell theme (assets/sddm/sxmshell),
@@ -660,7 +685,12 @@ case "$MODE" in
         unsetup_maint_helper
         unsetup_terminal
         unsetup_browser_scroll
+        unsetup_hypridle
+        unlink_bins
         [ -L "$TARGET" ] && run rm "$TARGET"
+        if [ -f /etc/modules-load.d/i2c-dev.conf ]; then
+            say "Left /etc/modules-load.d/i2c-dev.conf (other tools use i2c-dev too); remove it with sudo if you like."
+        fi
         say "Uninstalled. Settings kept in $CONFIG_HOME/sxmshell (delete it to reset)."
         ;;
 esac

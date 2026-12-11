@@ -179,6 +179,31 @@ apply immediately. See [THEME_GUIDE.md](THEME_GUIDE.md) and `config/Config.qml`.
 - **No notifications**: another daemon owns `org.freedesktop.Notifications`.
   Check with `busctl --user status org.freedesktop.Notifications`.
 - **Wi-Fi tile says "Unavailable"**: NetworkManager isn't running, or `nmcli` is missing.
+- **Wi-Fi does not connect**: the error under the list says why (a wrong
+  password opens the password field again). To see what NetworkManager says:
+
+  ```sh
+  nmcli general status; nmcli radio; nmcli device
+  nmcli device wifi connect "NETWORK" --ask      # the same connect, by hand
+  journalctl -b -u NetworkManager --since -10min
+  ```
+
+  "Not authorized" means polkit refused: the session is not a local, active one.
+- **Bluetooth shows no adapter or does not connect**:
+
+  ```sh
+  systemctl status bluetooth      # must be active: sudo systemctl enable --now bluetooth
+  rfkill list bluetooth           # "Soft blocked: yes": rfkill unblock bluetooth
+  bluetoothctl show               # Powered: yes
+  bluetoothctl devices
+  journalctl -b -u bluetooth --since -10min
+  ```
+
+  A device that shows a code when pairing (some keyboards, phones) cannot be
+  paired from the shell yet: pair it once with `bluetoothctl` (`scan on`,
+  `pair XX:XX:...`, `trust XX:XX:...`, `connect XX:XX:...`); after that the
+  shell connects it. Quickshell's Bluetooth needs Quickshell 0.2 or newer
+  (`qs --version`).
 - **No brightness slider**: there is no backlight device (normal on desktops).
 - **Night light says "hyprsunset missing"**: install `hyprsunset`.
 - **Test a notification**: `notify-send -a Test "Hello" "From SxMshell"`.
@@ -192,3 +217,13 @@ apply immediately. See [THEME_GUIDE.md](THEME_GUIDE.md) and `config/Config.qml`.
 ~/.local/share/sxmshell/scripts/install.sh --uninstall
 rm -r ~/.config/sxmshell ~/.local/state/sxmshell   # settings and history (optional)
 ```
+
+The uninstaller takes away what the installer added: the shell's link, its
+lines in the Hyprland config, the commands in `~/.local/bin` that point into
+the shell, hypridle's lock command (back to hyprlock), the login screen, the
+housekeeping helper and the terminal and browser settings. It leaves
+`/etc/modules-load.d/i2c-dev.conf` (other tools use i2c-dev too) and says so.
+
+With the AUR package (`packaging/aur/sxmshell-git`): first
+`sxmshell-setup --uninstall` (takes the Hyprland lines and the rest out for your
+user), then `sudo pacman -R sxmshell-git`.

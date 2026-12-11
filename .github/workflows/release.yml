@@ -1,0 +1,61 @@
+name: Release draft
+
+# A tag v1.2.3 pushed: the tests run, then a *draft* release is made with the
+# source archive and that version's CHANGELOG section. Nothing is published
+# until a maintainer opens the draft and presses Publish.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SXM_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: The tag matches VERSION
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver="$(cat VERSION)"
+          if [ "$tag" != "$ver" ]; then
+            echo "::error::tag $GITHUB_REF_NAME but VERSION says $ver"
+            exit 1
+          fi
+
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck lua5.4 fish
+
+      - name: shellcheck, unit tests and script tests
+        run: scripts/lint.sh --quick
+
+      - name: Source archive and notes
+        run: |
+          ver="$(cat VERSION)"
+          mkdir dist
+          git archive --format=tar.gz --prefix="sxmshell-$ver/" -o "dist/sxmshell-$ver.tar.gz" "$GITHUB_REF_NAME"
+          (cd dist && sha256sum "sxmshell-$ver.tar.gz" > "sxmshell-$ver.tar.gz.sha256")
+          # This version's section of CHANGELOG.md: from "## <ver>" to the next "## ".
+          awk -v v="$ver" '$0 ~ "^## " v "( |$)" {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for $ver"
+            exit 1
+          fi
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "SxMshell $(cat VERSION)" --notes-file notes.md dist/*

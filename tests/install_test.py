@@ -188,6 +188,26 @@ class Terminal(Lua):
         self.install()
         self.assertEqual(self.read(".config", "hypr", "hypridle.conf").count("ipc call lock lock"), 1)
 
+    def test_uninstall_gives_hypridle_back_to_hyprlock(self):
+        conf = os.path.join(self.hypr, "hypridle.conf")
+        original = "general {\n    lock_cmd = pidof hyprlock || hyprlock\n    before_sleep_cmd = loginctl lock-session\n}\n"
+        with open(conf, "w") as f:
+            f.write(original)
+        self.install()
+        self.install("--uninstall")
+        self.assertEqual(self.read(".config", "hypr", "hypridle.conf"), original)
+
+    def test_uninstall_removes_our_commands_only(self):
+        self.install()
+        bin_dir = os.path.join(self.home, ".local", "bin")
+        # A command of the same name that is not ours stays.
+        os.remove(os.path.join(bin_dir, "sxm-cat"))
+        os.symlink("/usr/bin/true", os.path.join(bin_dir, "sxm-cat"))
+        self.install("--uninstall")
+        self.assertFalse(os.path.lexists(os.path.join(bin_dir, "sxmshell-doctor")))
+        self.assertFalse(os.path.lexists(os.path.join(bin_dir, "sxm-sound-check")))
+        self.assertTrue(os.path.islink(os.path.join(bin_dir, "sxm-cat")))
+
     def test_browsers_scroll_with_the_middle_button(self):
         profiles = [
             (".mozilla", "firefox", "abc.default-release"),

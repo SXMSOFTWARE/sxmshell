@@ -81,9 +81,14 @@ Singleton {
         return ["workspace 1,monitor:" + name + ",default:true"];
     }
 
-    function _send(list, prim, changedLines) {
+    // A Lua config: the file Hyprland reads. While a change is on trial the
+    // file before it waits next to it as .revert (empty: there was none);
+    // Keep drops it, going back restores it, and scripts/start.sh restores
+    // it too when the shell stopped before either, so a mode the screen
+    // cannot show never stays after a crash or a reboot.
+    function _send(list, prim, changedLines, step) {
         if (lua) {
-            apply_.command = ["sh", "-c", "mkdir -p \"${1%/*}\" && printf '%s' \"$2\" > \"$1\" && hyprctl reload >/dev/null || exit 1; [ -n \"$3\" ] && command -v xrandr >/dev/null && xrandr --output \"$3\" --primary; exit 0", "sh", luaFile, D.luaText(list, prim), D.goodName(prim) ? prim : ""];
+            apply_.command = ["sh", "-c", "f=$1; mkdir -p \"${f%/*}\" || exit 1; if [ \"$4\" = trial ] && [ ! -e \"$f.revert\" ]; then if [ -e \"$f\" ]; then cp -f \"$f\" \"$f.revert\"; else : > \"$f.revert\"; fi; fi; printf '%s' \"$2\" > \"$f\" && hyprctl reload >/dev/null || exit 1; [ \"$4\" = back ] && rm -f \"$f.revert\"; [ -n \"$3\" ] && command -v xrandr >/dev/null && xrandr --output \"$3\" --primary; exit 0", "sh", luaFile, D.luaText(list, prim), D.goodName(prim) ? prim : "", step || ""];
         } else {
             const rules = _primaryRules(prim).map(r => "workspace|" + r);
             apply_.command = ["sh", "-c", "p=$1; shift; for l; do case $l in workspace\\|*) hyprctl keyword workspace \"${l#workspace|}\" >/dev/null || exit 1 ;; *) hyprctl keyword monitor \"$l\" >/dev/null || exit 1 ;; esac; done; [ -n \"$p\" ] && command -v xrandr >/dev/null && xrandr --output \"$p\" --primary; exit 0", "sh", D.goodName(prim) ? prim : ""].concat(changedLines).concat(rules);
@@ -96,7 +101,7 @@ Singleton {
             return;
         _previous = applied;
         _previousPrimary = appliedPrimary;
-        _send(monitors, primary, _changed());
+        _send(monitors, primary, _changed(), "trial");
         applied = monitors;
         appliedPrimary = primary;
         confirming = true;
@@ -111,6 +116,10 @@ Singleton {
     function keep() {
         confirming = false;
         tick.stop();
+        if (lua) {
+            settle.command = ["rm", "-f", luaFile + ".revert"];
+            settle.running = true;
+        }
         Config.displays.primary = appliedPrimary;
         status = lua ? "Kept in ~/.config/hypr/sxmshell-monitors.lua" : "Applied until Hyprland reloads. Save to keep it.";
     }
@@ -118,7 +127,7 @@ Singleton {
     function revert() {
         tick.stop();
         confirming = false;
-        _send(_previous, _previousPrimary, _previous.map(D.monitorLine));
+        _send(_previous, _previousPrimary, _previous.map(D.monitorLine), "back");
         applied = _previous;
         monitors = _previous;
         appliedPrimary = _previousPrimary;
@@ -168,6 +177,10 @@ Singleton {
             if (code !== 0)
                 root.status = "Hyprland refused a rule";
         }
+    }
+
+    Process {
+        id: settle
     }
 
     Process {

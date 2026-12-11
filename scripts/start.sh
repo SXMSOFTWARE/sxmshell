@@ -52,6 +52,21 @@ if [ -z "${QS_ICON_THEME:-}" ]; then
 fi
 export QS_ICON_THEME
 
+# Settings -> Displays keeps the screens from before a change on trial as
+# sxmshell-monitors.lua.revert until the change is kept. Still there now:
+# the shell stopped before that (a crash, a reboot), so it goes back.
+monitors="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/sxmshell-monitors.lua"
+if [ -f "$monitors.revert" ]; then
+    if [ -s "$monitors.revert" ]; then
+        mv -f "$monitors.revert" "$monitors"
+    else
+        rm -f "$monitors" "$monitors.revert"
+    fi
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null; then
+        hyprctl reload >/dev/null 2>&1
+    fi
+fi
+
 if [ -n "${SXM_START_PRINT:-}" ]; then
     printf 'XDG_DATA_DIRS=%s\nQS_ICON_THEME=%s\n' "$XDG_DATA_DIRS" "$QS_ICON_THEME"
     exit 0

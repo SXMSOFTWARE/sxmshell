@@ -76,10 +76,17 @@ class Lua(unittest.TestCase):
 
     def test_links_the_terminal_commands(self):
         self.install()
-        for name, script in (("sxm-cat", "sxm-cat.py"), ("sxm-sound-check", "sxm-sound-check.py")):
+        for name, script in (("sxm-cat", "sxm-cat.py"), ("sxm-sound-check", "sxm-sound-check.py"), ("sxmshell-doctor", "sxmshell-doctor.sh")):
             link = os.path.join(self.home, ".local", "bin", name)
             self.assertTrue(os.path.islink(link), name)
             self.assertTrue(os.path.realpath(link).endswith(os.path.join("scripts", script)), name)
+
+    def test_links_only(self):
+        # After the shell updated itself: the commands, nothing else.
+        self.install("--links")
+        self.assertTrue(os.path.islink(os.path.join(self.home, ".local", "bin", "sxmshell-doctor")))
+        self.assertNotIn("sxmshell", self.text())
+        self.assertFalse(os.path.exists(os.path.join(self.hypr, "sxmshell.lua")))
 
     def test_keeps_users_media_keys(self):
         self.install()

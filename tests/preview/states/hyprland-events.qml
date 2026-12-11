@@ -48,9 +48,12 @@ QtObject {
         interval: 2800
         running: true
         onTriggered: {
-            const pushed = root.ran("hyprctl --batch") - root.batchBefore;
-            if (pushed < 2)
-                console.warn("keywords sent again after the reload:", pushed);
+            // One queue (Compositor.applyConfig): colours, keys and extras
+            // go again, in as few batches as came together.
+            const after = StubDesktop.started.filter(c => c.indexOf("hyprctl --batch") >= 0).slice(root.batchBefore).join("\n");
+            for (const want of ["general:col.active_border", "keyword bind ", "cursor:zoom_factor"])
+                if (after.indexOf(want) < 0)
+                    console.warn("not sent again after the reload:", want);
             if (root.ran("hyprctl -j monitors all") !== root.monitorsBefore)
                 console.warn("screens read before the plug settled");
         }

@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../core/Hypr.js" as Hypr
 import "../core/Overview.js" as OV
+import "../core/HyprWrite.js" as HW
 
 // Compositor abstraction. Modules talk to this singleton instead of a specific
 // compositor so another backend (niri, sway, ...) can be added later by
@@ -47,6 +48,56 @@ Singleton {
         id: monitorSettle
         interval: 1500
         onTriggered: root.monitorsChanged()
+    }
+
+    // Everything the shell writes into Hyprland (theme, keys, extras) goes
+    // through one queue: jobs that come close together are written at once
+    // and Hyprland reloads once, only when a file really changed. `key`
+    // names the job (a newer one with the same key replaces it); `file` and
+    // `lua` are for a Lua config, `batch` (hyprctl keywords) for a classic
+    // one; `done(exitCode)` is called when it ran.
+    property var _hyprJobs: []
+    property var _hyprRunning: []
+    function applyConfig(key, file, lua, batch, done) {
+        _hyprJobs = HW.enqueue(_hyprJobs, {
+            key: key,
+            file: file,
+            lua: lua,
+            batch: batch,
+            done: done
+        });
+        hyprFlush.restart();
+    }
+    Timer {
+        id: hyprFlush
+        interval: 80
+        onTriggered: {
+            // One write at a time; what came meanwhile goes next.
+            if (hyprApply.running)
+                return hyprFlush.restart();
+            const jobs = root._hyprJobs;
+            root._hyprJobs = [];
+            const cmd = HW.command(jobs, root.luaConfig);
+            if (cmd.length === 0) {
+                for (const j of jobs)
+                    if (j.done)
+                        j.done(0);
+                return;
+            }
+            root._hyprRunning = jobs;
+            hyprApply.command = cmd;
+            hyprApply.running = true;
+        }
+    }
+    Process {
+        id: hyprApply
+        onExited: code => {
+            const jobs = root._hyprRunning;
+            root._hyprRunning = [];
+            for (const j of jobs)
+                if (j.done)
+                    j.done(code);
+        }
     }
 
     Process {

@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../core/ConfigCheck.js" as CC
 
 // Central configuration.
 //
@@ -19,6 +20,14 @@ Singleton {
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/sxmshell"
     readonly property string path: dir + "/config.json"
     property bool ready: false
+    // config.json could not be read (a typo, a half-written file): "restored"
+    // (the last good copy came back) or "defaults" (the settings in use were
+    // written), and where the broken file was kept. services/Health tells
+    // the user. Nothing is written while the file is being put right.
+    property string recovered: ""
+    property string brokenCopy: ""
+    property bool _recovering: false
+    property int _recoveries: 0
 
     readonly property alias theme: adapter.theme
     readonly property alias sound: adapter.sound
@@ -60,20 +69,81 @@ Singleton {
 
     function save() {
         saveLater.stop();
-        file.writeAdapter();
+        if (!_recovering)
+            file.writeAdapter();
     }
 
     Timer {
         id: saveLater
         interval: 300
-        onTriggered: file.writeAdapter()
+        onTriggered: if (!root._recovering)
+            file.writeAdapter()
     }
     // A change still waiting when the shell quits is written then.
-    Component.onDestruction: if (saveLater.running)
+    Component.onDestruction: if (saveLater.running && !_recovering)
         file.writeAdapter()
+
+    // The file as read. A good one becomes the last good copy (a little
+    // later, once a run of changes settled); a broken one is kept aside and
+    // replaced, once by the last good copy, after that by the settings in
+    // use, so a broken backup cannot make it go round.
+    function checkLoaded(text) {
+        const c = CC.check(text);
+        if (c === "broken") {
+            _recovering = true;
+            saveLater.stop();
+            brokenCopy = CC.brokenName(path);
+            recover.command = CC.recoverCommand(path, brokenCopy, _recoveries === 0);
+            _recoveries += 1;
+            recover.running = true;
+            return false;
+        }
+        if (c === "ok")
+            backupLater.restart();
+        return true;
+    }
+    Timer {
+        id: backupLater
+        interval: 30000
+        onTriggered: {
+            backup.command = CC.backupCommand(root.path);
+            backup.running = true;
+        }
+    }
+    Process {
+        id: backup
+    }
+    Process {
+        id: recover
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const how = text.trim();
+                // Not even a copy could be made: write nothing over it.
+                if (how !== "restored" && how !== "defaults") {
+                    root.recovered = "failed";
+                    return;
+                }
+                root._recovering = false;
+                root.recovered = how;
+                // The last good copy is read again by the file watcher;
+                // otherwise the settings in use go into the file.
+                if (how === "defaults")
+                    file.writeAdapter();
+                else
+                    file.reload();
+            }
+        }
+    }
+
+    // The layout of config.json. A file written by a newer SxMshell (after
+    // going back to an older one) is read as far as this one knows it.
+    readonly property int schemaVersion: 1
+    readonly property bool fromNewer: adapter.schema > schemaVersion
 
     // Settings whose defaults changed, for a config file written before.
     function migrate() {
+        if (adapter.schema > schemaVersion)
+            return;
         if (adapter.workspaces.rev < 1) {
             if (adapter.workspaces.count === 6)
                 adapter.workspaces.count = 5;
@@ -85,6 +155,8 @@ Singleton {
                 adapter.workspaces.limit = 0;
             adapter.workspaces.rev = 2;
         }
+        if (adapter.schema < schemaVersion)
+            adapter.schema = schemaVersion;
     }
 
     // Make sure ~/.config/sxmshell exists before the file is opened.
@@ -102,7 +174,8 @@ Singleton {
         onFileChanged: if (!saveLater.running)
             reload()
         onLoaded: {
-            root.migrate();
+            if (root.checkLoaded(text()))
+                root.migrate();
             root.ready = true;
         }
         // A slider sends a change for every step: write once it settles.
@@ -111,6 +184,7 @@ Singleton {
             if (error === FileViewError.FileNotFound) {
                 // A new config: the welcome screen runs once.
                 adapter.firstRun.done = false;
+                adapter.schema = root.schemaVersion;
                 writeAdapter();
             }
             root.ready = true;
@@ -118,6 +192,9 @@ Singleton {
 
         JsonAdapter {
             id: adapter
+
+            // See schemaVersion; 0 for a file from before it was written.
+            property int schema: 0
 
             // Screen recording, colour picker, keyboard layout, staying awake,
             // low battery, profiles and game mode.

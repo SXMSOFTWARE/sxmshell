@@ -67,6 +67,82 @@ ColumnLayout {
     }
 
     Section {
+        objectName: "aboutHealth"
+        title: I18n.t("Health")
+        note: I18n.t("What the shell needs and how it started. Nothing here changes your system.")
+
+        SettingRow {
+            objectName: "healthModules"
+            label: I18n.t("Parts of the shell")
+            description: Health.failed.length === 0 ? I18n.t("Everything loaded") : I18n.t("%1 did not load; the rest runs", [Health.failed.length])
+        }
+        Repeater {
+            model: Health.failed
+            StyledText {
+                required property var modelData
+                objectName: "healthFailed:" + modelData.name
+                // Rows sit in a Column: padding instead of layout margins.
+                width: parent ? parent.width : 0
+                leftPadding: Theme.spacing.lg
+                rightPadding: Theme.spacing.lg
+                bottomPadding: Theme.spacing.sm
+                text: "· " + modelData.name + (modelData.error ? ": " + modelData.error : "")
+                wrapMode: Text.Wrap
+                color: Theme.colors.error
+                font.pixelSize: Theme.font.small
+            }
+        }
+        SettingRow {
+            objectName: "healthConfig"
+            visible: Config.recovered !== ""
+            label: I18n.t("Settings file")
+            description: Config.recovered === "restored" ? I18n.t("Could not be read; the last good copy is back") : Config.recovered === "defaults" ? I18n.t("Could not be read; the settings in use were written again") : I18n.t("Could not be read; changes are not saved until it is fixed")
+            TextButton {
+                visible: Config.brokenCopy !== ""
+                text: I18n.t("Copy path")
+                onClicked: Quickshell.clipboardText = Config.brokenCopy
+            }
+        }
+        SettingRow {
+            objectName: "healthChecks"
+            label: I18n.t("System check")
+            description: Health.checking ? I18n.t("Checking…") : !Health.checked ? I18n.t("Programs, fonts and links the shell uses") : Health.worst === 0 ? I18n.t("All good") : Health.worst === 1 ? I18n.t("Works; some parts are off") : I18n.t("Something the shell needs is missing")
+            TextButton {
+                objectName: "healthRun"
+                text: Health.checked ? I18n.t("Check again") : I18n.t("Check")
+                busy: Health.checking
+                onClicked: Health.runChecks()
+            }
+        }
+        Repeater {
+            model: Health.checks.filter(c => c.level !== "ok")
+            Item {
+                required property var modelData
+                objectName: "healthCheck:" + modelData.check
+                width: parent ? parent.width : 0
+                height: line.implicitHeight + Theme.spacing.md
+                Icon {
+                    id: mark
+                    x: Theme.spacing.lg
+                    anchors.verticalCenter: line.verticalCenter
+                    icon: parent.modelData.level === "fail" ? "error" : "warning"
+                    size: Theme.size.iconSm
+                    color: parent.modelData.level === "fail" ? Theme.colors.error : Theme.colors.tertiary
+                }
+                StyledText {
+                    id: line
+                    x: mark.x + mark.width + Theme.spacing.sm
+                    width: parent.width - x - Theme.spacing.lg
+                    text: parent.modelData.check + ": " + parent.modelData.detail
+                    wrapMode: Text.Wrap
+                    color: Theme.colors.onSurfaceVariant
+                    font.pixelSize: Theme.font.small
+                }
+            }
+        }
+    }
+
+    Section {
         title: I18n.t("Shell updates")
         note: I18n.t("New versions come from the shell's git checkout. Only a clean fast-forward is applied: your own changes are never thrown away. Quickshell reloads the changed files by itself.")
 

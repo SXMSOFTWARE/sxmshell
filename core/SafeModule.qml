@@ -29,11 +29,14 @@ Scope {
         const component = Qt.createComponent(source);
         if (component.status === Component.Error) {
             console.warn("[sxmshell] module failed to load:", source, "\n", component.errorString());
+            Health.report(source, component.errorString());
             return;
         }
         object = component.createObject(root);
-        if (!object)
+        if (!object) {
             console.warn("[sxmshell] module failed to start:", source);
+            Health.report(source, "It did not start");
+        }
     }
 
     function unload() {

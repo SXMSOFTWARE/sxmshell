@@ -98,6 +98,18 @@ backlight, an NVIDIA GPU or even some Quickshell modules.
    while Settings → System → When idle is on.
 7. **Missing hardware** is reported by the service (`Power.hasBattery`,
    `Brightness.available`, `Gpu.available`, ...) and the UI hides itself.
+8. **What failed is shown**: SafeModule reports a module that did not load
+   to `services/Health.qml`, which Settings → About → Health lists together
+   with `scripts/sxmshell-doctor.sh --plain` (one `level<TAB>check<TAB>detail`
+   line per check, parsed by `core/Doctor.js`).
+9. **config.json** is checked as read (`core/ConfigCheck.js`). A broken file
+   is copied to `config.json.broken-<time>` and replaced by `config.json.bak`
+   (copied after every good read, 30 s after the last change), or, if there
+   is none or it failed too, by the settings in use; nothing is written
+   while that runs. `schema` says which layout wrote the file.
+10. **Screens on trial**: Settings → Displays keeps the monitors file from
+   before a change as `.revert` until Keep; `scripts/start.sh` puts it back
+   when the shell stopped before that.
 
 Sections hide with a `shown` property, not `visible`: an item's effective
 visibility depends on its parents, so binding a parent to a child's `visible`
@@ -142,6 +154,13 @@ reads as black.
 from `ToplevelManager` (wlr-foreign-toplevel, compositor-neutral). Workspaces,
 focused screen and logout are Hyprland-specific. To add a backend, branch on a
 detection property (like `isHyprland`) and implement the same functions.
+
+Everything the shell writes into Hyprland's config goes through
+`Compositor.applyConfig(key, file, lua, batch, done)` (`core/HyprWrite.js`):
+jobs that arrive within 80 ms are written together, a newer job with the same
+key replaces a queued one, a Lua config reloads once and only when a file
+changed, a classic config gets one `hyprctl --batch`, and a write never stops
+the one still running.
 
 ## Layer-shell surfaces
 

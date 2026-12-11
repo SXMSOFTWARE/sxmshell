@@ -61,17 +61,7 @@ Singleton {
         id: write
         // Zoom steps come quickly one after another.
         interval: 250
-        onTriggered: {
-            writer.running = false;
-            if (Compositor.luaConfig)
-                writer.command = ["sh", "-c", "f=$1; mkdir -p \"${f%/*}\" && printf '%s' \"$2\" > \"$f.tmp\" && if cmp -s \"$f.tmp\" \"$f\"; then rm -f \"$f.tmp\"; else mv \"$f.tmp\" \"$f\" && hyprctl reload >/dev/null; fi", "sh", root.luaFile, HX.luaData(root.extras)];
-            else
-                writer.command = ["hyprctl", "--batch", HX.confBatch(root.extras)];
-            writer.running = true;
-        }
-    }
-    Process {
-        id: writer
+        onTriggered: Compositor.applyConfig("extras", root.luaFile, HX.luaData(root.extras), HX.confBatch(root.extras))
     }
     Process {
         id: apps

@@ -52,7 +52,7 @@ QtObject {
             try {
                 _apply(adapter, JSON.parse(_text));
             } catch (e) {
-                console.warn("[stub] bad json", path, e);
+                // Like JsonAdapter: the values stay; Config checks the text.
             }
         }
         loaded();

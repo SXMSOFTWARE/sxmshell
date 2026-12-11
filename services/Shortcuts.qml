@@ -84,17 +84,8 @@ Singleton {
         id: write
         interval: 400
         onTriggered: {
-            writer.running = false;
             const kb = Config.keybinds;
-            if (Compositor.luaConfig)
-                writer.command = ["sh", "-c", "f=$1; mkdir -p \"${f%/*}\" && printf '%s' \"$2\" > \"$f.tmp\" && if cmp -s \"$f.tmp\" \"$f\"; then rm -f \"$f.tmp\"; else mv \"$f.tmp\" \"$f\" && hyprctl reload >/dev/null; fi", "sh", root.luaFile, KB.luaData(kb.keys, kb.extra, kb.altgrRightCtrl)];
-            else
-                writer.command = ["hyprctl", "--batch", KB.confBatch(kb.keys, kb.extra, kb.altgrRightCtrl)];
-            writer.running = true;
+            Compositor.applyConfig("keys", root.luaFile, KB.luaData(kb.keys, kb.extra, kb.altgrRightCtrl), KB.confBatch(kb.keys, kb.extra, kb.altgrRightCtrl), code => root.status = code === 0 ? "" : "Could not update Hyprland's keys");
         }
-    }
-    Process {
-        id: writer
-        onExited: code => root.status = code === 0 ? "" : "Could not update Hyprland's keys"
     }
 }

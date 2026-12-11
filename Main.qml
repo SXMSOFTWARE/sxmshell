@@ -15,6 +15,9 @@ import qs.themes
 // the fast profile; the launcher and the control center in all but the
 // lowest. Free memory lets go of every closed one at once.
 Scope {
+    // Running from the start, so a settings file put right is told at once.
+    readonly property var health: Health
+
     // Endless animations rest while away or in a game.
     Binding {
         target: Theme

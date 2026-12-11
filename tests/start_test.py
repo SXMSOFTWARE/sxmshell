@@ -72,5 +72,37 @@ class Start(unittest.TestCase):
         self.assertEqual(self.env()["QS_ICON_THEME"], "hicolor")
 
 
+    def monitors(self):
+        return os.path.join(self.home, ".config", "hypr", "sxmshell-monitors.lua")
+
+    def test_screens_on_trial_go_back(self):
+        # The shell stopped while a screen change was still on trial.
+        os.makedirs(os.path.dirname(self.monitors()))
+        with open(self.monitors(), "w") as f:
+            f.write("trial")
+        with open(self.monitors() + ".revert", "w") as f:
+            f.write("before")
+        self.env()
+        with open(self.monitors()) as f:
+            self.assertEqual(f.read(), "before")
+        self.assertFalse(os.path.exists(self.monitors() + ".revert"))
+
+    def test_screens_on_trial_without_a_file_before(self):
+        os.makedirs(os.path.dirname(self.monitors()))
+        with open(self.monitors(), "w") as f:
+            f.write("trial")
+        open(self.monitors() + ".revert", "w").close()
+        self.env()
+        self.assertFalse(os.path.exists(self.monitors()))
+        self.assertFalse(os.path.exists(self.monitors() + ".revert"))
+
+    def test_kept_screens_stay(self):
+        os.makedirs(os.path.dirname(self.monitors()))
+        with open(self.monitors(), "w") as f:
+            f.write("kept")
+        self.env()
+        with open(self.monitors()) as f:
+            self.assertEqual(f.read(), "kept")
+
 if __name__ == "__main__":
     unittest.main()

@@ -93,10 +93,18 @@ Singleton {
     // idle island. Which one the pointer opened, "" for none.
     property string hoverPopup: ""
     property string _hoverWant: ""
-    onCalendarOpenChanged: if (!calendarOpen && hoverPopup === "calendar")
-        hoverPopup = ""
-    onNotificationsOpenChanged: if (!notificationsOpen && hoverPopup === "notifications")
-        hoverPopup = ""
+    onCalendarOpenChanged: {
+        if (calendarOpen)
+            _only("calendar");
+        else if (hoverPopup === "calendar")
+            hoverPopup = "";
+    }
+    onNotificationsOpenChanged: {
+        if (notificationsOpen)
+            _only("notifications");
+        else if (hoverPopup === "notifications")
+            hoverPopup = "";
+    }
 
     function _isOpen(name) {
         return name === "calendar" ? calendarOpen : name === "notifications" ? notificationsOpen : false;
@@ -226,6 +234,41 @@ Singleton {
         closeAll();
         overviewOpen = next;
     }
+
+    // At most one popup at a time, however it was opened (a toggle, IPC, a
+    // property set directly): when one opens, the others close. `openPopup`
+    // names the one that is open ("" for none).
+    readonly property var popups: ["launcher", "overview", "shortcuts", "switcher", "updates", "power", "wallpaper", "screenshot", "clipboard", "controlCenter", "calendar", "notifications"]
+    readonly property string openPopup: launcherOpen ? "launcher" : overviewOpen ? "overview" : shortcutsOpen ? "shortcuts" : switcherOpen ? "switcher" : updatesOpen ? "updates" : powerOpen ? "power" : wallpaperOpen ? "wallpaper" : screenshotOpen ? "screenshot" : clipboardOpen ? "clipboard" : controlCenterOpen ? "controlCenter" : calendarOpen ? "calendar" : notificationsOpen ? "notifications" : ""
+    function _only(name) {
+        if (hoverPopup !== "" && hoverPopup !== name) {
+            hoverPopup = "";
+            _hoverClose.stop();
+        }
+        for (const p of popups)
+            if (p !== name && root[p + "Open"])
+                root[p + "Open"] = false;
+    }
+    onLauncherOpenChanged: if (launcherOpen)
+        _only("launcher")
+    onOverviewOpenChanged: if (overviewOpen)
+        _only("overview")
+    onShortcutsOpenChanged: if (shortcutsOpen)
+        _only("shortcuts")
+    onSwitcherOpenChanged: if (switcherOpen)
+        _only("switcher")
+    onUpdatesOpenChanged: if (updatesOpen)
+        _only("updates")
+    onPowerOpenChanged: if (powerOpen)
+        _only("power")
+    onWallpaperOpenChanged: if (wallpaperOpen)
+        _only("wallpaper")
+    onScreenshotOpenChanged: if (screenshotOpen)
+        _only("screenshot")
+    onClipboardOpenChanged: if (clipboardOpen)
+        _only("clipboard")
+    onControlCenterOpenChanged: if (controlCenterOpen)
+        _only("controlCenter")
 
     function closeAll() {
         hoverPopup = "";

@@ -27,6 +27,8 @@ case $1 in
     apply)
         old=$(git -C "$dir" rev-parse --short HEAD)
         git -C "$dir" merge --ff-only --quiet "$up" 2>/dev/null || { echo "error the update could not be applied without merging"; exit 0; }
+        # A command the update added (~/.local/bin) is linked too.
+        [ -f "$dir/scripts/install.sh" ] && bash "$dir/scripts/install.sh" --links --yes >/dev/null 2>&1
         echo "updated $old..$(git -C "$dir" rev-parse --short HEAD)"
         ;;
     *) echo "error unknown command"; exit 2 ;;

@@ -28,6 +28,11 @@ needs a run on Hyprland.
   picked day's list, and the next event within the hour in the island.
   Daily, weekly (with weekdays), monthly and yearly repeats, COUNT, UNTIL
   and skipped dates are understood; other rules show their first date only.
+- **Health** (Settings → About): parts of the shell that did not load, and
+  a system check (`sxmshell-doctor`, also linked into `~/.local/bin`) that
+  lists missing programs, fonts, a second notification daemon or polkit
+  agent, and a settings file that is not valid JSON. Problems first;
+  nothing is changed.
 - **Alt+Tab window switcher**: windows by last use with pictures (or app
   icons), opening on the previous one; Tab moves on, letting go of Alt
   goes there, Alt+Shift+Tab goes back, Q closes the picked window.
@@ -219,6 +224,20 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **A broken `config.json`** (a typo while editing it by hand) is no longer
+  overwritten by the next change: it is kept as
+  `config.json.broken-<date>`, the last good copy (`config.json.bak`,
+  taken after every good read) comes back, and a notification says so.
+  Nothing is written while it is being put right. The file now carries a
+  `schema` number, so an older SxMshell leaves a newer file's settings
+  alone.
+- **Screens on trial** (Settings → Displays, Lua config): the file from
+  before the change waits as `.revert` until you press Keep; if the shell
+  stops or the computer restarts first, the next start puts it back, so a
+  mode the screen cannot show never sticks.
+- **One popup at a time** however it is opened (a key, IPC, a module):
+  opening one closes the other.
+
 - **The wallpaper was gone after a restart** with a live wallpaper: the
   player was only started if the settings and the screens were already
   there when the service came up, and the shell's picture was hidden as
@@ -318,6 +337,14 @@ needs a run on Hyprland.
   replaced the launching shell yet. `live-wallpaper.sh` now waits for it.
 
 ### Changed
+
+- **Writes into Hyprland go through one queue** (`Compositor.applyConfig`):
+  theme, keys and window extras that change together are written at once
+  and Hyprland reloads once, only when a file really changed (a classic
+  config gets one `hyprctl --batch`). A write never cuts off the one
+  before it.
+- `scripts/install.sh --update` (and the shell's own update) links new
+  commands in `~/.local/bin`; `--links` does only that.
 
 - **Helpers start again by themselves** when they stop: NetworkManager's
   event monitor, the phone's D-Bus monitor and `nvidia-smi`, waiting 1 s,

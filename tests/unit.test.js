@@ -3028,4 +3028,38 @@ test("no hand-picked Out/In easing in modules and components (use Theme.anim cur
     assert.strictEqual(bad.join(" "), "");
 });
 
+// ---- config.json checks (core/ConfigCheck.js) ---------------------------------
+const CC = tryLoad("core/ConfigCheck.js");
+test("ConfigCheck.js loads", () => assert.ok(!CC.__error, CC.__error));
+test("ConfigCheck.check: an object is ok; a typo, an array or null is broken", () => {
+    assert.strictEqual(CC.check('{"bar": {"height": 40}}'), "ok");
+    assert.strictEqual(CC.check("{}\n"), "ok");
+    assert.strictEqual(CC.check(""), "empty");
+    assert.strictEqual(CC.check("  \n"), "empty");
+    assert.strictEqual(CC.check(undefined), "empty");
+    assert.strictEqual(CC.check('{"bar": {"height": 40,}}'), "broken");
+    assert.strictEqual(CC.check('{"bar": '), "broken");
+    assert.strictEqual(CC.check("[]"), "broken");
+    assert.strictEqual(CC.check("null"), "broken");
+});
+test("ConfigCheck: broken file name and the recovery script", () => {
+    assert.strictEqual(CC.brokenName("/c/config.json", new Date(2026, 11, 1, 9, 5, 7)), "/c/config.json.broken-20261201-090507");
+    const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sxm-cc-"));
+    const f = path.join(d, "config.json");
+    const run = cmd => cp.execFileSync(cmd[0], cmd.slice(1), { encoding: "utf8" }).trim();
+    fs.writeFileSync(f, '{"good": 1}');
+    run(CC.backupCommand(f));
+    assert.strictEqual(fs.readFileSync(f + ".bak", "utf8"), '{"good": 1}');
+    fs.writeFileSync(f, '{"good": ');
+    assert.strictEqual(run(CC.recoverCommand(f, f + ".broken-x", true)), "restored");
+    assert.strictEqual(fs.readFileSync(f, "utf8"), '{"good": 1}');
+    assert.strictEqual(fs.readFileSync(f + ".broken-x", "utf8"), '{"good": ');
+    // A second time in one run, or no good copy: the settings in use come back.
+    assert.strictEqual(run(CC.recoverCommand(f, f + ".broken-y", false)), "defaults");
+    fs.rmSync(f + ".bak");
+    assert.strictEqual(run(CC.recoverCommand(f, f + ".broken-z", true)), "defaults");
+    fs.rmSync(d, { recursive: true });
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

@@ -5,7 +5,8 @@
 #   scripts/install.sh --yes         no questions
 #   scripts/install.sh --dry-run     print what would be done, change nothing
 #   scripts/install.sh --no-packages only link the shell and configure Hyprland
-#   scripts/install.sh --update      git pull + restart the shell
+#   scripts/install.sh --update      git pull, the commands again, restart the shell
+#   scripts/install.sh --links       only the commands in ~/.local/bin
 #   scripts/install.sh --uninstall   remove the link and the Hyprland lines
 #
 # Safe to run again: every step checks whether it is already done. Your
@@ -55,8 +56,9 @@ for arg in "$@"; do
         --dry-run) DRY=1 ;;
         --no-packages) PACKAGES=0 ;;
         --update) MODE=update ;;
+        --links) MODE=links ;;
         --uninstall) MODE=uninstall ;;
-        -h | --help) sed -n '2,14p' "$0"; exit 0 ;;
+        -h | --help) sed -n '2,15p' "$0"; exit 0 ;;
         *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
 done
@@ -208,12 +210,20 @@ link_shell() {
     fi
     run ln -sfn "$REPO" "$TARGET"
     say "Linked $TARGET -> $REPO"
+    link_bins
+}
+
+# The commands in ~/.local/bin. Also after an update (--update, and the
+# shell's own update from Settings -> About), so a new command is there.
+link_bins() {
     # The terminal cat: sxm-cat, sxm-cat --spin.
     run mkdir -p "$HOME/.local/bin"
     run ln -sfn "$REPO/scripts/sxm-cat.py" "$HOME/.local/bin/sxm-cat"
     # Speaker silent? sxm-sound-check finds out and fixes it.
     run ln -sfn "$REPO/scripts/sxm-sound-check.py" "$HOME/.local/bin/sxm-sound-check"
-    say "Linked ~/.local/bin/sxm-cat and sxm-sound-check"
+    # Something off? sxmshell-doctor checks what the shell needs.
+    run ln -sfn "$REPO/scripts/sxmshell-doctor.sh" "$HOME/.local/bin/sxmshell-doctor"
+    say "Linked ~/.local/bin/sxm-cat, sxm-sound-check and sxmshell-doctor"
 }
 
 backup_hypr() {
@@ -637,7 +647,11 @@ case "$MODE" in
         ;;
     update)
         run git -C "$REPO" pull --ff-only
+        link_bins
         restart_shell
+        ;;
+    links)
+        link_bins
         ;;
     uninstall)
         run pkill -f "qs -c sxmshell" || true

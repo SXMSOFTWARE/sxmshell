@@ -61,18 +61,7 @@ Scope {
     Timer {
         id: hyprWrite
         interval: 400
-        onTriggered: {
-            hyprWriter.running = false;
-            if (Compositor.luaConfig)
-                // Reload only when the file really changed.
-                hyprWriter.command = ["sh", "-c", "f=$1; mkdir -p \"${f%/*}\" && printf '%s' \"$2\" > \"$f.tmp\" && if cmp -s \"$f.tmp\" \"$f\"; then rm -f \"$f.tmp\"; else mv \"$f.tmp\" \"$f\" && hyprctl reload >/dev/null; fi", "sh", Paths.configHome + "/hypr/sxmshell-theme.lua", Hypr.themeLua(root.hyprTheme)];
-            else
-                hyprWriter.command = ["hyprctl", "--batch", Hypr.themeKeywords(root.hyprTheme)];
-            hyprWriter.running = true;
-        }
-    }
-    Process {
-        id: hyprWriter
+        onTriggered: Compositor.applyConfig("theme", Paths.configHome + "/hypr/sxmshell-theme.lua", Hypr.themeLua(root.hyprTheme), Hypr.themeKeywords(root.hyprTheme))
     }
 
     // kitty: the theme's colours in ~/.config/kitty/sxmshell-theme.conf

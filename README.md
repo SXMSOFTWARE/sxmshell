@@ -114,6 +114,9 @@ Hyprland:
 Options: `--yes` (no questions), `--dry-run` (show what would happen), `--no-packages`.
 Details: [INSTALL.md](INSTALL.md).
 
+Something missing or not working? `sxmshell-doctor` (also Settings → About →
+Health) checks what the shell needs, one line per check, and changes nothing.
+
 ## Configuration
 
 Everything lives in **`~/.config/sxmshell/config.json`**. It is created with all
@@ -216,7 +219,7 @@ son güncellemeden beri yayımlanan Arch haberleri görünür; elle müdahale is
 varsa yükseltme iki kez onay ister. Ayarlar → Sistem'de yetim paketler, paket önbelleği,
 başarısız servisler ve .pacnew dosyaları için bakım bölümü vardır. Ayarlar → Ekranlar'da çözünürlük, ölçek, döndürme,
 konum ve VRR ayarlanır; değişiklik 15 saniye içinde onaylanmazsa kendiliğinden geri alınır. Birden fazla ekranda her ekrana ayrı yerleşim verilebilir. Adası olmayan yerleşimlerde ses ve parlaklık ekranın altında küçük
-bir göstergede belirir. Saate tıklayınca takvim (`.ics` dosyalarındaki etkinliklerle) ve hava durumu açılır. `Super + /` ya da `Super + F1` kısayol rehberini açar. Pano geçmişinde `Ctrl + P` bir metni sabitler. Bildirimler için uygulama başına kural (Normal, Sessiz, Önemli, Gizle) ve kontrol merkezinde uygulama başına ses ayarı vardır. Renkler hazır bir
+bir göstergede belirir. Saate tıklayınca takvim (`.ics` dosyalarındaki etkinliklerle) ve hava durumu açılır. `Super + /` ya da `Super + F1` kısayol rehberini açar. Pano geçmişinde `Ctrl + P` bir metni sabitler. Bildirimler için uygulama başına kural (Normal, Sessiz, Önemli, Gizle) ve kontrol merkezinde uygulama başına ses ayarı vardır. Bir şey eksikse `sxmshell-doctor` komutu (ya da Ayarlar → Hakkında → Sağlık) kabuğun ihtiyaçlarını denetler; bozuk bir `config.json` üzerine yazılmaz, son sağlam kopya geri gelir. Renkler hazır bir
 ön ayardan, duvar kağıdından (matugen), pywal'dan veya bir base16 şemasından alınabilir.
 
 Masaüstü widget'ları (SxMwidgets) Ayarlar → Widget'lar'dan eklenir: saat, sistem, çalan müzik ve hava

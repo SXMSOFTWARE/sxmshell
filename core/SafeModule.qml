@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.services
 
 // Instantiates a top-level module (a window or a Scope) from a file URL.
 // If the file fails to compile, for example because an optional Quickshell
@@ -40,6 +41,15 @@ Scope {
         if (object) {
             object.destroy();
             object = null;
+        }
+    }
+
+    // Settings -> System -> Free memory: closed windows go now.
+    Connections {
+        target: Performance
+        function onFreeRequested() {
+            if (root.object && root.lazy && !root.needed)
+                root.unload();
         }
     }
 

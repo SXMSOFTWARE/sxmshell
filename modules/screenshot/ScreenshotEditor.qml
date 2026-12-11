@@ -17,7 +17,11 @@ import qs.themes
 WlrLayershell {
     id: root
 
-    readonly property bool open: Screenshot.editing
+    // Built on demand (Performance): opens just after it is built, so the
+    // reset in onOpenChanged runs then too.
+    property bool _built: false
+    Component.onCompleted: Qt.callLater(() => root._built = true)
+    readonly property bool open: Screenshot.editing && _built
     readonly property real dpr: screen && screen.devicePixelRatio ? screen.devicePixelRatio : 1
 
     // The region, in this screen's logical pixels.

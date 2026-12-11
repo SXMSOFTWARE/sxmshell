@@ -25,6 +25,7 @@ Singleton {
     property var _query: null // { loc, units }
     property bool _again: false
     property bool _answered: false
+    property real fetchedAt: 0
 
     function _current() {
         return { loc: Config.weather.location.trim(), units: Config.weather.units };
@@ -91,12 +92,16 @@ Singleton {
         onTriggered: root.refresh()
     }
 
+    // Stops while the screen is locked or off; when it comes back, a
+    // forecast older than the interval is fetched again.
     Timer {
+        id: every
         interval: Math.max(10, Config.weather.intervalMinutes) * 60 * 1000
-        running: root.configured
+        running: root.configured && !Performance.sleeping
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.refresh()
+        onTriggered: if (!root.now || Date.now() - root.fetchedAt >= every.interval - 5000)
+            root.refresh()
     }
 
     Process {
@@ -143,6 +148,7 @@ Singleton {
                 const f = W.parseForecast(text);
                 if (f)
                     root.now = f;
+                    root.fetchedAt = Date.now();
                 root._done(f ? "" : "bad response");
             }
         }

@@ -51,6 +51,7 @@ system data, not captured on a live Hyprland session.</sub>
 | **Focus** | `Super + Shift + F` or the Focus chip: Silent for a set time (25 min by default, Settings → Notifications). The time left shows on the chip and in the island; when it runs out Silent goes back to how it was and a notice says so. Critical notifications still come through. |
 | **Password box (polkit)** | When an app asks for administrator rights through polkit (pkexec, package managers, disk mounts), the shell's own box asks for the password and hands it straight to polkit; the field is emptied at once and nothing is kept. The shell is the session's polkit agent, so stop any other agent (polkit-gnome, hyprpolkitagent) in your autostart. Settings → System → Ask for the password lets cache cleaning and orphan removal use it too (pkexec); `sudo` itself still asks in the terminal, since a graphical askpass would pass the password through the shell. Needs a Quickshell with `Quickshell.Services.Polkit`; on an older one only this box is missing. When polkit offers several identities (you, root, members of `wheel`) you pick who authenticates; the action reads in words, and Details shows its id. |
 | **SxMlock** | `Super + L`. `WlSessionLock` surfaces on every screen; the password goes to PAM and is never stored. Works with hypridle. |
+| **Performance and memory** | Settings → System: a memory profile (Fast, Balanced, Lowest) decides which windows are built ahead and how soon closed ones are dropped; the page shows the shell's memory and can free it. While the screen is locked or off the shell's background work pauses, and on battery it samples less. |
 | **When idle** | Settings → System: lock, turn the screens off and sleep after the minutes you pick, without hypridle. Stay awake, game mode and video players hold them off; sleeping can be kept to battery. |
 | **Calendar** | Click the clock: a month grid with ISO week numbers and the weather from open-meteo (fetched only after you set a place). |
 | **SxMnotifications** | freedesktop notification server: popups with actions and inline reply (chat apps that offer it), history grouped by app, Silent mode, per-app mute, position. |
@@ -184,7 +185,7 @@ qs -c sxmshell ipc call wallpaper set ~/Pictures/Wallpapers/dunes.jpg
 - [x] Wallpaper picker (swww / hyprpaper, optional color sync)
 - [x] Live wallpapers, lock screen widgets, Alt+Tab switcher, accessibility settings
 - [ ] Tagged releases and CI that checks scripts, Python and Lua (0.2.x)
-- [ ] Less background work on an idle desktop; windows loaded only when opened
+- [x] Less background work on an idle desktop; windows loaded only when opened; memory profiles
 - [ ] Keyboard navigation and screen reader names in every panel
 - [ ] AUR package
 - [ ] Widget index: browse widgets without a URL

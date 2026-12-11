@@ -15,6 +15,11 @@ ColumnLayout {
     id: root
 
     property bool powerOpen: false
+    // Uptime is read only while the control center is open.
+    property Hold hold: Hold {
+        target: SystemUsage
+        active: ShellState.controlCenterOpen
+    }
     property string confirm: ""
 
     spacing: Theme.spacing.md

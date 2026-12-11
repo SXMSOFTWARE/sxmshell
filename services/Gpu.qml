@@ -30,7 +30,8 @@ Singleton {
 
     readonly property bool available: usage >= 0 || temp >= 0
     property int users: 0
-    readonly property bool sampling: users > 0
+    // Not while the screen is locked or off (Performance.sleeping).
+    readonly property bool sampling: users > 0 && !Performance.sleeping
 
     function acquire() {
         users += 1;
@@ -62,7 +63,7 @@ Singleton {
     // NVIDIA streaming sampler; started again if it stops (a driver reload).
     Process {
         id: nvidiaSmi
-        command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits", "-lms", String(Math.max(1000, Config.system.gpuPollInterval))]
+        command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits", "-lms", String(Math.max(1000, Config.system.gpuPollInterval) * Performance.pollScale)]
         stdout: SplitParser {
             onRead: line => {
                 const f = line.split(",").map(s => Number(s.trim()));
@@ -85,7 +86,7 @@ Singleton {
     // sysfs sampler (AMD / Intel temperature).
     Timer {
         running: root.sampling && (root.vendor === "amd" || (root.vendor === "intel" && root.tempPath !== ""))
-        interval: Math.max(1000, Config.system.gpuPollInterval)
+        interval: Math.max(1000, Config.system.gpuPollInterval) * Performance.pollScale
         repeat: true
         triggeredOnStart: true
         onTriggered: {

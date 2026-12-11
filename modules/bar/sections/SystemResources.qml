@@ -11,6 +11,9 @@ import "../../../core/Utils.js" as Utils
 BarButton {
     id: root
 
+    property Hold hold: Hold {
+        target: SystemUsage
+    }
     readonly property bool hot: SystemUsage.cpuTemp >= Config.system.tempWarning
 
     spacing: Theme.spacing.md

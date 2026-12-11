@@ -35,6 +35,7 @@ Singleton {
     readonly property alias nightLight: adapter.nightLight
     readonly property alias session: adapter.session
     readonly property alias idle: adapter.idle
+    readonly property alias performance: adapter.performance
     readonly property alias screenshot: adapter.screenshot
     readonly property alias disks: adapter.disks
     readonly property alias focus: adapter.focus
@@ -470,6 +471,20 @@ Singleton {
                 property int suspendMinutes: 0
                 // Sleep also while plugged in (else only on battery).
                 property bool suspendOnPower: true
+            }
+
+            // Settings -> System -> Performance and memory (core/Perf.js).
+            property JsonObject performance: JsonObject {
+                // fast | balanced | low: how much is kept built ahead.
+                property string memory: "balanced"
+                // Seconds a closed window stays built; 0 = by memory.
+                property int keepSeconds: 0
+                // Nothing is sampled or animated while the screen is
+                // locked or off.
+                property bool pauseWhenAway: true
+                // On battery: calmer motion, lighter shadows, samples
+                // half as often.
+                property bool batterySaver: true
             }
 
             property JsonObject session: JsonObject {

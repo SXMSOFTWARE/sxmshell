@@ -8,6 +8,8 @@ import qs.core
 
 // CPU, memory, swap, CPU temperature and uptime from /proc and /sys.
 // One timer drives every sample; files are read in-process (no spawning).
+// It runs only while something shows the figures (acquire/release, or a
+// Hold), and not while the screen is locked or off.
 Singleton {
     id: root
 
@@ -25,12 +27,22 @@ Singleton {
     readonly property real swapPercent: swapTotal > 0 ? swapUsed / swapTotal : 0
     readonly property bool hasTemp: cpuTemp >= 0
 
+    property int users: 0
+    readonly property bool sampling: users > 0 && !Performance.sleeping
+
+    function acquire() {
+        users += 1;
+    }
+    function release() {
+        users = Math.max(0, users - 1);
+    }
+
     property var _prevTotal: 0
     property var _prevIdle: 0
 
     Timer {
-        interval: Math.max(500, Config.system.pollInterval)
-        running: true
+        interval: Math.max(500, Config.system.pollInterval) * Performance.pollScale
+        running: root.sampling
         repeat: true
         triggeredOnStart: true
         onTriggered: {

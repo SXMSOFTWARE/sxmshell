@@ -97,6 +97,8 @@ Card {
                 source: Media.artUrl
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                // Covers can be thousands of pixels wide; decode them small.
+                sourceSize: Qt.size(256, 256)
                 visible: status === Image.Ready
             }
         }

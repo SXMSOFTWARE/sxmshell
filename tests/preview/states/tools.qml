@@ -61,7 +61,14 @@ QtObject {
             Recorder.start("region");
             if (Recorder.recording || root.ran("record.sh").length !== 0)
                 console.warn("recording before an area was picked");
-            // The shell's own picker (slurp did not show when the shell ran it).
+            pick.start();
+        }
+    }
+    // The shell's own picker (slurp did not show when the shell ran it); it
+    // is built on demand, so it shows a moment later.
+    property Timer pick: Timer {
+        interval: 300
+        onTriggered: {
             const picker = StubDesktop.windowByNamespace("sxmshell-record-picker");
             if (!picker || !picker.visible || !Recorder.choosing)
                 console.warn("no area picker");

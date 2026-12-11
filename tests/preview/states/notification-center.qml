@@ -26,8 +26,14 @@ QtObject {
         }
         return null;
     }
+    // The popups share the namespace; the center is the one with hoverAt
+    // (built when it first opens).
     function win() {
-        return StubDesktop.windowByNamespace("sxmshell-notifications");
+        const l = StubDesktop.windows;
+        for (let i = 0; i < l.length; i++)
+            if (l[i].namespace === "sxmshell-notifications" && typeof l[i].hoverAt === "function")
+                return l[i];
+        return null;
     }
 
     property Timer fill: Timer {

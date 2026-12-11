@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Services.UPower
 import qs.config
 import "ColorUtils.js" as ColorUtils
 import "Presets.js" as Presets
@@ -32,6 +33,9 @@ Singleton {
     // Settings -> Accessibility.
     readonly property bool highContrast: Config.accessibility.highContrast
     readonly property bool reduceMotion: Config.accessibility.reduceMotion
+    // Settings -> System -> Save power on battery: lighter shadows and
+    // calmer motion while unplugged.
+    readonly property bool saving: Config.performance.batterySaver && UPower.onBattery && (UPower.displayDevice?.isLaptopBattery ?? false)
 
     readonly property var roles: contrast(ColorUtils.generate(preset, overrides, dark, Config.theme.surfaceTint))
 
@@ -111,7 +115,7 @@ Singleton {
     }
 
     readonly property QtObject elevation: QtObject {
-        readonly property real intensity: Math.max(0, Math.min(1, Config.theme.shadow))
+        readonly property real intensity: Math.max(0, Math.min(1, Config.theme.shadow)) * (root.saving ? 0.5 : 1)
         readonly property color color: root.alpha("#000000", 0.55 * intensity)
         readonly property real blur: 0.8
     }

@@ -33,7 +33,7 @@ OverlayWindow {
 
     screen: pinnedScreen
     namespace: "sxmshell-power"
-    open: ShellState.powerOpen
+    want: ShellState.powerOpen
     exclusiveKeyboard: true
     scrimOpacity: 0.55
     onDismissed: ShellState.powerOpen = false

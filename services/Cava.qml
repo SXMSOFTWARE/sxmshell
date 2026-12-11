@@ -30,7 +30,7 @@ Singleton {
     Process {
         id: proc
 
-        running: root.users > 0 && !root.missing
+        running: root.users > 0 && !root.missing && !Performance.sleeping
         command: ["sh", "-c", "command -v cava >/dev/null || exit 127\n" + "f=\"${XDG_RUNTIME_DIR:-/tmp}/sxmshell-cava.conf\"\n" + "printf '%s' \"$1\" > \"$f\" && exec cava -p \"$f\"", "sh", C.config(root.bars, 30)]
         stdout: SplitParser {
             onRead: data => root.levels = C.parseFrame(data, root.bars)

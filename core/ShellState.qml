@@ -40,6 +40,8 @@ Singleton {
     property bool locked: false
     // The compositor confirmed the lock (ext-session-lock "locked" event).
     property bool lockSecure: false
+    // The shell turned the screens off (Settings -> System -> When idle).
+    property bool screensOff: false
     // modules/lock loaded; Session.lock() falls back to lockCommand if not.
     property bool lockerReady: false
     // appearance | layout | dock | mascot | notifications | clock | system | keys | about

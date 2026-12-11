@@ -335,6 +335,23 @@ needs a run on Hyprland.
 - **Faster start**: Settings, the calendar, clipboard history, the
   wallpaper picker, updates, the overview and the welcome screen are built
   the first time they open and dropped a minute after they close.
+- **Memory profile** (Settings → System → Performance and memory): Fast
+  keeps the control center, launcher and the rarer windows built; Balanced
+  (default) builds the control center and launcher ahead but drops closed
+  windows after a minute; Lowest builds everything only when it opens and
+  drops it 10 s after it closes. How long closed windows stay can also be
+  set by hand. The page shows how much memory the shell uses (PSS, from
+  `/proc`) and Free memory drops every closed window at once.
+- **Rests while you are away**: with the screen locked or the screens off
+  (Settings → System → Pause while away, on by default) the system figures,
+  GPU sampling, the audio visualizer, the cat's blinking and the weather
+  stop, and a live wallpaper pauses while the screens are off.
+- **Battery saver** (on by default, laptops only): on battery the system
+  figures and GPU are sampled half as often and shadows are lighter.
+- Cover art and notification pictures are decoded at the size they are
+  shown, not at full size.
+- `scripts/dev/shell-mem.py` samples the running shell's memory (RSS and
+  PSS) and prints the lowest, average and highest, optionally to a CSV.
 - Settings are written to `config.json` once per burst of changes
   (300 ms) instead of on every change, e.g. while dragging a slider.
 - SxMshell is licensed under the GNU GPL v3.0 (`LICENSE`); until now the

@@ -243,6 +243,30 @@ class WallpaperScript(unittest.TestCase):
 
 
 
+class ShellMem(unittest.TestCase):
+    """scripts/dev/shell-mem.py samples a process's memory from /proc."""
+
+    def run_it(self, *args):
+        return subprocess.run(["python3", os.path.join(SCRIPTS, "dev", "shell-mem.py"), *args],
+                              capture_output=True, text=True, timeout=30)
+
+    def test_samples_a_given_process(self):
+        csv = os.path.join(tempfile.mkdtemp(), "mem.csv")
+        r = self.run_it("0.2", "--every", "0.1", "--pid", str(os.getpid()), "--csv", csv)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertRegex(r.stdout, r"(pss|rss): lowest [0-9.]+ MB, average [0-9.]+ MB, highest [0-9.]+ MB \(\d+ samples\)")
+        with open(csv) as f:
+            lines = f.read().splitlines()
+        self.assertEqual(lines[0], "seconds,rss_kib,pss_kib")
+        self.assertGreaterEqual(len(lines), 2)
+
+    def test_gone_process(self):
+        p = subprocess.Popen(["true"])
+        p.wait()
+        r = self.run_it("0", "--pid", str(p.pid))
+        self.assertEqual(r.returncode, 1)
+
+
 class SelfUpdate(unittest.TestCase):
     """scripts/self-update.sh in a throwaway clone of a throwaway remote."""
 

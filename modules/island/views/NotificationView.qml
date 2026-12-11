@@ -48,6 +48,8 @@ Item {
             source: root.iconSource
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+            // Notification pictures can be large; decode them small.
+            sourceSize: Qt.size(96, 96)
             visible: status === Image.Ready
         }
     }

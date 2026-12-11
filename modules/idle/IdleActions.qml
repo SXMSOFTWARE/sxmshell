@@ -25,6 +25,7 @@ Scope {
         if (!Compositor.isHyprland || screensOff === off)
             return;
         screensOff = off;
+        ShellState.screensOff = off;
         Compositor.dispatch(off ? "dpms off" : "dpms on");
     }
 

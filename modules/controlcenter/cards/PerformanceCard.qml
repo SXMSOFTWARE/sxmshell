@@ -26,6 +26,10 @@ ColumnLayout {
         else
             Gpu.release();
     }
+    property Hold hold: Hold {
+        target: SystemUsage
+        active: card.wantGpu
+    }
     onWantGpuChanged: holdGpu(wantGpu)
     Component.onCompleted: holdGpu(wantGpu)
     Component.onDestruction: holdGpu(false)

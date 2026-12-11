@@ -74,7 +74,7 @@ def start(config=""):
         # software-rendered frame several times slower. States about the
         # shell-drawn wallpaper switch it back on.
         with open(os.path.join(cfg_home, "sxmshell", "config.json"), "w") as fh:
-            fh.write('{"wallpaper": {"backend": "swww"}}\n')
+            fh.write('{"wallpaper": {"backend": "swww"}, "performance": {"batterySaver": false}}\n')
 
     problems = []
 

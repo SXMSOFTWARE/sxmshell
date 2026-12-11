@@ -66,6 +66,8 @@ Item {
             source: Media.artUrl
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            // Covers can be thousands of pixels wide; decode them small.
+            sourceSize: Qt.size(512, 512)
             visible: status === Image.Ready
         }
         // Expanded: levels along the bottom of the cover, on a shade.

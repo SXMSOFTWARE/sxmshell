@@ -34,7 +34,8 @@ Singleton {
     readonly property var current: Config.wallpaper.live.current ?? ({})
     readonly property var screens: Config.wallpaper.live.screens ?? ({})
     readonly property bool playing: current.path !== undefined || Object.keys(screens).some(k => screens[k] && screens[k].path !== undefined)
-    readonly property bool paused: L.paused(Power.usingBattery, Config.wallpaper.live, GameMode.active)
+    // Also while the shell has the screens off (nothing to see).
+    readonly property bool paused: L.paused(Power.usingBattery, Config.wallpaper.live, GameMode.active) || Performance.screensDark
     readonly property bool pausedOnBattery: L.paused(Power.usingBattery, Config.wallpaper.live, false)
     readonly property var opts: ({
             fps: Config.wallpaper.live.fps,

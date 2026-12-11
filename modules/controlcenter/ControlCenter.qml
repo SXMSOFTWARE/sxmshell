@@ -20,7 +20,7 @@ OverlayWindow {
 
     screen: pinnedScreen
     namespace: "sxmshell-controlcenter"
-    open: ShellState.controlCenterOpen
+    want: ShellState.controlCenterOpen
     onDismissed: ShellState.controlCenterOpen = false
 
     Elevation {

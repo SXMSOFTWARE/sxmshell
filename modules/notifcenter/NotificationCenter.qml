@@ -23,7 +23,7 @@ OverlayWindow {
 
     screen: pinnedScreen
     namespace: "sxmshell-notifications"
-    open: ShellState.notificationsOpen
+    want: ShellState.notificationsOpen
     onDismissed: ShellState.notificationsOpen = false
 
     // Hover-opened (resting on the idle island): the panel and the strip

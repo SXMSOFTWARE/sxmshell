@@ -182,6 +182,9 @@ apply immediately. See [THEME_GUIDE.md](THEME_GUIDE.md) and `config/Config.qml`.
 - **No brightness slider**: there is no backlight device (normal on desktops).
 - **Night light says "hyprsunset missing"**: install `hyprsunset`.
 - **Test a notification**: `notify-send -a Test "Hello" "From SxMshell"`.
+- **The shell uses too much memory**: Settings → System → Performance and memory
+  shows how much it uses; pick *Lowest* there, or press *Free memory*. To watch it
+  over time: `scripts/dev/shell-mem.py 600 --csv mem.csv` (ten minutes).
 
 ## Uninstall
 

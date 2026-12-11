@@ -71,7 +71,7 @@ Singleton {
     }
 
     Timer {
-        running: root.enabled && root.moments.blink
+        running: root.enabled && root.moments.blink && !Performance.sleeping
         interval: Theme.hold(Moments.nextBlinkDelay(Math.random()))
         repeat: true
         onTriggered: {

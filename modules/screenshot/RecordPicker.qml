@@ -14,7 +14,10 @@ import qs.themes
 WlrLayershell {
     id: root
 
-    readonly property bool open: Recorder.choosing
+    // Built on demand (Performance): opens just after it is built.
+    property bool _built: false
+    Component.onCompleted: Qt.callLater(() => root._built = true)
+    readonly property bool open: Recorder.choosing && _built
     // The area being dragged, in this screen's logical pixels.
     property rect sel: Qt.rect(0, 0, 0, 0)
     property point from: Qt.point(0, 0)

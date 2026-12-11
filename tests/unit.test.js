@@ -2691,4 +2691,46 @@ test("BrightnessParse.ddcNote says why no monitor was reached", () => {
     assert.strictEqual(BR.parse("#detect\n#ddcnote noperm\n#backlight\nintel_backlight,backlight,100,50%,200\n").length, 1);
 });
 
+// ---- Perf (core/Perf.js) ----------------------------------------------------
+const PF = tryLoad("core/Perf.js");
+test("Perf.js loads", () => assert.ok(!PF.__error, PF.__error));
+test("Perf.profile falls back to balanced", () => {
+    assert.strictEqual(PF.profile("low"), "low");
+    assert.strictEqual(PF.profile("fast"), "fast");
+    assert.strictEqual(PF.profile("turbo"), "balanced");
+    assert.strictEqual(PF.profile(undefined), "balanced");
+});
+test("Perf.keepMs: profile, or a hand-set number of seconds up to an hour", () => {
+    assert.strictEqual(PF.keepMs("fast", 0), 300000);
+    assert.strictEqual(PF.keepMs("balanced", 0), 60000);
+    assert.strictEqual(PF.keepMs("low", 0), 10000);
+    assert.strictEqual(PF.keepMs("low", 30), 30000);
+    assert.strictEqual(PF.keepMs("fast", 99999), 3600000);
+    assert.strictEqual(PF.keepMs("fast", "x"), 300000);
+    assert.strictEqual(PF.keepMs("fast", -5), 300000);
+});
+test("Perf.keepChoices keeps a hand-set value", () => {
+    assert.strictEqual(PF.keepChoices(0).join(","), "0,10,30,60,300,900");
+    assert.strictEqual(PF.keepChoices(45).join(","), "0,10,30,45,60,300,900");
+    assert.strictEqual(PF.keepChoices(5000).join(","), "0,10,30,60,300,900");
+});
+test("Perf.preload: low builds nothing ahead, fast builds everything", () => {
+    assert.strictEqual(PF.preload("low"), false);
+    assert.strictEqual(PF.preload("balanced"), true);
+    assert.strictEqual(PF.preloadRare("balanced"), false);
+    assert.strictEqual(PF.preloadRare("fast"), true);
+    assert.strictEqual(PF.pollScale(true), 2);
+    assert.strictEqual(PF.pollScale(false), 1);
+});
+test("Perf.field and mb read /proc/self/status", () => {
+    const status = "Name:\tquickshell\nVmRSS:\t  204800 kB\nRssAnon:\t 1000 kB\n";
+    assert.strictEqual(PF.field(status, "VmRSS"), 204800);
+    assert.strictEqual(PF.field(status, "Pss"), -1);
+    assert.strictEqual(PF.field("Pss:   51200 kB\n", "Pss"), 51200);
+    assert.strictEqual(PF.mb(204800), "200 MB");
+    assert.strictEqual(PF.mb(1536), "1.5 MB");
+    assert.strictEqual(PF.mb(10240), "10 MB");
+    assert.strictEqual(PF.mb(-1), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

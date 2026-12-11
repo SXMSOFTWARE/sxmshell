@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.components
+import qs.core
 import qs.services
 import qs.themes
 
@@ -10,6 +11,9 @@ Item {
     id: root
 
     property var settings: ({ showSwap: true })
+    property Hold hold: Hold {
+        target: SystemUsage
+    }
 
     implicitWidth: 280
     implicitHeight: 136

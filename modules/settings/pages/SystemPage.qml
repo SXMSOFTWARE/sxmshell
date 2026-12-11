@@ -8,6 +8,7 @@ import qs.services
 import qs.themes
 import qs.modules.settings.parts
 import "../../../core/Idle.js" as Idle
+import "../../../core/Perf.js" as Perf
 
 ColumnLayout {
     id: page
@@ -262,6 +263,77 @@ ColumnLayout {
                 value: Config.nightLight.temperature
                 format: v => Math.round(v) + "K"
                 onMoved: Config.nightLight.temperature = Math.round(value)
+            }
+        }
+    }
+
+    Section {
+        objectName: "performanceSection"
+        title: I18n.t("Performance and memory")
+        note: I18n.t("Windows you rarely open are built when you open them and let go a while after they close.")
+
+        // The shell's own memory, read while this page is open.
+        property Hold hold: Hold {
+            target: Performance
+        }
+
+        SettingRow {
+            label: I18n.t("Memory use")
+            description: Performance.profile === "fast" ? I18n.t("Every window waits ready, closed ones stay 5 minutes") : Performance.profile === "low" ? I18n.t("Nothing is built before you open it, closed windows go after 10 seconds") : I18n.t("Launcher and control center wait ready, closed windows stay a minute")
+            Choice {
+                objectName: "memoryProfile"
+                options: [{ id: "fast", label: I18n.t("Fast") }, { id: "balanced", label: I18n.t("Balanced") }, { id: "low", label: I18n.t("Lowest") }]
+                value: Performance.profile
+                onPicked: id => Config.performance.memory = id
+            }
+        }
+        SettingRow {
+            label: I18n.t("Keep closed windows")
+            Dropdown {
+                objectName: "keepWindows"
+                mono: false
+                options: Perf.keepChoices(Config.performance.keepSeconds)
+                value: String(Math.max(0, Math.round(Config.performance.keepSeconds)))
+                label: v => v === "0" ? I18n.t("By memory use") : Number(v) < 60 ? I18n.t("%1 s", [v]) : I18n.t("%1 min", [Number(v) / 60])
+                onPicked: v => Config.performance.keepSeconds = Number(v)
+            }
+        }
+        SettingRow {
+            label: I18n.t("Pause while locked or screens off")
+            description: I18n.t("System figures, the visualizer, weather and the cat's blinks stop")
+            Switch {
+                objectName: "pauseWhenAway"
+                checked: Config.performance.pauseWhenAway
+                onClicked: Config.performance.pauseWhenAway = !Config.performance.pauseWhenAway
+            }
+        }
+        SettingRow {
+            visible: Power.hasBattery
+            label: I18n.t("Save power on battery")
+            description: I18n.t("Calmer motion, lighter shadows, system figures half as often")
+            Switch {
+                objectName: "batterySaver"
+                checked: Config.performance.batterySaver
+                onClicked: Config.performance.batterySaver = !Config.performance.batterySaver
+            }
+        }
+        SettingRow {
+            label: I18n.t("The shell uses")
+            description: Performance.freedAt > 0 ? I18n.t("Closed windows were let go") : I18n.t("Its share of memory, shared libraries split with other apps")
+            Row {
+                spacing: Theme.spacing.sm
+                StyledText {
+                    objectName: "shellMemory"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Performance.memoryText || I18n.t("Unknown")
+                    font.family: Theme.font.mono
+                }
+                TextButton {
+                    objectName: "freeMemory"
+                    text: I18n.t("Free memory")
+                    icon: "memory"
+                    onClicked: Performance.freeMemory()
+                }
             }
         }
     }

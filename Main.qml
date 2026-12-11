@@ -8,7 +8,11 @@ import qs.services
 // so one module failing to load (missing optional dependency, syntax error
 // in a user edit) never takes down the rest of the shell. Windows that are
 // opened now and then (settings, calendar, clipboard, wallpapers, updates,
-// overview, welcome) are lazy: built when opened, let go a minute after.
+// overview, welcome) are lazy: built when opened, let go a while after
+// (Settings -> System -> Performance and memory). The power menu, the
+// notification center and the screenshot editor are built ahead only in
+// the fast profile; the launcher and the control center in all but the
+// lowest. Free memory lets go of every closed one at once.
 Scope {
     SafeModule {
         source: Qt.resolvedUrl("modules/background/Background.qml")
@@ -33,9 +37,15 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/controlcenter/ControlCenter.qml")
+        lazy: !Performance.preload
+        wanted: ShellState.controlCenterOpen
+        keepMs: Performance.keepMs
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/launcher/Launcher.qml")
+        lazy: !Performance.preload
+        wanted: ShellState.launcherOpen
+        keepMs: Performance.keepMs
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/notifications/NotificationPopups.qml")
@@ -46,16 +56,19 @@ Scope {
     SafeModule {
         source: Qt.resolvedUrl("modules/settings/Settings.qml")
         lazy: true
+        keepMs: Performance.keepMs
         wanted: ShellState.settingsOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/calendar/Calendar.qml")
         lazy: true
+        keepMs: Performance.keepMs
         wanted: ShellState.calendarOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/clipboard/ClipboardHistory.qml")
         lazy: true
+        keepMs: Performance.keepMs
         wanted: ShellState.clipboardOpen
     }
     SafeModule {
@@ -63,13 +76,20 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/screenshot/ScreenshotEditor.qml")
+        lazy: !Performance.preloadRare
+        wanted: Screenshot.editing
+        keepMs: Performance.keepMs
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/screenshot/RecordPicker.qml")
+        lazy: !Performance.preloadRare
+        wanted: Recorder.choosing
+        keepMs: Performance.keepMs
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/wallpaper/WallpaperPicker.qml")
         lazy: true
+        keepMs: Performance.keepMs
         wanted: ShellState.wallpaperOpen
     }
     SafeModule {
@@ -77,21 +97,29 @@ Scope {
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/power/PowerMenu.qml")
+        lazy: !Performance.preloadRare
+        wanted: ShellState.powerOpen
+        keepMs: Performance.keepMs
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/menu/ContextMenu.qml")
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/notifcenter/NotificationCenter.qml")
+        lazy: !Performance.preloadRare
+        wanted: ShellState.notificationsOpen
+        keepMs: Performance.keepMs
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/updates/UpdatesWindow.qml")
         lazy: true
+        keepMs: Performance.keepMs
         wanted: ShellState.updatesOpen
     }
     SafeModule {
         source: Qt.resolvedUrl("modules/overview/Overview.qml")
         lazy: true
+        keepMs: Performance.keepMs
         wanted: ShellState.overviewOpen
     }
     SafeModule {
@@ -103,6 +131,7 @@ Scope {
     SafeModule {
         source: Qt.resolvedUrl("modules/welcome/Welcome.qml")
         lazy: true
+        keepMs: Performance.keepMs
         wanted: ShellState.welcomeOpen || (Config.ready && !Config.firstRun.done)
     }
     SafeModule {
@@ -111,6 +140,7 @@ Scope {
     SafeModule {
         source: Qt.resolvedUrl("modules/idle/IdleActions.qml")
         lazy: true
+        keepMs: Performance.keepMs
         wanted: Config.idle.enabled
     }
 

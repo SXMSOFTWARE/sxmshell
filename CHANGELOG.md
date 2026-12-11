@@ -24,6 +24,9 @@ needs a run on Hyprland.
   winetricks components, downloadable Wine builds (Kron4ek, GE-Proton,
   checksums checked), automatic snapshots with a diff and restore, and
   backups. `sxm-cellar` in `~/.local/bin` for scripts. Needs `wine`.
+- SxMcellar diagnostics list the cellar's Image-Line registry keys by
+  name and value count (never their contents), to see whether FL Studio's
+  registration file or sign-in wrote anything.
 - SxMcellar: **Copy diagnostics** (the bug button on a cellar) puts the
   cellar's Wine windows (place, size, screen), the screens and their
   scale, the sound server, WineASIO and the last log's errors in one text

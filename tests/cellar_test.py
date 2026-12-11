@@ -595,6 +595,21 @@ class BlankWindows(Patched):
             os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
 
 
+class ImageLineKeys(Patched):
+    def test_names_and_counts_only(self):
+        pre = os.path.join(self.tmp, "p")
+        os.makedirs(pre)
+        with open(os.path.join(pre, "user.reg"), "w") as f:
+            f.write('WINE REGISTRY Version 2\n\n[Software\\\\Image-Line\\\\Registrations] 1\n'
+                    '"Secret"="do-not-show"\n"Other"="x"\n\n[Software\\\\Wine] 1\n')
+        lines = cel.image_line_keys({"prefix": pre})
+        text = "\n".join(lines)
+        self.assertIn("HKCU\\Software\\Image-Line\\Registrations (2 değer)", text)
+        self.assertNotIn("do-not-show", text)
+        self.assertNotIn("Secret", text)
+        self.assertIn("yok", "\n".join(cel.image_line_keys({"prefix": self.tmp})))
+
+
 class VirtualDesktop(Patched):
     MONS = [{"name": "DP-1", "width": 1920, "height": 1080, "scale": 1, "focused": False, "reserved": [0, 40, 0, 60]},
             {"name": "HDMI-A-1", "width": 2560, "height": 1440, "scale": 1.25, "focused": True,

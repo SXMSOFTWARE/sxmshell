@@ -3016,6 +3016,7 @@ def diagnose_text(cfg):
     x11 = user.get("Software\\Wine\\X11 Driver")
     if x11:
         lines.append("X11 Driver: " + ", ".join("%s=%s" % (n, d) for n, _t, d in x11[1].values()))
+    lines += image_line_keys(cfg)
     drive = os.path.join(cfg["prefix"], "drive_c")
     wv = [os.path.join(drive, pf, "Microsoft", "EdgeWebView", "Application") for pf in ("Program Files (x86)",
                                                                                            "Program Files")]
@@ -3125,6 +3126,20 @@ def diagnose_text(cfg):
         for ln in (keep[-40:] or tail[-25:]):
             lines.append(_short(_home(ln), 200))
     return "\n".join(lines) + "\n"
+
+
+def image_line_keys(cfg, limit=25):
+    """Where FL Studio keeps its registration, by key name and value count
+    only: what a .reg or a sign-in wrote, never what it holds."""
+    out = []
+    for hive, root in (("user.reg", "HKCU"), ("system.reg", "HKLM")):
+        h = load_hive(os.path.join(cfg["prefix"], hive))
+        keys = sorted((path, len(vals)) for path, vals in h.keys.values() if "image-line" in path.lower())
+        for path, n in keys[:limit]:
+            out.append("  %s\\%s (%d değer)" % (root, path, n))
+        if len(keys) > limit:
+            out.append("  %s: %d anahtar daha" % (root, len(keys) - limit))
+    return ["Image-Line anahtarları (yalnızca adlar):"] + (out or ["  yok"])
 
 
 def cmd_diagnose(a):

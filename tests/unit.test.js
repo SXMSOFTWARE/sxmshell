@@ -2673,4 +2673,13 @@ test("BtBattery.withLevel and lowest", () => {
     assert.strictEqual(BB.lowest([]), -1);
 });
 
+test("Wallpaper.safePath: full paths only", () => {
+    assert.strictEqual(WP.safePath("/home/e/sea.jpg", "/home/e"), "/home/e/sea.jpg");
+    assert.strictEqual(WP.safePath("~/Pictures/a b.png", "/home/e/"), "/home/e/Pictures/a b.png");
+    assert.strictEqual(WP.safePath("file:///home/e/sea%20view.jpg", "/home/e"), "/home/e/sea view.jpg");
+    for (const bad of ["sea.jpg", "-o", "--help", "~", "~/x.jpg\n/etc", "", null, "file://%E0%A4%A"])
+        assert.strictEqual(WP.safePath(bad, "/home/e"), "", String(bad));
+    assert.strictEqual(WP.safePath("~/x.jpg", ""), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

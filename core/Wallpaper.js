@@ -67,3 +67,23 @@ function startupPick(detected, saved, liveActive, fallback) {
         return "";
     return saved || fallback;
 }
+
+// A picture path the shell may hand to tools (swww, hyprpaper, matugen,
+// ImageMagick): a full path. "file://" and a leading "~/" are turned into
+// one; anything else (relative, "-x", more than one line) -> "".
+function safePath(path, home) {
+    let p = String(path ?? "").trim();
+    if (p.startsWith("file://")) {
+        try {
+            p = decodeURIComponent(p.slice(7));
+        } catch (e) {
+            return "";
+        }
+    }
+    const h = String(home ?? "").replace(/\/+$/, "");
+    if (p.startsWith("~/") && h.startsWith("/"))
+        p = h + p.slice(1);
+    if (!p.startsWith("/") || /[\n\r\0]/.test(p))
+        return "";
+    return p;
+}

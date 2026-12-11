@@ -10,6 +10,8 @@ file=$1 type=${2:-grow} pos=${3:-0.5,0.5} outputs=$4
 
 case $outputs in *[!A-Za-z0-9_.,-]*) echo "bad screen names: $outputs" >&2; exit 2 ;; esac
 
+# A full path only: nothing that a tool below could take for an option.
+case $file in /*) ;; *) echo "not a full path: $file" >&2; exit 4 ;; esac
 [ -r "$file" ] || { echo "cannot read $file" >&2; exit 4; }
 
 # swww was renamed awww; either works.

@@ -219,5 +219,28 @@ class GameScan(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, "the scan found itself as a game")
 
 
+
+class WallpaperScript(unittest.TestCase):
+    def setUp(self):
+        self.f = Fakes()
+        self.f.tool("swww")
+        self.pic = os.path.join(self.f.dir, "sea.jpg")
+        open(self.pic, "w").close()
+
+    def tearDown(self):
+        self.f.close()
+
+    def test_full_path_goes_to_swww(self):
+        r, log = self.f.run("wallpaper.sh", self.pic, "fade", "0.5,0.5", "")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("swww img " + self.pic + " --transition-type fade", log)
+
+    def test_anything_but_a_full_path_is_refused(self):
+        for bad in ("-o", "--help", "sea.jpg"):
+            r, log = self.f.run("wallpaper.sh", bad, "fade", "0.5,0.5", "")
+            self.assertEqual(r.returncode, 4, bad)
+            self.assertNotIn("swww img", log, bad)
+
+
 if __name__ == "__main__":
     unittest.main()

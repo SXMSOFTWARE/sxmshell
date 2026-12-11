@@ -54,7 +54,8 @@ Singleton {
     }
 
     // Set path for the workspace on screen (not the shared wallpaper).
-    function setForWorkspace(path, screen, pos) {
+    function setForWorkspace(picked, screen, pos) {
+        const path = W.safePath(picked, Quickshell.env("HOME"));
         if (!path || !screen)
             return;
         LiveWallpaper.stop();
@@ -113,9 +114,14 @@ Singleton {
     }
 
     // pos: where the transition starts, "x,y" fractions from the bottom left.
-    function set(path, pos) {
-        if (!path || busy)
+    function set(picked, pos) {
+        if (!picked || busy)
             return;
+        const path = W.safePath(picked, Quickshell.env("HOME"));
+        if (!path) {
+            error = I18n.t("Use the picture's full path, like ~/Pictures/sea.jpg");
+            return;
+        }
         // A picture replaces a live wallpaper.
         LiveWallpaper.stop();
         busy = true;

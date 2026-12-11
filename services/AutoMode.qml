@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.config
 import qs.core
 import "../core/AutoMode.js" as A
+import "../core/Wallpaper.js" as W
 
 // Dark or light by itself (Config.theme.autoMode):
 //   sun        dark from sunset to sunrise (the weather location's times;
@@ -27,10 +28,10 @@ Singleton {
             Config.theme.mode = m;
     }
     function measure() {
-        const f = Wallpaper.current;
+        const f = W.safePath(Wallpaper.current, Quickshell.env("HOME"));
         if (how !== "wallpaper" || !f)
             return;
-        probe.command = ["sh", "-c", "command -v magick >/dev/null && exec magick \"$1\" -resize 64x64! -colorspace Gray -format '%[fx:mean]' info: 2>/dev/null; command -v convert >/dev/null && exec convert \"$1\" -resize 64x64! -colorspace Gray -format '%[fx:mean]' info: 2>/dev/null; exit 3", "sh", f.replace(/^file:\/\//, "")];
+        probe.command = ["sh", "-c", "command -v magick >/dev/null && exec magick \"$1\" -resize 64x64! -colorspace Gray -format '%[fx:mean]' info: 2>/dev/null; command -v convert >/dev/null && exec convert \"$1\" -resize 64x64! -colorspace Gray -format '%[fx:mean]' info: 2>/dev/null; exit 3", "sh", f];
         probe.running = false;
         probe.running = true;
     }

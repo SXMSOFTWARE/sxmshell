@@ -298,8 +298,7 @@ end)
 -- Windows programs (Wine, SxMcellar): their fades, drag images and splash
 -- screens are short-lived see-through windows. Hyprland's open and close
 -- animations, shadows and blur behind them left dark edges and ghosts.
--- They float: when Hyprland tiles one, Wine keeps the place it asked for
--- and clicks land beside the pointer (FL Studio, unless fullscreen).
+-- They stay tiled: floating, Wine sized them over the bar and the dock.
 try("window rule wine", function()
     if type(hl.window_rule) ~= "function" then
         error("this Hyprland has no hl.window_rule", 0)
@@ -307,7 +306,6 @@ try("window rule wine", function()
     hl.window_rule({
         name      = "sxmshell-wine",
         match     = { class = "^(.*\\.[Ee][Xx][Ee])$" },
-        float     = true,
         no_anim   = true,
         no_blur   = true,
         no_shadow = true,

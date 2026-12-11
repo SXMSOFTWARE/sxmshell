@@ -265,9 +265,14 @@ needs a run on Hyprland.
   as running, and stopped before winetricks runs.
 - Windows programs (Wine, SxMcellar) open and close without Hyprland's
   animations, shadow and blur (`sxmshell.lua` / `sxmshell.conf`): FL
-  Studio's fades and drag images left dark edges and ghosts. They also
-  float, since a tiled Wine window kept the place it asked for and clicks
-  landed beside the pointer. Not yet tried on a real desktop.
+  Studio's fades and drag images left dark edges and ghosts. They stay
+  tiled: floating, Wine sized FL Studio over the bar and the dock, and
+  clicks still landed beside the pointer.
+- SxMcellar: **virtual desktop `auto`** sizes Wine's desktop window to the
+  free part of the focused screen (the screen less the bar and the dock,
+  any resolution or scale). Programs then draw inside one window and place
+  their own menus, for clicks that land a row off under Hyprland. Not yet
+  tried on a real desktop.
 - SxMcellar: Edge WebView2 is told it runs on Windows 7 (only
   `msedgewebview2.exe`, set once when it is installed), for FL Studio's
   empty white panel window. Not yet tried on a real desktop.

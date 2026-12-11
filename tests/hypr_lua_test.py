@@ -138,7 +138,8 @@ class Integration(unittest.TestCase):
         self.assertEqual(len(rules), 1)
         r = rules[0]
         self.assertEqual(r["match"], {"class": "^(.*\\.[Ee][Xx][Ee])$"})
-        self.assertTrue(r["float"] and r["no_anim"] and r["no_blur"] and r["no_shadow"])
+        self.assertTrue(r["no_anim"] and r["no_blur"] and r["no_shadow"])
+        self.assertFalse(r.get("float"))
 
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)

@@ -30,7 +30,7 @@ BarButton {
             radius: 4
             color: Theme.colors.accent
             SequentialAnimation on opacity {
-                running: Recorder.recording
+                running: Recorder.recording && Theme.anim.running
                 loops: Animation.Infinite
                 NumberAnimation {
                     to: 0.35

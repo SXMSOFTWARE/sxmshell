@@ -15,6 +15,10 @@ Rectangle {
     implicitWidth: content.implicitWidth + 2 * Theme.spacing.lg
     implicitHeight: 32
     radius: Theme.shape.medium
+    scale: layer.pressScale
+    Behavior on scale {
+        PressMotion {}
+    }
     color: primary ? Theme.colors.onSurface : Theme.colors.surfaceContainerHighest
     border.width: primary ? 0 : 1
     border.color: Theme.alpha(Theme.colors.onSurface, 0.10)
@@ -41,6 +45,7 @@ Rectangle {
     }
 
     StateLayer {
+        id: layer
         disabled: root.busy
         tint: root.primary ? Theme.colors.surface : Theme.colors.onSurface
         onClicked: root.clicked()

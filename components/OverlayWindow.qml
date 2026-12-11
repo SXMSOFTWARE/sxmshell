@@ -28,7 +28,7 @@ WlrLayershell {
     property var pinnedScreen: Compositor.focusedScreen
 
     // How long the window stays mapped after closing: the close animation.
-    property int hideAfter: Theme.anim.medium + 20
+    property int hideAfter: Math.max(Theme.anim.medium, Theme.anim.exit) + 20
     // A right click outside the content reports where it was (a context
     // menu moves there) instead of closing.
     property bool rightClickMoves: false

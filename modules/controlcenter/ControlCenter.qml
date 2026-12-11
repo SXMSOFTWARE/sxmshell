@@ -46,8 +46,18 @@ OverlayWindow {
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         clip: true
 
-        opacity: root.open ? 1 : 0
-        scale: root.open ? 1 : 0.94
+        PopupMotion {
+            id: motion
+            shown: root.open
+            from: root.barBottom ? "bottom" : "top"
+            closedScale: 0.94
+        }
+        opacity: motion.opacity
+        scale: motion.scale
+        transform: Translate {
+            x: motion.x
+            y: motion.y
+        }
         transformOrigin: root.barBottom ? Item.BottomRight : Item.TopRight
 
         DripEdge {
@@ -56,18 +66,6 @@ OverlayWindow {
             visible: active && !root.barBottom
         }
 
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.anim.medium
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.anim.medium
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.anim.emphasizedDecel
-            }
-        }
         Behavior on height {
             NumberAnimation {
                 duration: Theme.anim.medium

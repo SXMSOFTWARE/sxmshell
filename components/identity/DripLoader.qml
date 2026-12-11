@@ -44,7 +44,7 @@ Item {
     }
 
     SequentialAnimation {
-        running: root.running && root.visible && Theme.anim.enabled
+        running: root.running && root.visible && Theme.anim.running
         loops: Animation.Infinite
         NumberAnimation { target: root; property: "grow"; from: 0.2; to: 1; duration: Theme.duration(520); easing.type: Easing.InOutSine }
         ParallelAnimation {

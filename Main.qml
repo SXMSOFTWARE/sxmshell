@@ -3,6 +3,7 @@ import Quickshell
 import qs.config
 import qs.core
 import qs.services
+import qs.themes
 
 // Composition root. Each top-level module is instantiated through SafeModule,
 // so one module failing to load (missing optional dependency, syntax error
@@ -14,6 +15,12 @@ import qs.services
 // the fast profile; the launcher and the control center in all but the
 // lowest. Free memory lets go of every closed one at once.
 Scope {
+    // Endless animations rest while away or in a game.
+    Binding {
+        target: Theme
+        property: "paused"
+        value: Performance.sleeping || GameMode.active
+    }
     SafeModule {
         source: Qt.resolvedUrl("modules/background/Background.qml")
     }

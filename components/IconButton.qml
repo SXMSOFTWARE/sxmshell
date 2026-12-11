@@ -23,6 +23,10 @@ Rectangle {
     implicitWidth: size
     implicitHeight: size
     radius: Math.min(Theme.shape.medium, Math.min(width, height) / 2)
+    scale: layer.pressScale
+    Behavior on scale {
+        PressMotion {}
+    }
     color: toggled ? Theme.colors.surfaceContainerHighest : baseColor
 
     Behavior on color {

@@ -72,22 +72,20 @@ OverlayWindow {
         border.width: 1
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         focus: true
-        opacity: root.open ? 1 : 0
-        scale: root.open ? 1 : 0.96
+        PopupMotion {
+            id: motion
+            shown: root.open
+            from: root.barBottom ? "bottom" : "top"
+            closedScale: 0.96
+        }
+        opacity: motion.opacity
+        scale: motion.scale
+        transform: Translate {
+            x: motion.x
+            y: motion.y
+        }
         transformOrigin: root.barBottom ? Item.Bottom : Item.Top
 
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.anim.medium
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.anim.medium
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.anim.curve
-            }
-        }
 
         Keys.onEscapePressed: ShellState.calendarOpen = false
         Keys.onLeftPressed: root.shift(-1)

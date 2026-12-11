@@ -20,6 +20,10 @@ Rectangle {
 
     implicitHeight: 52
     radius: Theme.shape.medium
+    scale: layer.pressScale
+    Behavior on scale {
+        PressMotion {}
+    }
     color: active ? Theme.colors.surfaceContainerHighest : Theme.colors.surfaceContainer
     border.width: 1
     border.color: Theme.alpha(Theme.colors.onSurface, active ? 0.10 : 0.06)
@@ -74,6 +78,7 @@ Rectangle {
     }
 
     StateLayer {
+        id: layer
         anchors.rightMargin: root.hasDetails ? 32 : 0
         disabled: root.unavailable
         onClicked: root.toggled()

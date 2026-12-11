@@ -128,14 +128,21 @@ ColumnLayout {
                 }
             }
 
-            Repeater {
-                model: NG.visible(group.modelData, group.open)
+            // Folding open or shut, and a card leaving, change the height
+            // smoothly.
+            Collapse {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.xs
 
-                NotificationCard {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    notification: modelData
-                    compact: true
+                Repeater {
+                    model: NG.visible(group.modelData, group.open)
+
+                    NotificationCard {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        notification: modelData
+                        compact: true
+                    }
                 }
             }
 

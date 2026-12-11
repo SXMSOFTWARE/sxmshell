@@ -2733,4 +2733,67 @@ test("Perf.field and mb read /proc/self/status", () => {
     assert.strictEqual(PF.mb(-1), "");
 });
 
+// ---- Motion (core/Motion.js) ------------------------------------------------
+const MO = tryLoad("core/Motion.js");
+test("Motion.js loads", () => assert.ok(!MO.__error, MO.__error));
+test("Motion.effective: reduce motion turns it off, power saving keeps it calm", () => {
+    assert.strictEqual(MO.effective("lively", false, false), "lively");
+    assert.strictEqual(MO.effective("lively", true, false), "off");
+    assert.strictEqual(MO.effective("lively", false, true), "calm");
+    assert.strictEqual(MO.effective("off", false, true), "off");
+    assert.strictEqual(MO.effective("bouncy", false, false), "standard");
+});
+test("Motion.ms: profile and speed scale durations; off and 0 mean none", () => {
+    assert.strictEqual(MO.ms(300, "standard", 1, 1), 300);
+    assert.strictEqual(MO.ms(300, "standard", 2, 1), 150);
+    assert.strictEqual(MO.ms(300, "calm", 1, 1), 240);
+    assert.strictEqual(MO.ms(300, "lively", 1, 1), 345);
+    assert.strictEqual(MO.ms(300, "off", 1, 1), 0);
+    assert.strictEqual(MO.ms(300, "standard", 0, 1), 0);
+    assert.strictEqual(MO.ms(300, "standard", 1, 4), 1200);
+});
+test("Motion: leaving is quicker, lively springs in, travel follows the profile", () => {
+    assert.strictEqual(MO.exitMs(300), 210);
+    assert.strictEqual(MO.enterCurve("lively").join(), MO.CURVES.spring.join());
+    assert.strictEqual(MO.enterCurve("calm").join(), MO.CURVES.emphasizedDecel.join());
+    assert.strictEqual(MO.travel("calm", 24), 12);
+    assert.strictEqual(MO.travel("off", 24), 0);
+    for (const k in MO.CURVES)
+        assert.strictEqual(MO.CURVES[k].length, 6, k);
+});
+test("Motion: popup look along the way", () => {
+    assert.strictEqual(MO.opacityAt(0), 0);
+    assert.strictEqual(MO.opacityAt(1), 1);
+    assert.strictEqual(MO.opacityAt(1.1), 1);
+    assert.strictEqual(MO.scaleAt(0, 0.94), 0.94);
+    assert.strictEqual(MO.scaleAt(1, 0.94), 1);
+    assert.strictEqual(MO.offsetAt(0, "top", 20).y, -20);
+    assert.strictEqual(MO.offsetAt(0, "bottom", 20).y, 20);
+    assert.strictEqual(MO.offsetAt(0.5, "right", 20).x, 10);
+    assert.strictEqual(MO.offsetAt(1, "left", 20).x, 0);
+    assert.strictEqual(MO.offsetAt(0, "center", 20).y, 0);
+});
+test("no hand-picked Out/In easing in modules and components (use Theme.anim curves)", () => {
+    const fs = require("fs"), path = require("path");
+    const bad = [];
+    const walk = d => {
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            const f = path.join(d, e.name);
+            if (e.isDirectory()) {
+                if (f.endsWith(path.join("components", "mascot")) || f.endsWith(path.join("components", "identity")))
+                    continue;
+                walk(f);
+            } else if (f.endsWith(".qml")) {
+                fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => {
+                    if (/Easing\.(Out|In)[A-Z]/.test(l) && !/motion-ok/.test(l))
+                        bad.push(f + ":" + (i + 1));
+                });
+            }
+        }
+    };
+    walk(path.join(__dirname, "..", "modules"));
+    walk(path.join(__dirname, "..", "components"));
+    assert.strictEqual(bad.join(" "), "");
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

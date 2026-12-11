@@ -74,7 +74,8 @@ OverlayWindow {
         Behavior on scale {
             NumberAnimation {
                 duration: Theme.anim.medium
-                easing.type: Easing.OutCubic
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.anim.emphasizedDecel
             }
         }
 

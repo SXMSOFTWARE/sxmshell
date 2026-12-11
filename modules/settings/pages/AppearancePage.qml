@@ -522,6 +522,16 @@ ColumnLayout {
         title: I18n.t("Motion and character")
 
         SettingRow {
+            label: I18n.t("Shell motion")
+            description: Config.accessibility.reduceMotion ? I18n.t("Off while Reduce motion is on (Accessibility)") : (Theme.saving && Config.theme.motion !== "off" ? I18n.t("Calm while on battery (System → Performance and memory)") : I18n.t("How panels and popups come and go"))
+            Choice {
+                objectName: "motionProfile"
+                options: [{ id: "off", label: I18n.t("Off") }, { id: "calm", label: I18n.t("Calm") }, { id: "standard", label: I18n.t("Standard") }, { id: "lively", label: I18n.t("Lively") }]
+                value: Config.theme.motion
+                onPicked: id => Config.theme.motion = id
+            }
+        }
+        SettingRow {
             label: I18n.t("Animation speed")
             description: I18n.t("0 turns animations off")
             NumberSlider {

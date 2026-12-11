@@ -335,6 +335,19 @@ needs a run on Hyprland.
 - **Faster start**: Settings, the calendar, clipboard history, the
   wallpaper picker, updates, the overview and the welcome screen are built
   the first time they open and dropped a minute after they close.
+- **Shell motion** (Settings → Appearance → Motion and character): Off,
+  Calm, Standard (default) or Lively. Every panel and popup (control
+  center, launcher, calendar, notification center, power menu, clipboard,
+  wallpaper picker) now comes and goes the same way: it slides a little
+  from where it opens and decelerates in, and leaves quicker, accelerating
+  away; Lively adds a small spring. Reduce motion turns it off, and on
+  battery (with Save power on) it stays calm.
+- Buttons, chips and tiles give a little when pressed; notifications slide
+  out when closed or when they time out, and a group in the history folds
+  open and shut smoothly; launcher and clipboard rows come in one after
+  another; the workspace line stretches as it moves to the next workspace.
+- Endless animations (the busy spinner, the recording dot, the drip
+  loader) stop while the screen is locked or off and in game mode.
 - **Memory profile** (Settings → System → Performance and memory): Fast
   keeps the control center, launcher and the rarer windows built; Balanced
   (default) builds the control center and launcher ahead but drops closed

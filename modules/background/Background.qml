@@ -118,7 +118,8 @@ Scope {
             enabled: !instant
             NumberAnimation {
                 duration: Theme.anim.slow * 2
-                easing.type: Easing.OutCubic
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.anim.standard
             }
         }
     }

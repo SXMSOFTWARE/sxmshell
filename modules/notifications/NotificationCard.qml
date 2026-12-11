@@ -33,6 +33,49 @@ Rectangle {
 
     signal expired
 
+    // Leaving: slides out (towards leaveTo: 1 right, -1 left) and fades,
+    // then does what was asked; others move up after.
+    property int leaveTo: 1
+    property bool leaving: false
+    function leave(then) {
+        if (leaving)
+            return;
+        if (!Theme.anim.enabled) {
+            then();
+            return;
+        }
+        leaving = true;
+        leaveAnim.then = then;
+        leaveAnim.start();
+    }
+    transform: Translate {
+        id: slide
+    }
+    ParallelAnimation {
+        id: leaveAnim
+        property var then: null
+        NumberAnimation {
+            target: slide
+            property: "x"
+            to: root.leaveTo * Math.min(root.width * 0.5, 160)
+            duration: Theme.anim.exit
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.anim.exitCurve
+        }
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            to: 0
+            duration: Theme.anim.exit
+        }
+        onFinished: {
+            const f = then;
+            then = null;
+            if (f)
+                f();
+        }
+    }
+
     implicitHeight: layout.implicitHeight + Theme.spacing.md * 2
     radius: Theme.shape.large
     color: popup ? Theme.colors.popup : Theme.colors.surfaceContainer
@@ -55,7 +98,7 @@ Rectangle {
             const t = root.notification?.expireTimeout ?? -1;
             return t <= 0 ? Config.notifications.timeout : t < 100 ? t * 1000 : t;
         }
-        onTriggered: root.expired()
+        onTriggered: root.leave(() => root.expired())
     }
 
     MouseArea {
@@ -63,14 +106,14 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         onClicked: mouse => {
             if (mouse.button === Qt.MiddleButton) {
-                Notifications.dismiss(root.notification);
+                root.leave(() => Notifications.dismiss(root.notification));
                 return;
             }
             const def = root.notification?.actions?.find(a => a.identifier === "default");
             if (def)
                 def.invoke();
             else if (root.popup)
-                root.expired();
+                root.leave(() => root.expired());
         }
     }
 
@@ -162,7 +205,7 @@ Rectangle {
                 icon: "close"
                 size: 24
                 iconSize: 16
-                onClicked: Notifications.dismiss(root.notification)
+                onClicked: root.leave(() => Notifications.dismiss(root.notification))
             }
         }
 

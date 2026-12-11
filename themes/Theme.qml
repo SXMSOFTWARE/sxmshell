@@ -7,6 +7,7 @@ import qs.config
 import "ColorUtils.js" as ColorUtils
 import "Presets.js" as Presets
 import "Material.js" as Material
+import "../core/Motion.js" as Motion
 
 // The single source of visual truth. Components read colours, shape,
 // spacing, typography and motion from here; nothing hard-codes them.
@@ -100,18 +101,32 @@ Singleton {
         readonly property int display: Math.round(44 * scale)
     }
 
+    // Endless animations (spinners, recording dot, visualizer) stop while
+    // this is true; Main.qml sets it from Performance / game mode.
+    property bool paused: false
+
     readonly property QtObject anim: QtObject {
-        readonly property real speed: root.reduceMotion ? 0 : Math.max(0, Config.theme.animationSpeed)
+        // off | calm | standard | lively, after reduce motion and battery.
+        readonly property string motion: Motion.effective(Config.theme.motion, root.reduceMotion, root.saving)
+        readonly property real speed: Motion.speed(motion, Config.theme.animationSpeed)
         readonly property bool enabled: speed > 0
+        // Endless animations run only while this is true.
+        readonly property bool running: enabled && !root.paused
         readonly property int fast: root.duration(120)
         readonly property int medium: root.duration(240)
         readonly property int slow: root.duration(420)
-        // One ease-out curve for everything that moves (cubic-bezier
-        // control points); `exit` only for things leaving the screen.
+        // Popups and panels: arriving, and (quicker) leaving.
+        readonly property int enter: root.duration(320)
+        readonly property int exit: Motion.exitMs(enter)
+        // How far a popup slides in, in pixels.
+        readonly property real travel: Motion.travel(motion, 18)
+        // One ease-out curve for small things that move or resize.
         readonly property var curve: [0.22, 1, 0.36, 1, 1, 1]
-        readonly property var standard: curve
-        readonly property var emphasizedDecel: curve
-        readonly property var emphasizedAccel: [0.4, 0, 1, 1, 1, 1]
+        readonly property var standard: Motion.CURVES.standard
+        readonly property var emphasizedDecel: Motion.CURVES.emphasizedDecel
+        readonly property var emphasizedAccel: Motion.CURVES.emphasizedAccel
+        readonly property var enterCurve: Motion.enterCurve(motion)
+        readonly property var exitCurve: Motion.exitCurve(motion)
     }
 
     readonly property QtObject elevation: QtObject {
@@ -127,10 +142,10 @@ Singleton {
         return v > 0 ? v : 1;
     }
 
-    // Animation length: scales with theme.animationSpeed (0 = no animation).
+    // Animation length: scales with the motion profile and
+    // theme.animationSpeed (0 = no animation).
     function duration(ms) {
-        const s = reduceMotion ? 0 : Math.max(0, Config.theme.animationSpeed);
-        return s <= 0 ? 0 : Math.round(ms * timeScale / s);
+        return Motion.ms(ms, anim.motion, Config.theme.animationSpeed, timeScale);
     }
 
     // How long something stays on screen (peek, OSD, island notification).

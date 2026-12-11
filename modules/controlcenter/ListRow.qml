@@ -60,7 +60,7 @@ Rectangle {
             size: 20
             color: Theme.colors.onSurfaceVariant
             RotationAnimation on rotation {
-                running: root.busy
+                running: root.busy && root.visible && Theme.anim.running
                 from: 0
                 to: 360
                 duration: 900

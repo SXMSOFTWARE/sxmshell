@@ -24,6 +24,7 @@ Every color, radius, spacing value, font and animation in SxMshell comes from
   "applyCompositorBlur": false,  // push blur values to Hyprland with hyprctl
   "shadow": 0.3,              // 0 disables shadows
   "animationSpeed": 1.0,      // 2 = twice as fast, 0 = no animations
+  "motion": "standard",       // off | calm | standard | lively
   "fontFamily": "Inter", "monoFamily": "JetBrains Mono",
   "iconFamily": "Material Symbols Rounded", "fontScale": 1.0
 }
@@ -81,8 +82,12 @@ Other tokens:
 Theme.shape.small / medium / large / extraLarge / full
 Theme.spacing.xxs xs sm md lg xl xxl            // 2 4 8 12 16 24 32
 Theme.font.family / mono / icon; small label body title headline display
-Theme.anim.fast / medium / slow                 // durations scaled by animationSpeed
+Theme.anim.fast / medium / slow                 // durations scaled by the motion profile and animationSpeed
+Theme.anim.enter / exit                         // popups arriving / leaving (exit = 0.7 x enter)
 Theme.anim.standard / emphasizedDecel / emphasizedAccel   // M3 bezier curves
+Theme.anim.enterCurve / exitCurve               // emphasized, or a small spring with "lively"
+Theme.anim.travel                               // how far a popup slides in (px)
+Theme.anim.running                              // false while away / in game mode: stop endless animations
 Theme.alpha(color, 0.5), Theme.mix(a, b, t)
 ```
 
@@ -133,6 +138,19 @@ Rectangle {
     radius: Theme.shape.large
     color: Theme.colors.surfaceContainer
     Behavior on color { ColorAnimation { duration: Theme.anim.medium } }
+
+A panel or popup takes the shared motion instead of its own Behaviors:
+
+    PopupMotion { id: motion; shown: root.open; from: "top" }
+    opacity: motion.opacity
+    scale: motion.scale
+    transform: Translate { x: motion.x; y: motion.y }
+
+`Collapse` animates a column's height, `Stagger` lets list rows come in one
+after another, and `scale: layer.pressScale` with `Behavior on scale
+{ PressMotion {} }` gives a button a press feedback. Hand-picked
+`Easing.Out…`/`Easing.In…` curves are refused by the unit tests (the mascot
+and identity animations aside).
 
     StyledText { text: "Hello"; color: Theme.colors.onSurface }   // StyledText already
     Icon { icon: "wifi"; filled: true; color: Theme.colors.primary } // uses theme fonts

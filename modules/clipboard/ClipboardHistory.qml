@@ -109,19 +109,17 @@ OverlayWindow {
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         clip: true
 
-        opacity: root.open ? 1 : 0
-        scale: root.open ? 1 : 0.96
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.anim.medium
-            }
+        PopupMotion {
+            id: motion
+            shown: root.open
+            from: "top"
+            closedScale: 0.96
         }
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.anim.medium
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.anim.emphasizedDecel
-            }
+        opacity: motion.opacity
+        scale: motion.scale
+        transform: Translate {
+            x: motion.x
+            y: motion.y
         }
 
         MouseArea {
@@ -242,6 +240,16 @@ OverlayWindow {
                     required property int index
                     readonly property string kind: modelData.image ? "image" : C.kind(modelData.text)
                     readonly property string thumb: Clipboard.thumbs[modelData.id] || ""
+
+                    Stagger {
+                        id: stagger
+                        index: entry.index
+                        play: root.open
+                    }
+                    opacity: stagger.opacity
+                    transform: Translate {
+                        y: stagger.y
+                    }
 
                     width: list.width
                     height: modelData.image ? 68 : 40

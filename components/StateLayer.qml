@@ -9,6 +9,9 @@ MouseArea {
     property color tint: Theme.colors.onSurface
     property real radius: parent?.radius ?? 0
     property bool disabled: false
+    // Bind the shape's scale to this for a small press feedback:
+    //     scale: layer.pressScale  (Behavior on scale { PressMotion {} })
+    readonly property real pressScale: pressed && !disabled && Theme.anim.enabled ? 0.97 : 1
 
     anchors.fill: parent
     hoverEnabled: true

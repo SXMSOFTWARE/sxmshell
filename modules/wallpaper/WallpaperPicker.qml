@@ -99,21 +99,17 @@ OverlayWindow {
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         clip: true
 
-        opacity: root.open ? 1 : 0
-        transform: Translate {
-            y: root.open ? 0 : 16
-            Behavior on y {
-                NumberAnimation {
-                    duration: Theme.anim.medium
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.anim.emphasizedDecel
-                }
-            }
+        PopupMotion {
+            id: motion
+            shown: root.open
+            from: "bottom"
+            closedScale: 0.95
         }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.anim.medium
-            }
+        opacity: motion.opacity
+        scale: motion.scale
+        transform: Translate {
+            x: motion.x
+            y: motion.y
         }
 
         MouseArea {

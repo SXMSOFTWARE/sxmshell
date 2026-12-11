@@ -115,19 +115,17 @@ OverlayWindow {
         anchors.centerIn: parent
         spacing: Theme.spacing.xl
 
-        opacity: root.open ? 1 : 0
-        scale: root.open ? 1 : 0.97
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.anim.medium
-            }
+        PopupMotion {
+            id: motion
+            shown: root.open
+            from: "center"
+            closedScale: 0.97
         }
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.anim.medium
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.anim.emphasizedDecel
-            }
+        opacity: motion.opacity
+        scale: motion.scale
+        transform: Translate {
+            x: motion.x
+            y: motion.y
         }
 
         StyledText {

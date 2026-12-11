@@ -115,7 +115,8 @@ OverlayWindow {
             enabled: root.inkReveal
             NumberAnimation {
                 duration: Theme.duration(root.open ? 560 : 260)
-                easing.type: root.open ? Easing.OutCubic : Easing.InCubic
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.open ? Theme.anim.emphasizedDecel : Theme.anim.emphasizedAccel
             }
         }
     }
@@ -136,19 +137,17 @@ OverlayWindow {
         border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
         clip: true
 
-        opacity: root.open ? 1 : 0
-        scale: root.open ? 1 : 0.96
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.anim.medium
-            }
+        PopupMotion {
+            id: motion
+            shown: root.open
+            from: "top"
+            closedScale: 0.96
         }
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.anim.medium
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.anim.emphasizedDecel
-            }
+        opacity: motion.opacity
+        scale: motion.scale
+        transform: Translate {
+            x: motion.x
+            y: motion.y
         }
 
         layer.enabled: root.inkReveal && ink.progress < 1
@@ -466,6 +465,16 @@ OverlayWindow {
                     required property var modelData
                     required property int index
                     readonly property bool current: GridView.isCurrentItem
+
+                    Stagger {
+                        id: stagger
+                        index: entry.index
+                        play: root.open
+                    }
+                    opacity: stagger.opacity
+                    transform: Translate {
+                        y: stagger.y
+                    }
 
                     width: list.cellWidth
                     height: list.cellHeight

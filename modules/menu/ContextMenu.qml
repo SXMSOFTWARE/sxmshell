@@ -40,7 +40,8 @@ OverlayWindow {
         property: "pop"
         to: 1
         duration: Theme.anim.fast
-        easing.type: Easing.OutCubic
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.anim.enterCurve
     }
     NumberAnimation {
         id: popOut
@@ -48,7 +49,8 @@ OverlayWindow {
         property: "pop"
         to: 0
         duration: Theme.anim.fast
-        easing.type: Easing.OutCubic
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.anim.exitCurve
     }
 
     readonly property var level: Menus.level

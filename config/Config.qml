@@ -301,6 +301,8 @@ Singleton {
                 property real shadow: 0.3
                 // Multiplier: 2 = twice as fast, 0 = no animations.
                 property real animationSpeed: 1.0
+                // off | calm | standard | lively (Settings -> Appearance).
+                property string motion: "standard"
                 property string fontFamily: "Inter"
                 property string monoFamily: "JetBrains Mono"
                 property string iconFamily: "Material Symbols Rounded"

@@ -247,7 +247,8 @@ WlrLayershell {
         Behavior on x {
             NumberAnimation {
                 duration: Theme.anim.medium
-                easing.type: Easing.OutCubic
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.anim.emphasizedDecel
             }
         }
         onCloseRequested: root.drawerOpen = false

@@ -84,6 +84,7 @@ WlrLayershell {
                 width: column.width
                 notification: modelData
                 popup: true
+                leaveTo: root.pos.endsWith("left") ? -1 : 1
                 onExpired: Notifications.hidePopup(modelData)
             }
         }

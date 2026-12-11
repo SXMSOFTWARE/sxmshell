@@ -84,8 +84,10 @@ Item {
         }
     }
 
-    // Accent underline under the active workspace; slides between cells.
+    // Accent underline under the active workspace: slides between cells,
+    // the leading edge first, so it stretches on the way and settles.
     Rectangle {
+        id: line
         readonly property Item target: {
             for (let i = 0; i < cells.count; i++) {
                 const c = cells.itemAt(i);
@@ -94,19 +96,44 @@ Item {
             }
             return null;
         }
+        readonly property real cx: target ? row.x + target.x + target.width / 2 : 0
+        property real lx: 0
+        property real rx: 0
+        property bool forward: true
+        property bool ready: false
+        onCxChanged: {
+            forward = cx >= (lx + rx) / 2;
+            lx = cx - 5;
+            rx = cx + 5;
+        }
+        Component.onCompleted: {
+            lx = cx - 5;
+            rx = cx + 5;
+            Qt.callLater(() => line.ready = true);
+        }
+
         visible: target !== null && target.visible
-        width: 10
+        x: lx
+        width: Math.max(10, rx - lx)
         height: 2
         radius: 1
         color: Theme.colors.accent
         y: row.y + row.height / 2 + 9
-        x: target ? row.x + target.x + (target.width - width) / 2 : 0
 
-        Behavior on x {
+        Behavior on lx {
+            enabled: line.ready
             NumberAnimation {
-                duration: Theme.anim.medium
+                duration: line.forward ? Theme.anim.medium * 1.3 : Theme.anim.medium * 0.7
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.anim.curve
+                easing.bezierCurve: Theme.anim.standard
+            }
+        }
+        Behavior on rx {
+            enabled: line.ready
+            NumberAnimation {
+                duration: line.forward ? Theme.anim.medium * 0.7 : Theme.anim.medium * 1.3
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.anim.standard
             }
         }
     }

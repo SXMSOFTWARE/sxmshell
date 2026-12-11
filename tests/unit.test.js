@@ -1108,6 +1108,33 @@ test("i18n/tr.json: parses and has no problems", () => {
     assert.deepStrictEqual(plain(I18N.problems(t)), []);
 });
 
+test("i18n/tr.json: every I18n.t(\"...\") string in the shell has a Turkish entry", () => {
+    const root = path.join(__dirname, "..");
+    const t = JSON.parse(fs.readFileSync(path.join(root, "i18n", "tr.json"), "utf8"));
+    // Names, units, paths and samples that read the same in Turkish.
+    const same = new Set(["cpu", "gpu", "Bluetooth", "100%", "paru", "yay", "satty", "swappy", "SxMlock", "SxMshell", "Linux", "Hyprland",
+        "0°", "90°", "180°", "270°", "#dc143c", "pywal / wallust", "°C, km/h", "°F, mph",
+        "~/.config/hypr/sxmshell-monitors.conf", "~/.cache/wal/colors.json", "~/schemes/gruvbox-dark.yaml"]);
+    const missing = [];
+    const walk = dir => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+            if (e.name.startsWith(".") || e.name === "tests" || e.name === "node_modules") continue;
+            const f = path.join(dir, e.name);
+            if (e.isDirectory()) { walk(f); continue; }
+            if (!/\.(qml|js)$/.test(e.name)) continue;
+            const re = /I18n\.t\("((?:[^"\\]|\\.)*)"/g;
+            const text = fs.readFileSync(f, "utf8");
+            let m;
+            while ((m = re.exec(text))) {
+                const k = JSON.parse('"' + m[1] + '"');
+                if (!(k in t) && !same.has(k)) missing.push(path.relative(root, f) + ": " + k);
+            }
+        }
+    };
+    walk(root);
+    assert.deepStrictEqual(missing, []);
+});
+
 // ---- Widgets (core/Widgets.js) ----------------------------------------------
 const WG = tryLoad("core/Widgets.js");
 test("Widgets.js loads", () => assert.ok(!WG.__error, WG.__error));
@@ -2731,6 +2758,20 @@ test("Perf.field and mb read /proc/self/status", () => {
     assert.strictEqual(PF.mb(1536), "1.5 MB");
     assert.strictEqual(PF.mb(10240), "10 MB");
     assert.strictEqual(PF.mb(-1), "");
+});
+
+// ---- Fonts (core/Fonts.js) -------------------------------------------------
+const FO = tryLoad("core/Fonts.js");
+test("Fonts.js loads", () => assert.ok(!FO.__error, FO.__error));
+test("Fonts.missing: case-blind, in order, no blanks or repeats", () => {
+    assert.strictEqual(FO.missing(["inter", "Noto Sans"], ["Inter", "Material Symbols Rounded", "", "Material Symbols Rounded"]).join("|"), "Material Symbols Rounded");
+    assert.strictEqual(FO.missing([], ["Inter"]).join("|"), "Inter");
+    assert.strictEqual(FO.missing(null, null).length, 0);
+});
+test("Fonts.packageFor: the Arch package for the default fonts", () => {
+    assert.strictEqual(FO.packageFor("Material Symbols Outlined"), "ttf-material-symbols-variable-git");
+    assert.strictEqual(FO.packageFor("Inter"), "inter-font");
+    assert.strictEqual(FO.packageFor("Comic Sans"), "");
 });
 
 // ---- Motion (core/Motion.js) ------------------------------------------------

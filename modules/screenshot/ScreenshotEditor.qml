@@ -278,7 +278,7 @@ WlrLayershell {
         text: Math.round(root.sel.width * root.dpr) + " × " + Math.round(root.sel.height * root.dpr)
         color: Theme.colors.onSurface
         font.family: Theme.font.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.font.label
         style: Text.Outline
         styleColor: Theme.alpha(Theme.colors.scrim, 0.7)
     }
@@ -392,7 +392,7 @@ WlrLayershell {
         radius: Theme.shape.large
         color: Theme.colors.popup
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
 
         MouseArea {
             anchors.fill: parent
@@ -414,7 +414,7 @@ WlrLayershell {
                 ]
                 IconButton {
                     required property var modelData
-                    size: 32
+                    size: Theme.size.control
                     icon: modelData.icon
                     tooltip: modelData.tip
                     toggled: root.tool === modelData.id
@@ -439,7 +439,7 @@ WlrLayershell {
                     radius: 10
                     color: root.palette[index]
                     border.width: root.colorIndex === index ? 2 : 1
-                    border.color: root.colorIndex === index ? Theme.colors.onSurface : Theme.alpha(Theme.colors.onSurface, 0.2)
+                    border.color: root.colorIndex === index ? Theme.colors.onSurface : Theme.hairline(0.2)
                     MouseArea {
                         anchors.fill: parent
                         anchors.margins: -4
@@ -457,25 +457,25 @@ WlrLayershell {
             }
 
             IconButton {
-                size: 32
+                size: Theme.size.control
                 icon: "undo"
                 tooltip: I18n.t("Undo (Ctrl+Z)")
                 onClicked: root.undo()
             }
             IconButton {
-                size: 32
+                size: Theme.size.control
                 icon: "content_copy"
                 tooltip: I18n.t("Copy (Ctrl+C)")
                 onClicked: root.finish("copy")
             }
             IconButton {
-                size: 32
+                size: Theme.size.control
                 icon: "save"
                 tooltip: I18n.t("Save (Ctrl+S)")
                 onClicked: root.finish("save")
             }
             IconButton {
-                size: 32
+                size: Theme.size.control
                 icon: "close"
                 tooltip: I18n.t("Cancel (Esc)")
                 onClicked: Screenshot.closeEditor()

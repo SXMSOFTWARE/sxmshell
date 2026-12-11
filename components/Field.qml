@@ -1,5 +1,4 @@
 import QtQuick
-import qs.components
 import qs.themes
 
 // Short text setting. Commits on Enter or when focus leaves.
@@ -22,7 +21,7 @@ Rectangle {
     radius: Theme.shape.medium
     color: Theme.colors.surfaceContainerLow
     border.width: 1
-    border.color: Theme.alpha(Theme.colors.onSurface, input.activeFocus ? 0.18 : 0.08)
+    border.color: Theme.hairline(input.activeFocus ? 0.18 : 0.08)
 
     TextInput {
         id: input

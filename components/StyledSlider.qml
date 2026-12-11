@@ -85,7 +85,7 @@ Slider {
         text: root.valueText
         color: Theme.colors.onSurfaceVariant
         font.family: Theme.font.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.font.label
         font.features: ({ "tnum": 1 })
     }
 }

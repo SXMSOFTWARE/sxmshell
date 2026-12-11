@@ -61,7 +61,7 @@ OverlayWindow {
             radius: parent.radius
         }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         clip: true
 
         opacity: root.open ? 1 : 0

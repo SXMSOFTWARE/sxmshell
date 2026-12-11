@@ -165,6 +165,12 @@ WlrLayershell {
             height: shape.h
             clip: true
 
+            // The glass light along the top; the silhouette draws its own outline.
+            GlassRim {
+                radius: body.radius
+                rim: false
+            }
+
             // Sees the pointer over the player's buttons too.
             HoverHandler {
                 onHoveredChanged: root.pointerOver(hovered)

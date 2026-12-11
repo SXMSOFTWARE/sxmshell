@@ -71,7 +71,7 @@ Rectangle {
         IconButton {
             visible: root.trailingIcon !== "" && !root.busy
             icon: root.trailingIcon
-            size: 34
+            size: Theme.size.control
             onClicked: root.trailingClicked()
         }
     }

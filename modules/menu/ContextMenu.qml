@@ -115,7 +115,7 @@ OverlayWindow {
         radius: Theme.shape.medium
         color: Theme.alpha(Theme.colors.surfaceContainer, Theme.panelOpacity)
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
 
         objectName: "menuCard"
         scale: 0.96 + 0.04 * root.pop

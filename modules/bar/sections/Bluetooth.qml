@@ -26,7 +26,7 @@ BarButton {
         anchors.verticalCenter: parent.verticalCenter
         text: BluetoothStatus.lowestBattery + "%"
         font.family: Theme.font.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.font.label
         color: Theme.colors.error
     }
 }

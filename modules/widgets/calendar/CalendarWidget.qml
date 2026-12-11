@@ -45,7 +45,7 @@ Item {
                     text: I18n.t(modelData)
                     color: Theme.colors.outline
                     font.family: Theme.font.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.font.small
                 }
             }
             Repeater {
@@ -69,7 +69,7 @@ Item {
                         text: day.modelData.day
                         color: day.modelData.today ? Theme.colors.surface : !day.modelData.inMonth ? Theme.alpha(Theme.colors.outline, 0.5) : day.modelData.weekend ? Theme.colors.onSurfaceVariant : Theme.colors.onSurface
                         font.family: Theme.font.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.font.label
                         font.weight: day.modelData.today ? Font.Medium : Font.Normal
                     }
                 }

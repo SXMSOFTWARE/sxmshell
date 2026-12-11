@@ -18,7 +18,7 @@ Card {
     level: 1
     radius: Theme.shape.large
     border.width: 1
-    border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+    border.color: Theme.hairline(0.06)
 
     // Mpris position does not notify on its own: poll while shown.
     Timer {
@@ -50,7 +50,7 @@ Card {
                 radius: width / 2
                 color: Theme.colors.surfaceContainerLowest
                 border.width: 1
-                border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+                border.color: Theme.hairline(0.08)
 
                 Repeater {
                     model: 4
@@ -62,7 +62,7 @@ Card {
                         radius: width / 2
                         color: "transparent"
                         border.width: 1
-                        border.color: Theme.alpha(Theme.colors.onSurface, 0.05 + index * 0.01)
+                        border.color: Theme.hairline(0.05 + index * 0.01)
                     }
                 }
                 Rectangle {
@@ -158,7 +158,7 @@ Card {
                     text: root.clock(root.position) + " / " + root.clock(root.length)
                     color: Theme.colors.outline
                     font.family: Theme.font.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.font.small
                 }
             }
         }
@@ -168,7 +168,7 @@ Card {
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "skip_previous"
-                size: 28
+                size: Theme.size.controlSm
                 iconSize: 18
                 onClicked: Media.previous()
             }
@@ -192,7 +192,7 @@ Card {
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "skip_next"
-                size: 28
+                size: Theme.size.controlSm
                 iconSize: 18
                 onClicked: Media.next()
             }

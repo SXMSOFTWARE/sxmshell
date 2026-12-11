@@ -42,7 +42,7 @@ GridView {
             radius: Theme.shape.medium
             color: Theme.colors.surfaceContainerHigh
             border.width: cell.current || cell.focused ? 2 : 1
-            border.color: cell.current ? Theme.colors.onSurface : cell.focused ? Theme.alpha(Theme.colors.onSurface, 0.5) : Theme.alpha(Theme.colors.onSurface, 0.08)
+            border.color: cell.current ? Theme.colors.onSurface : cell.focused ? Theme.alpha(Theme.colors.onSurface, 0.5) : Theme.hairline(0.08)
             clip: true
             opacity: cell.modelData.supported ? 1 : 0.5
 

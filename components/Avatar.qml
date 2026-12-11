@@ -32,7 +32,7 @@ Item {
         radius: width / 2
         color: "transparent"
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.10)
+        border.color: Theme.hairline(0.10)
     }
 
     Mascot {

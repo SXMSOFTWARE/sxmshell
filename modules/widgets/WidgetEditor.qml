@@ -111,7 +111,7 @@ WlrLayershell {
             radius: Theme.shape.extraLarge
             color: "transparent"
             border.width: 2
-            border.color: move.drag.active || resize.pressed ? Theme.colors.accent : Theme.alpha(Theme.colors.onSurface, 0.5)
+            border.color: move.drag.active || resize.pressed ? Theme.colors.accent : Theme.hairline(0.5)
 
             function commit() {
                 Widgets.place(modelData.id, { x: x, y: y, width: width, height: height }, root.width, root.height);
@@ -146,7 +146,7 @@ WlrLayershell {
                 radius: 12
                 color: root.armed === box.modelData.id ? Theme.colors.accent : Theme.colors.surfaceContainerHighest
                 border.width: 1
-                border.color: Theme.alpha(Theme.colors.onSurface, 0.2)
+                border.color: Theme.hairline(0.2)
                 Icon {
                     anchors.centerIn: parent
                     icon: "close"
@@ -210,7 +210,7 @@ WlrLayershell {
             radius: parent.radius
         }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
 
         Row {
             id: bar

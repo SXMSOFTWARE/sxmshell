@@ -31,14 +31,16 @@ services/ SystemUsage, Gpu, Audio, Network, Power, Brightness, NightLight,
           bluetooth/BluetoothStatus   (own module, see "Isolation")
 components/  StyledText, Icon, IconButton, StateLayer, ToggleTile, ToggleChip,
              StyledSlider, Switch, Keycap, Hairline, Card, MiniBar, CircularGauge,
-             Elevation, Tooltip, OverlayWindow
+             Elevation, Tooltip, OverlayWindow, FocusRing, SearchBox,
+             Choice, Dropdown, Field, NumberSlider, TextButton (shared controls;
+             sizes and fonts only from Theme.size / Theme.font)
              mascot/   Mascot + CatPaths.js (the cat's vector geometry, also the logo)
              icons/    CatIcon, IdentityIcon, CatIcons.js (16-glyph cat icon set)
              identity/ DripEdge, DripLoader, InkReveal
 layouts/  catisland, islands, minimal, classic (.json), Layouts.js (merge / validate)
 modules/  bar/ dock/ controlcenter/ launcher/ notifications/   UI modules
           island/ (Cat Island)  mascot/ (notification peek)
-          settings/ (SxMsettings: parts/ + pages/)  calendar/  lock/ (SxMlock)
+          settings/ (SxMsettings: parts/ rows and sections + pages/)  calendar/  lock/ (SxMlock)
           widgets/                                             planned
 plugins/  widget.schema.json   widget manifest format
 scripts/  install, lint, hardware detection helpers

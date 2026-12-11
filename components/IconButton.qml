@@ -9,7 +9,7 @@ Rectangle {
     property string icon: ""
     // Optional SxM cat icon used instead of `icon` (unless identity is off).
     property string cat: ""
-    property real size: 36
+    property real size: Theme.size.control
     property real iconSize: size * 0.55
     property bool toggled: false
     property bool filledIcon: false
@@ -19,6 +19,20 @@ Rectangle {
     property string tooltip: ""
 
     signal clicked(var mouse)
+
+    // Keyboard: Tab reaches it, Space or Enter presses it.
+    activeFocusOnTab: visible && enabled
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.clicked({ button: Qt.LeftButton, x: width / 2, y: height / 2 });
+            event.accepted = true;
+        }
+    }
+    Accessible.role: Accessible.Button
+    Accessible.name: tooltip !== "" ? tooltip : icon
+    Accessible.checked: toggled
+    Accessible.onPressAction: root.clicked({ button: Qt.LeftButton, x: width / 2, y: height / 2 })
+    FocusRing {}
 
     implicitWidth: size
     implicitHeight: size

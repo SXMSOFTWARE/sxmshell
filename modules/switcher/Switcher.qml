@@ -145,7 +145,10 @@ OverlayWindow {
         radius: Theme.shape.extraLarge
         color: Theme.colors.popup
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
+        GlassRim {
+            radius: parent.radius
+        }
         opacity: root.open ? 1 : 0
         scale: root.open ? 1 : 0.97
         Behavior on opacity {

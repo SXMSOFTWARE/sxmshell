@@ -28,7 +28,7 @@ ColumnLayout {
         radius: Theme.shape.large
         color: Theme.colors.surfaceContainer
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+        border.color: Theme.hairline(0.06)
 
         Column {
             id: body

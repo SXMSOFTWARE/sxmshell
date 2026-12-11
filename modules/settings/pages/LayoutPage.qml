@@ -41,7 +41,7 @@ ColumnLayout {
                     radius: Theme.shape.large
                     color: selected ? Theme.colors.surfaceContainerHigh : Theme.colors.surfaceContainer
                     border.width: 1
-                    border.color: Theme.alpha(Theme.colors.onSurface, selected ? 0.18 : 0.06)
+                    border.color: Theme.hairline(selected ? 0.18 : 0.06)
 
                     // The screen
                     Rectangle {
@@ -53,7 +53,7 @@ ColumnLayout {
                         radius: Theme.shape.small
                         color: Theme.colors.surfaceContainerLowest
                         border.width: 1
-                        border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+                        border.color: Theme.hairline(0.06)
                         clip: true
 
                         readonly property color ink: Theme.alpha(Theme.colors.onSurface, 0.22)
@@ -158,7 +158,7 @@ ColumnLayout {
                             radius: 1.5 * thumb.u
                             color: "transparent"
                             border.width: 1
-                            border.color: Theme.alpha(Theme.colors.onSurface, 0.12)
+                            border.color: Theme.hairline(0.12)
                         }
                     }
 

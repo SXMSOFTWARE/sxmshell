@@ -76,7 +76,7 @@ GridView {
             radius: root.round ? width / 2 : Theme.shape.medium
             color: Theme.colors.surfaceContainerHigh
             border.width: cell.current ? 2 : 1
-            border.color: cell.current ? Theme.colors.onSurface : Theme.alpha(Theme.colors.onSurface, 0.08)
+            border.color: cell.current ? Theme.colors.onSurface : Theme.hairline(0.08)
 
             // Keyboard position, outside the frame.
             Rectangle {
@@ -85,7 +85,7 @@ GridView {
                 radius: parent.radius + 3
                 color: "transparent"
                 border.width: 2
-                border.color: Theme.alpha(Theme.colors.onSurface, 0.45)
+                border.color: Theme.hairline(0.45)
                 visible: cell.focused && !cell.current
             }
 

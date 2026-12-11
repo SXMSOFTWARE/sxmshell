@@ -133,7 +133,7 @@ WlrLayershell {
             radius: parent.radius
         }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
 
         x: root.vertical ? (root.position === "left" ? root.edgeGap - hiddenOffset : parent.width - width - root.edgeGap + hiddenOffset) : (parent.width - width) / 2
         y: root.vertical ? (parent.height - height) / 2 : parent.height - height - root.edgeGap + hiddenOffset

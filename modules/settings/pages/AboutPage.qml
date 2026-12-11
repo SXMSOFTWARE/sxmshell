@@ -48,7 +48,20 @@ ColumnLayout {
                 text: (root.revision || "v" + Widgets.version) + "  ·  " + (SystemInfo.distro || I18n.t("Linux")) + "  ·  " + SystemInfo.kernel
                 color: Theme.colors.outline
                 font.family: Theme.font.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.font.label
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Fonts")
+        SettingRow {
+            objectName: "aboutFonts"
+            label: I18n.t("Text and icon fonts")
+            description: Fonts.ok ? I18n.t("%1 and %2 are installed", [Config.theme.fontFamily, Config.theme.iconFamily]) : I18n.t("Missing: %1. Install %2, then run fc-cache -f.", [Fonts.missing.join(", "), Fonts.packages || "?"])
+            TextButton {
+                text: I18n.t("Check again")
+                onClicked: Fonts.check()
             }
         }
     }

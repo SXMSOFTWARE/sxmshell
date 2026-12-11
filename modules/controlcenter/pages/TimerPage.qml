@@ -58,19 +58,19 @@ ColumnLayout {
                 }
             }
             IconButton {
-                size: 34
+                size: Theme.size.control
                 icon: Countdown.paused ? "play_arrow" : "pause"
                 onClicked: Countdown.togglePause()
             }
             IconButton {
                 visible: Countdown.mode === "pomodoro"
-                size: 34
+                size: Theme.size.control
                 icon: "skip_next"
                 onClicked: Countdown.skip()
             }
             IconButton {
                 objectName: "timerStop"
-                size: 34
+                size: Theme.size.control
                 icon: "stop"
                 onClicked: Countdown.stop()
             }

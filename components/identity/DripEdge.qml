@@ -6,8 +6,9 @@ import qs.config
 import qs.themes
 
 // A few paint drips hanging from the top edge of a card, the SxM graffiti
-// signature. Shown from identity "subtle" up; `minIntensity: "full"` keeps
-// it to the full identity.
+// signature. Shown from identity "subtle" up. `minIntensity: "full"` marks
+// the bold drips of the full identity: with "subtle" they shrink to a thin,
+// faint silhouette along the edge, as the identity spec asks.
 //   Card { DripEdge { seed: 3 } ... }
 Item {
     id: root
@@ -15,10 +16,9 @@ Item {
     property int seed: 1
     property string minIntensity: "subtle"
     property color color: Theme.alpha(Theme.colors.accent, 0.85)
-    readonly property bool active: {
-        const i = Config.identity.intensity;
-        return i === "full" || (i === "subtle" && minIntensity === "subtle");
-    }
+    readonly property bool active: Config.identity.intensity === "full" || Config.identity.intensity === "subtle"
+    readonly property bool thin: Config.identity.intensity === "subtle" && minIntensity === "full"
+    readonly property real k: thin ? 0.5 : 1
 
     // Deterministic pseudo-random in [0, 1) per (seed, k).
     function rnd(k) {
@@ -29,8 +29,9 @@ Item {
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    height: 34
+    height: 34 * k
     visible: active
+    opacity: thin ? 0.55 : 1
     z: 10
 
     Repeater {
@@ -40,8 +41,8 @@ Item {
             id: drip
 
             required property int index
-            readonly property real w: 4.5 + root.rnd(index + 10) * 3
-            readonly property real len: 6 + root.rnd(index + 20) * 14
+            readonly property real w: (4.5 + root.rnd(index + 10) * 3) * root.k
+            readonly property real len: (6 + root.rnd(index + 20) * 14) * root.k
             readonly property real r: w * 0.95
 
             x: root.width * (0.14 + 0.3 * index + root.rnd(index) * 0.16)

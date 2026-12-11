@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import qs.components
 import qs.themes
 
 // A value that opens its list in a popup over the page, so the row it sits
@@ -28,7 +27,7 @@ Item {
         radius: Theme.shape.medium
         color: Theme.colors.surfaceContainerHighest
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, root.expanded ? 0.16 : 0.08)
+        border.color: Theme.hairline(root.expanded ? 0.16 : 0.08)
 
         StyledText {
             anchors.left: parent.left
@@ -70,7 +69,7 @@ Item {
             radius: Theme.shape.medium
             color: Theme.colors.surfaceContainerHighest
             border.width: 1
-            border.color: Theme.alpha(Theme.colors.onSurface, 0.12)
+            border.color: Theme.hairline(0.12)
         }
 
         contentItem: ListView {

@@ -9,6 +9,8 @@ Item {
     id: root
 
     property real radius: 0
+    // The 1 px rim; off where the surface draws its own outline (the island).
+    property bool rim: true
 
     objectName: "glassRim"
     anchors.fill: parent
@@ -30,6 +32,7 @@ Item {
         }
     }
     Rectangle {
+        visible: root.rim
         anchors.fill: parent
         radius: root.radius
         color: "transparent"

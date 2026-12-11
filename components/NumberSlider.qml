@@ -1,5 +1,4 @@
 import QtQuick
-import qs.components
 import qs.themes
 
 // A number setting: 220 px slider with its value in mono.

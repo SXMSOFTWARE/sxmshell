@@ -84,7 +84,7 @@ Rectangle {
         visible: Theme.glass && root.popup
     }
     border.width: 1
-    border.color: critical ? Theme.alpha(Theme.colors.error, 0.6) : Theme.alpha(Theme.colors.onSurface, popup ? 0.08 : 0.06)
+    border.color: critical ? Theme.alpha(Theme.colors.error, 0.6) : Theme.hairline(popup ? 0.08 : 0.06)
 
     HoverHandler {
         id: hover
@@ -182,7 +182,7 @@ Rectangle {
                         }
                         textFormat: Text.PlainText
                         font.family: Theme.font.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.font.small
                         color: Theme.colors.outline
                     }
                 }
@@ -203,7 +203,7 @@ Rectangle {
             IconButton {
                 Layout.alignment: Qt.AlignTop
                 icon: "close"
-                size: 24
+                size: Theme.size.controlSm
                 iconSize: 16
                 onClicked: root.leave(() => Notifications.dismiss(root.notification))
             }
@@ -231,7 +231,7 @@ Rectangle {
                     radius: Theme.shape.medium
                     color: primary ? Theme.colors.onSurface : Theme.colors.surfaceContainerHighest
                     border.width: primary ? 0 : 1
-                    border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+                    border.color: Theme.hairline(0.08)
 
                     StyledText {
                         anchors.centerIn: parent
@@ -258,7 +258,7 @@ Rectangle {
             radius: Theme.shape.medium
             color: Theme.colors.surfaceContainerHighest
             border.width: 1
-            border.color: Theme.alpha(Theme.colors.onSurface, replyInput.activeFocus ? 0.16 : 0.08)
+            border.color: Theme.hairline(replyInput.activeFocus ? 0.16 : 0.08)
 
             TextInput {
                 id: replyInput
@@ -288,7 +288,7 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: 3
                 anchors.verticalCenter: parent.verticalCenter
-                size: 28
+                size: Theme.size.controlSm
                 iconSize: 16
                 icon: "send"
                 onClicked: root.sendReply()

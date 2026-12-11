@@ -106,7 +106,7 @@ OverlayWindow {
             radius: parent.radius
         }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         transform: Translate {
             id: nudge
         }
@@ -196,7 +196,7 @@ OverlayWindow {
                 radius: Theme.shape.large
                 color: Theme.colors.surfaceContainer
                 border.width: 1
-                border.color: root.noticeIsError ? Theme.alpha(Theme.colors.error, 0.6) : input.activeFocus ? Theme.alpha(Theme.colors.onSurface, 0.18) : Theme.alpha(Theme.colors.onSurface, 0.08)
+                border.color: root.noticeIsError ? Theme.alpha(Theme.colors.error, 0.6) : input.activeFocus ? Theme.alpha(Theme.colors.onSurface, 0.18) : Theme.hairline(0.08)
 
                 TextInput {
                     id: input
@@ -209,7 +209,7 @@ OverlayWindow {
                     passwordCharacter: "•"
                     color: Theme.colors.onSurface
                     font.family: Theme.font.mono
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.font.title
                     font.letterSpacing: 2
                     enabled: !root.waiting
                     Keys.onReturnPressed: root.submit()
@@ -296,7 +296,7 @@ OverlayWindow {
                             radius: Theme.shape.full
                             color: modelData.primary ? Theme.colors.surfaceContainerHighest : "transparent"
                             border.width: 1
-                            border.color: Theme.alpha(Theme.colors.onSurface, 0.1)
+                            border.color: Theme.hairline(0.1)
 
                             StyledText {
                                 id: label

@@ -35,7 +35,7 @@ ColumnLayout {
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: bind.modelData.keys !== bind.modelData.defaultKeys
-                        size: 30
+                        size: Theme.size.controlSm
                         icon: "undo"
                         tooltip: I18n.t("Back to ") + bind.modelData.defaultKeys
                         onClicked: Shortcuts.reset(bind.modelData.id)
@@ -43,7 +43,7 @@ ColumnLayout {
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: bind.modelData.keys !== ""
-                        size: 30
+                        size: Theme.size.controlSm
                         icon: "block"
                         tooltip: I18n.t("Turn off")
                         onClicked: Shortcuts.setKeys(bind.modelData.id, "")
@@ -84,7 +84,7 @@ ColumnLayout {
                     }
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
-                        size: 30
+                        size: Theme.size.controlSm
                         icon: "delete"
                         tooltip: I18n.t("Remove")
                         onClicked: Shortcuts.removeExtra(extra.modelData.index)

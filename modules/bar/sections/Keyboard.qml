@@ -22,7 +22,7 @@ BarButton {
         anchors.verticalCenter: parent.verticalCenter
         text: Keyboard.code
         font.family: Theme.font.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.font.label
         font.weight: Font.Medium
         color: Theme.colors.onSurface
     }

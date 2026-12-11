@@ -123,7 +123,7 @@ OverlayWindow {
         radius: Theme.shape.extraLarge
         color: Theme.colors.surface
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         clip: true
         focus: true
         opacity: root.open ? 1 : 0
@@ -148,7 +148,7 @@ OverlayWindow {
         Keys.onPressed: event => {
             // Typing a letter starts a search.
             if (!(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && event.text.length === 1 && /\S/.test(event.text)) {
-                search.forceActiveFocus();
+                search.focusInput();
                 search.text += event.text;
                 event.accepted = true;
                 return;
@@ -156,7 +156,7 @@ OverlayWindow {
             if (!(event.modifiers & Qt.ControlModifier))
                 return;
             if (event.key === Qt.Key_F) {
-                search.forceActiveFocus();
+                search.focusInput();
                 event.accepted = true;
                 return;
             }
@@ -225,52 +225,24 @@ OverlayWindow {
                     }
 
                     // Search
-                    Rectangle {
+                    SearchBox {
+                        id: search
+                        objectName: "settingsSearch"
                         Layout.fillWidth: true
                         Layout.bottomMargin: Theme.spacing.sm
-                        implicitHeight: 32
-                        radius: Theme.shape.medium
-                        color: Theme.colors.surfaceContainer
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.colors.onSurface, search.activeFocus ? 0.18 : 0.06)
-
-                        Icon {
-                            id: searchIcon
-                            anchors.left: parent.left
-                            anchors.leftMargin: Theme.spacing.sm
-                            anchors.verticalCenter: parent.verticalCenter
-                            icon: "search"
-                            size: 16
-                            color: Theme.colors.onSurfaceVariant
-                        }
-                        TextInput {
-                            id: search
-                            objectName: "settingsSearch"
-                            anchors.left: searchIcon.right
-                            anchors.right: parent.right
-                            anchors.leftMargin: Theme.spacing.sm
-                            anchors.rightMargin: Theme.spacing.sm
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.colors.onSurface
-                            font.family: Theme.font.family
-                            font.pixelSize: Theme.font.body
-                            clip: true
-                            onTextChanged: root.query = text
-                            Keys.onEscapePressed: event => {
-                                if (text !== "") {
+                        placeholder: I18n.t("Search settings")
+                        onTextChanged: root.query = text
+                        onKeyPressed: event => {
+                            if (event.key === Qt.Key_Escape) {
+                                if (text !== "")
                                     text = "";
-                                    event.accepted = true;
-                                } else {
+                                else
                                     ShellState.settingsOpen = false;
-                                }
-                            }
-                            Keys.onReturnPressed: if (root.results.length > 0)
-                                root.openResult(root.results[0])
-                            StyledText {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: search.text === ""
-                                text: I18n.t("Search settings")
-                                color: Theme.colors.outline
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                if (root.results.length > 0)
+                                    root.openResult(root.results[0]);
+                                event.accepted = true;
                             }
                         }
                     }
@@ -351,7 +323,7 @@ OverlayWindow {
                             text: I18n.t("close")
                             color: Theme.colors.outline
                             font.family: Theme.font.mono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.font.small
                         }
                     }
                 }

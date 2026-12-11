@@ -12,6 +12,11 @@ Item {
     property string description: ""
     default property alias control: slot.data
 
+    // Screen readers: the row names the control inside it.
+    Accessible.role: Accessible.Grouping
+    Accessible.name: label
+    Accessible.description: description
+
     width: parent ? parent.width : 0
     implicitHeight: Math.max(48, text.implicitHeight + 2 * Theme.spacing.md, slot.childrenRect.height + 2 * Theme.spacing.md)
 

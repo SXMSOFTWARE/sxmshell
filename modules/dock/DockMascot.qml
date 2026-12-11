@@ -23,7 +23,7 @@ Item {
         radius: Theme.shape.medium
         color: ShellState.launcherOpen ? Theme.colors.surfaceContainerHighest : mouse.containsMouse ? Theme.colors.surfaceContainerHigh : "transparent"
         border.width: ShellState.launcherOpen ? 1 : 0
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.10)
+        border.color: Theme.hairline(0.10)
 
         Behavior on scale {
             NumberAnimation {

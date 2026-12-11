@@ -26,7 +26,7 @@ ColumnLayout {
         }
         IconButton {
             icon: "chevron_right"
-            size: 28
+            size: Theme.size.controlSm
             iconSize: 18
             tooltip: I18n.t("Output devices")
             onClicked: ShellState.controlCenterPage = "audio"
@@ -49,7 +49,7 @@ ColumnLayout {
         }
         IconButton {
             icon: "chevron_right"
-            size: 28
+            size: Theme.size.controlSm
             iconSize: 18
             tooltip: I18n.t("Input devices")
             onClicked: ShellState.controlCenterPage = "audio"

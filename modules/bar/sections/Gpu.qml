@@ -43,7 +43,7 @@ BarButton {
         anchors.verticalCenter: parent.verticalCenter
         text: (Gpu.usage >= 0 ? Math.round(Gpu.usage * 100) + "%" : "") + (Gpu.usage >= 0 && Gpu.temp >= 0 ? "  " : "") + (Gpu.temp >= 0 ? Math.round(Gpu.temp) + "°" : "")
         font.family: Theme.font.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.font.label
         color: root.hot ? Theme.colors.error : Theme.colors.onSurface
     }
 }

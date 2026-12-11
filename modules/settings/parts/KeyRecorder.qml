@@ -21,7 +21,7 @@ Rectangle {
     radius: Theme.shape.medium
     color: recording ? Theme.alpha(Theme.colors.accent, 0.12) : Theme.colors.surfaceContainerHighest
     border.width: 1
-    border.color: recording ? Theme.colors.accent : Theme.alpha(Theme.colors.onSurface, 0.08)
+    border.color: recording ? Theme.colors.accent : Theme.hairline(0.08)
 
     function pretty(k) {
         return k === "" ? [] : k.split(" + ").map(p => p === "SUPER" ? "Super" : p === "CTRL" ? "Ctrl" : p === "ALT" ? "Alt" : p === "SHIFT" ? "Shift" : p.length > 1 && p !== "Print" ? p.charAt(0) + p.slice(1).toLowerCase() : p);

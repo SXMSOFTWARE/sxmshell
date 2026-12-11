@@ -48,7 +48,7 @@ ColumnLayout {
                 text: Profile.login + "@" + (SystemInfo.host || "localhost")
                 color: Theme.colors.outline
                 font.family: Theme.font.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.font.label
             }
             Row {
                 Layout.topMargin: Theme.spacing.sm

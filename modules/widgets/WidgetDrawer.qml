@@ -42,7 +42,7 @@ Rectangle {
     radius: Theme.shape.extraLarge
     color: Theme.colors.popup
     border.width: 1
-    border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+    border.color: Theme.hairline(0.08)
 
     GlassRim {
         radius: parent.radius
@@ -79,7 +79,7 @@ Rectangle {
                 IconButton {
                     id: close
                     icon: "close"
-                    size: 32
+                    size: Theme.size.control
                     tooltip: I18n.t("Close")
                     onClicked: root.closeRequested()
                 }

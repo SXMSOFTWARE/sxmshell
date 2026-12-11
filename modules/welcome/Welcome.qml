@@ -66,7 +66,7 @@ OverlayWindow {
         radius: Theme.shape.extraLarge
         color: Theme.colors.surface
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         focus: true
         opacity: root.open ? 1 : 0
         scale: root.open ? 1 : 0.98
@@ -146,6 +146,24 @@ OverlayWindow {
                         value: Config.locale.language
                         onPicked: id => Config.locale.language = id
                     }
+                    // Without the icon font every icon draws as a word.
+                    Rectangle {
+                        objectName: "welcomeFonts"
+                        visible: !Fonts.ok
+                        Layout.fillWidth: true
+                        implicitHeight: fontNote.implicitHeight + Theme.spacing.md * 2
+                        radius: Theme.shape.medium
+                        color: Theme.alpha(Theme.colors.warning, 0.14)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.colors.warning, 0.4)
+                        StyledText {
+                            id: fontNote
+                            anchors.fill: parent
+                            anchors.margins: Theme.spacing.md
+                            wrapMode: Text.Wrap
+                            text: I18n.t("Missing fonts: %1. Icons may show as words until they are installed (%2), then run fc-cache -f.", [Fonts.missing.join(", "), Fonts.packages || "?"])
+                        }
+                    }
                     Item {
                         Layout.fillHeight: true
                     }
@@ -173,7 +191,7 @@ OverlayWindow {
                                 radius: 18
                                 color: "transparent"
                                 border.width: selected ? 2 : 1
-                                border.color: selected ? Theme.colors.onSurface : Theme.alpha(Theme.colors.onSurface, 0.1)
+                                border.color: selected ? Theme.colors.onSurface : Theme.hairline(0.1)
                                 Rectangle {
                                     anchors.centerIn: parent
                                     width: 26

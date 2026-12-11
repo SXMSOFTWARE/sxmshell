@@ -12,6 +12,20 @@ Rectangle {
 
     signal toggled
 
+    activeFocusOnTab: visible && enabled
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.toggled();
+            event.accepted = true;
+        }
+    }
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: label
+    Accessible.checked: active
+    Accessible.onToggleAction: root.toggled()
+    Accessible.onPressAction: root.toggled()
+    FocusRing {}
+
     implicitHeight: 56
     radius: Theme.shape.medium
     scale: layer.pressScale
@@ -20,7 +34,7 @@ Rectangle {
     }
     color: active ? Theme.colors.surfaceContainerHighest : Theme.colors.surfaceContainer
     border.width: 1
-    border.color: Theme.alpha(Theme.colors.onSurface, active ? 0.10 : 0.06)
+    border.color: Theme.hairline(active ? 0.10 : 0.06)
 
     Behavior on color {
         ColorAnimation {

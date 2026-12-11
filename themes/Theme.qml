@@ -88,17 +88,36 @@ Singleton {
         readonly property int xxl: 32
     }
 
+    // Sizes of controls and icons: three button sizes, three icon sizes.
+    readonly property QtObject size: QtObject {
+        readonly property int iconSm: 16
+        readonly property int iconMd: 20
+        readonly property int iconLg: 24
+        readonly property int controlSm: 28
+        readonly property int control: 34
+        readonly property int controlLg: 40
+    }
+
     readonly property QtObject font: QtObject {
         readonly property string family: Config.theme.fontFamily
         readonly property string mono: Config.theme.monoFamily
         readonly property string icon: Config.theme.iconFamily
         readonly property real scale: Math.max(0.6, Config.theme.fontScale)
+        readonly property int tiny: Math.round(10 * scale)
         readonly property int small: Math.round(11 * scale)
         readonly property int label: Math.round(12 * scale)
         readonly property int body: Math.round(13 * scale)
         readonly property int title: Math.round(15 * scale)
+        readonly property int large: Math.round(16 * scale)
         readonly property int headline: Math.round(20 * scale)
+        // Figures set large: the calendar's weather, the clock in the
+        // notification center and calendar, a countdown.
+        readonly property int figure: Math.round(28 * scale)
+        readonly property int numeric: Math.round(34 * scale)
         readonly property int display: Math.round(44 * scale)
+        readonly property int hero: Math.round(56 * scale)
+        // The lock screen's clock.
+        readonly property int clock: Math.round(112 * scale)
     }
 
     // Endless animations (spinners, recording dot, visualizer) stop while
@@ -152,6 +171,12 @@ Singleton {
     // Not affected by animationSpeed, so timers never collapse to 0.
     function hold(ms) {
         return Math.round(ms * timeScale);
+    }
+
+    // Borders and dividers: the text colour at a low alpha, or the outline
+    // in high contrast so edges stay visible.
+    function hairline(a) {
+        return highContrast ? colors.outlineVariant : alpha(colors.onSurface, a);
     }
 
     function alpha(c, a) {

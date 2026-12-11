@@ -82,7 +82,7 @@ ColumnLayout {
         radius: Theme.shape.large
         color: Theme.colors.surfaceContainerLow
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+        border.color: Theme.hairline(0.06)
 
         Item {
             id: map
@@ -109,7 +109,7 @@ ColumnLayout {
                     radius: Theme.shape.small
                     color: drag.drag.active ? Theme.colors.primaryContainer : Theme.colors.surfaceContainerHighest
                     border.width: isPrimary ? 2 : 1
-                    border.color: isPrimary ? Theme.colors.primary : Theme.alpha(Theme.colors.onSurface, 0.14)
+                    border.color: isPrimary ? Theme.colors.primary : Theme.hairline(0.14)
 
                     Column {
                         anchors.centerIn: parent

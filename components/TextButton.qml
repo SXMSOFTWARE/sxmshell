@@ -1,5 +1,4 @@
 import QtQuick
-import qs.components
 import qs.themes
 
 // Text button on the control radius. `primary` = off-white fill.
@@ -12,6 +11,18 @@ Rectangle {
     property bool busy: false
     signal clicked
 
+    activeFocusOnTab: visible && !busy
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.clicked();
+            event.accepted = true;
+        }
+    }
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Accessible.onPressAction: root.clicked()
+    FocusRing {}
+
     implicitWidth: content.implicitWidth + 2 * Theme.spacing.lg
     implicitHeight: 32
     radius: Theme.shape.medium
@@ -21,7 +32,7 @@ Rectangle {
     }
     color: primary ? Theme.colors.onSurface : Theme.colors.surfaceContainerHighest
     border.width: primary ? 0 : 1
-    border.color: Theme.alpha(Theme.colors.onSurface, 0.10)
+    border.color: Theme.hairline(0.10)
     opacity: busy ? 0.6 : 1
 
     Row {

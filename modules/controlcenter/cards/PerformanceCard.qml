@@ -90,7 +90,7 @@ ColumnLayout {
             text: metric.label
             color: Theme.colors.outline
             font.family: Theme.font.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.font.label
         }
         MiniBar {
             Layout.fillWidth: true
@@ -103,7 +103,7 @@ ColumnLayout {
             text: metric.text
             color: metric.alert ? Theme.colors.error : Theme.colors.onSurfaceVariant
             font.family: Theme.font.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.font.label
         }
     }
 }

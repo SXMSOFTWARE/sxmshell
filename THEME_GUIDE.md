@@ -81,7 +81,9 @@ Other tokens:
 ```qml
 Theme.shape.small / medium / large / extraLarge / full
 Theme.spacing.xxs xs sm md lg xl xxl            // 2 4 8 12 16 24 32
-Theme.font.family / mono / icon; small label body title headline display
+Theme.font.family / mono / icon; tiny small label body large title headline display figure numeric hero clock
+Theme.size.iconSm / iconMd / iconLg; controlSm / control / controlLg   // 16 20 24; 28 34 40 px
+Theme.hairline(a)                               // border colour: onSurface at `a`, outlineVariant in high contrast
 Theme.anim.fast / medium / slow                 // durations scaled by the motion profile and animationSpeed
 Theme.anim.enter / exit                         // popups arriving / leaving (exit = 0.7 x enter)
 Theme.anim.standard / emphasizedDecel / emphasizedAccel   // M3 bezier curves
@@ -160,6 +162,13 @@ and identity animations aside).
 Rules: no literal colours, sizes from `Theme.spacing` / `Theme.shape`, durations from
 `Theme.anim` (so `animationSpeed: 0` disables them), and `StyledText` / `Icon`
 instead of plain `Text`.
+
+### Keyboard focus
+
+Interactive components take Tab focus (`activeFocusOnTab`) and show
+`FocusRing { control: root }` while focused; Space and Enter act like a
+click. Give a new control an `Accessible.role` and `Accessible.name`.
+Search fields use `SearchBox` (icon, hint, room for a count on the right).
 
 ## Identity: the SxM cat, drips and cat icons
 

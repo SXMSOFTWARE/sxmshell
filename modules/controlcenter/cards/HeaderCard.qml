@@ -113,14 +113,14 @@ ColumnLayout {
 
             IconButton {
                 icon: "lock"
-                size: 28
+                size: Theme.size.controlSm
                 iconSize: 18
                 tooltip: I18n.t("Lock")
                 onClicked: Session.lock()
             }
             IconButton {
                 icon: "power_settings_new"
-                size: 28
+                size: Theme.size.controlSm
                 iconSize: 18
                 tooltip: I18n.t("Power")
                 toggled: root.powerOpen
@@ -154,7 +154,7 @@ ColumnLayout {
                 radius: Theme.shape.medium
                 color: confirming ? Theme.colors.errorContainer : Theme.colors.surfaceContainer
                 border.width: 1
-                border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+                border.color: Theme.hairline(0.06)
 
                 Behavior on color {
                     ColorAnimation {
@@ -196,7 +196,7 @@ ColumnLayout {
 
     component FetchText: Text {
         font.family: Theme.font.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.font.label
         color: Theme.colors.onSurfaceVariant
     }
 

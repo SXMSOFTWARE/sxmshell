@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import qs.config
 import qs.core
 import qs.components
+import qs.components.identity
 import qs.integrations
 import qs.services
 import qs.themes
@@ -51,8 +52,13 @@ OverlayWindow {
         GlassRim {
             radius: parent.radius
         }
+        DripEdge {
+            seed: 5
+            minIntensity: "full"
+            visible: active && !root.barBottom
+        }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         focus: true
         PopupMotion {
             id: motion
@@ -100,7 +106,7 @@ OverlayWindow {
                             text: Time.time
                             color: Theme.colors.onSurface
                             font.family: Theme.font.mono
-                            font.pixelSize: 34
+                            font.pixelSize: Theme.font.numeric
                             font.weight: Font.Medium
                         }
                         StyledText {
@@ -119,7 +125,7 @@ OverlayWindow {
                     IconButton {
                         objectName: "dndButton"
                         Layout.alignment: Qt.AlignTop
-                        size: 40
+                        size: Theme.size.controlLg
                         icon: Notifications.dnd ? "notifications_off" : "notifications"
                         toggled: Notifications.dnd
                         tooltip: Notifications.dnd ? I18n.t("Do not disturb is on") : I18n.t("Do not disturb")

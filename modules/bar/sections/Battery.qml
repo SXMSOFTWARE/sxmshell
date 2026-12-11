@@ -33,7 +33,7 @@ BarButton {
         anchors.verticalCenter: parent.verticalCenter
         text: Math.round(Power.percentage * 100)
         font.family: Theme.font.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.font.label
         color: Theme.colors.onSurfaceVariant
     }
 }

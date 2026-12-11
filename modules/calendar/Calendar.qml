@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import qs.config
 import qs.core
 import qs.components
+import qs.components.identity
 import qs.integrations
 import qs.services
 import qs.themes
@@ -69,8 +70,13 @@ OverlayWindow {
         GlassRim {
             radius: parent.radius
         }
+        DripEdge {
+            seed: 4
+            minIntensity: "full"
+            visible: active && !root.barBottom
+        }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         focus: true
         PopupMotion {
             id: motion
@@ -118,7 +124,7 @@ OverlayWindow {
                     text: Qt.formatTime(root.today, Config.bar.timeFormat.indexOf("h") >= 0 && Config.bar.timeFormat.indexOf("H") < 0 ? "h:mm:ss AP" : "HH:mm:ss")
                     color: Theme.colors.onSurface
                     font.family: Theme.font.mono
-                    font.pixelSize: 34
+                    font.pixelSize: Theme.font.numeric
                     font.weight: Font.Medium
                 }
                 StyledText {
@@ -137,7 +143,7 @@ OverlayWindow {
                 spacing: Theme.spacing.sm
 
                 StyledText {
-                    text: Qt.locale().standaloneMonthName(root.month)
+                    text: I18n.locale.standaloneMonthName(root.month)
                     font.pixelSize: Theme.font.title
                     font.weight: Font.Medium
                 }
@@ -145,7 +151,7 @@ OverlayWindow {
                     text: root.year
                     color: Theme.colors.outline
                     font.family: Theme.font.mono
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.font.body
                 }
                 Item {
                     Layout.fillWidth: true
@@ -155,7 +161,7 @@ OverlayWindow {
                     text: I18n.t("today")
                     color: Theme.colors.onSurfaceVariant
                     font.family: Theme.font.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.font.label
                     MouseArea {
                         anchors.fill: parent
                         anchors.margins: -6
@@ -165,12 +171,12 @@ OverlayWindow {
                 }
                 IconButton {
                     icon: "chevron_left"
-                    size: 28
+                    size: Theme.size.controlSm
                     onClicked: root.shift(-1)
                 }
                 IconButton {
                     icon: "chevron_right"
-                    size: 28
+                    size: Theme.size.controlSm
                     onClicked: root.shift(1)
                 }
             }
@@ -196,10 +202,10 @@ OverlayWindow {
                         required property string modelData
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
-                        text: modelData
+                        text: I18n.t(modelData)
                         color: Theme.colors.outline
                         font.family: Theme.font.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.font.small
                     }
                 }
 
@@ -230,7 +236,7 @@ OverlayWindow {
                                 }
                                 color: Theme.alpha(Theme.colors.outline, 0.7)
                                 font.family: Theme.font.mono
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.font.tiny
                             }
 
                             Repeater {
@@ -254,7 +260,7 @@ OverlayWindow {
                                         anchors.centerIn: parent
                                         text: cell.modelData.day
                                         font.family: Theme.font.mono
-                                        font.pixelSize: 13
+                                        font.pixelSize: Theme.font.body
                                         font.weight: cell.modelData.today ? Font.Medium : Font.Normal
                                         color: cell.modelData.today ? Theme.colors.surface : !cell.modelData.inMonth ? Theme.alpha(Theme.colors.outline, 0.5) : cell.modelData.weekend ? Theme.colors.onSurfaceVariant : Theme.colors.onSurface
                                     }
@@ -297,7 +303,7 @@ OverlayWindow {
                         text: I18n.t("Settings")
                         color: Theme.colors.onSurface
                         font.family: Theme.font.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.font.label
                         MouseArea {
                             anchors.fill: parent
                             anchors.margins: -6
@@ -327,7 +333,7 @@ OverlayWindow {
                             text: (Weather.now?.temp ?? 0) + "°"
                             color: Theme.colors.onSurface
                             font.family: Theme.font.family
-                            font.pixelSize: 28
+                            font.pixelSize: Theme.font.figure
                             font.features: ({ "tnum": 1 })
                         }
                         ColumnLayout {
@@ -342,7 +348,7 @@ OverlayWindow {
                                 text: Weather.place.toLowerCase() + "  ·  feels " + (Weather.now?.feels ?? 0) + "°"
                                 color: Theme.colors.outline
                                 font.family: Theme.font.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.font.small
                             }
                         }
                     }
@@ -368,7 +374,7 @@ OverlayWindow {
                                     text: Qt.formatDate(new Date(day.modelData.date + "T12:00"), "ddd").toLowerCase()
                                     color: Theme.colors.outline
                                     font.family: Theme.font.mono
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.font.small
                                 }
                                 Icon {
                                     Layout.alignment: Qt.AlignHCenter
@@ -381,14 +387,14 @@ OverlayWindow {
                                     text: day.modelData.high + "° " + day.modelData.low + "°"
                                     color: Theme.colors.onSurface
                                     font.family: Theme.font.mono
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.font.label
                                 }
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: day.modelData.rain > 0 ? day.modelData.rain + "%" : " "
                                     color: Theme.colors.outline
                                     font.family: Theme.font.mono
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.font.tiny
                                 }
                             }
                         }

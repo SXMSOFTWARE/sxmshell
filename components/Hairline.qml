@@ -5,5 +5,5 @@ import qs.themes
 Rectangle {
     implicitHeight: 1
     implicitWidth: 1
-    color: Theme.alpha(Theme.colors.onSurface, 0.08)
+    color: Theme.hairline(0.08)
 }

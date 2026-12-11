@@ -7,14 +7,30 @@ Rectangle {
     id: root
 
     property bool checked: false
+    // What it switches, for screen readers.
+    property string name: ""
     signal clicked
+
+    activeFocusOnTab: visible && enabled
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.clicked();
+            event.accepted = true;
+        }
+    }
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: name
+    Accessible.checked: checked
+    Accessible.onToggleAction: root.clicked()
+    Accessible.onPressAction: root.clicked()
+    FocusRing {}
 
     implicitWidth: 36
     implicitHeight: 20
     radius: height / 2
     color: checked ? Theme.colors.onSurface : Theme.colors.surfaceContainerHighest
     border.width: checked ? 0 : 1
-    border.color: Theme.alpha(Theme.colors.onSurface, 0.12)
+    border.color: Theme.hairline(0.12)
 
     Behavior on color {
         ColorAnimation {
@@ -23,6 +39,7 @@ Rectangle {
     }
 
     Rectangle {
+        id: knob
         width: 14
         height: 14
         radius: 7
@@ -39,9 +56,26 @@ Rectangle {
         }
     }
 
+    // Hover and press: a soft halo around the knob.
+    Rectangle {
+        width: 26
+        height: 26
+        radius: 13
+        anchors.centerIn: knob
+        color: Theme.colors.onSurface
+        opacity: hit.pressed ? 0.14 : hit.containsMouse ? 0.08 : 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.anim.fast
+            }
+        }
+    }
+
     MouseArea {
+        id: hit
         anchors.fill: parent
         anchors.margins: -4
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }

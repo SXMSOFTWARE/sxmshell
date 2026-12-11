@@ -155,7 +155,11 @@ OverlayWindow {
                     radius: Theme.shape.extraLarge
                     color: isArmed ? Theme.colors.errorContainer : selected ? Theme.colors.surfaceContainerHighest : Theme.colors.popup
                     border.width: 1
-                    border.color: Theme.alpha(Theme.colors.onSurface, selected ? 0.12 : 0.08)
+                    border.color: Theme.hairline(selected ? 0.12 : 0.08)
+                    GlassRim {
+                        radius: tile.radius
+                        visible: Theme.glass && !tile.isArmed
+                    }
 
                     Behavior on color {
                         ColorAnimation {

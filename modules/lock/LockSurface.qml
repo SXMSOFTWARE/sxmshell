@@ -55,7 +55,7 @@ WlSessionLockSurface {
             text: Session.user + "@" + (SystemInfo.host || "localhost")
             color: Theme.colors.onSurfaceVariant
             font.family: Theme.font.mono
-            font.pixelSize: 13
+            font.pixelSize: Theme.font.body
         }
 
         // Widgets the user put on the lock screen (Settings -> Widgets ->
@@ -107,7 +107,7 @@ WlSessionLockSurface {
             text: "bat " + Math.round(Power.percentage * 100) + "%" + (Power.charging ? " +" : "")
             color: Theme.colors.onSurfaceVariant
             font.family: Theme.font.mono
-            font.pixelSize: 13
+            font.pixelSize: Theme.font.body
         }
 
         ColumnLayout {
@@ -121,16 +121,16 @@ WlSessionLockSurface {
                 text: Qt.formatDateTime(Time.now, Config.bar.timeFormat)
                 color: Theme.colors.onSurface
                 font.family: Theme.font.family
-                font.pixelSize: 112
+                font.pixelSize: Theme.font.clock
                 font.weight: Font.Normal
                 font.features: ({ "tnum": 1 })
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: Qt.formatDateTime(Time.now, "dddd d MMMM").toLowerCase()
+                text: Time.format("dddd d MMMM").toLocaleLowerCase(I18n.locale.name.replace("_", "-"))
                 color: Theme.colors.onSurfaceVariant
                 font.family: Theme.font.mono
-                font.pixelSize: 14
+                font.pixelSize: Theme.font.title
             }
 
             Item {
@@ -167,7 +167,7 @@ WlSessionLockSurface {
                 }
                 color: Theme.colors.surfaceContainer
                 border.width: 1
-                border.color: surface.lock.failed ? Theme.alpha(Theme.colors.error, 0.6) : input.activeFocus ? Theme.alpha(Theme.colors.onSurface, 0.18) : Theme.alpha(Theme.colors.onSurface, 0.08)
+                border.color: surface.lock.failed ? Theme.alpha(Theme.colors.error, 0.6) : input.activeFocus ? Theme.alpha(Theme.colors.onSurface, 0.18) : Theme.hairline(0.08)
 
                 Behavior on border.color {
                     ColorAnimation {
@@ -186,7 +186,7 @@ WlSessionLockSurface {
                     passwordCharacter: "•"
                     color: Theme.colors.onSurface
                     font.family: Theme.font.mono
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.font.title
                     font.letterSpacing: 2
                     focus: true
                     enabled: !surface.lock.busy
@@ -251,7 +251,7 @@ WlSessionLockSurface {
                 text: surface.lock.status
                 color: surface.lock.failed ? Theme.colors.error : Theme.colors.onSurfaceVariant
                 font.family: Theme.font.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.font.label
             }
         }
 
@@ -266,7 +266,7 @@ WlSessionLockSurface {
             elide: Text.ElideRight
             color: Theme.colors.outline
             font.family: Theme.font.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.font.label
         }
 
         // Bottom right: sleep, or shut down with a second click (whoever is
@@ -283,7 +283,7 @@ WlSessionLockSurface {
                 text: I18n.t("again to shut down")
                 color: Theme.colors.onSurfaceVariant
                 font.family: Theme.font.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.font.label
             }
             IconButton {
                 icon: "bedtime"

@@ -35,7 +35,7 @@ ColumnLayout {
             radius: Theme.shape.large
             color: GpuDriver.problem ? Theme.alpha(Theme.colors.error, 0.12) : Theme.colors.surfaceContainer
             border.width: 1
-            border.color: GpuDriver.problem ? Theme.alpha(Theme.colors.error, 0.5) : Theme.alpha(Theme.colors.onSurface, 0.06)
+            border.color: GpuDriver.problem ? Theme.alpha(Theme.colors.error, 0.5) : Theme.hairline(0.06)
 
             ColumnLayout {
                 id: gpuCol

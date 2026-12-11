@@ -40,7 +40,7 @@ OverlayWindow {
             pointerOrigin = Qt.point(-1, -1);
             list.currentIndex = 0;
             Clipboard.refresh();
-            search.forceActiveFocus();
+            search.focusInput();
         }
     }
 
@@ -106,7 +106,7 @@ OverlayWindow {
             radius: parent.radius
         }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         clip: true
 
         PopupMotion {
@@ -131,80 +131,42 @@ OverlayWindow {
             anchors.margins: Theme.spacing.lg
             spacing: Theme.spacing.md
 
-            Rectangle {
+            SearchBox {
+                id: search
                 Layout.fillWidth: true
-                Layout.preferredHeight: 44
-                radius: Theme.shape.medium
-                color: Theme.colors.surfaceContainer
-                border.width: 1
-                border.color: Theme.alpha(Theme.colors.onSurface, search.activeFocus ? 0.16 : 0.08)
+                large: true
+                icon: "content_paste_search"
+                placeholder: I18n.t("Clipboard")
+                focus: true
+                text: root.query
 
-                Icon {
-                    id: searchIcon
-                    anchors.left: parent.left
-                    anchors.leftMargin: Theme.spacing.lg
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "content_paste_search"
-                    size: 18
-                    color: Theme.colors.onSurfaceVariant
+                onTextChanged: {
+                    root.query = text;
+                    list.currentIndex = 0;
                 }
 
-                TextInput {
-                    id: search
-
-                    anchors.left: searchIcon.right
-                    anchors.right: count.left
-                    anchors.leftMargin: Theme.spacing.md
-                    anchors.rightMargin: Theme.spacing.md
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.colors.onSurface
-                    selectionColor: Theme.alpha(Theme.colors.accent, 0.35)
-                    selectedTextColor: Theme.colors.onSurface
-                    font.family: Theme.font.family
-                    font.pixelSize: Theme.font.title
-                    focus: true
-                    clip: true
-                    text: root.query
-
-                    onTextChanged: {
-                        root.query = text;
-                        list.currentIndex = 0;
+                onKeyPressed: event => {
+                    const ctrlShift = (event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier);
+                    if (event.key === Qt.Key_Escape) {
+                        ShellState.clipboardOpen = false;
+                    } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
+                        list.currentIndex = Math.min(root.results.length - 1, list.currentIndex + 1);
+                    } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) {
+                        list.currentIndex = Math.max(0, list.currentIndex - 1);
+                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        root.copyCurrent();
+                    } else if (event.key === Qt.Key_Delete && ctrlShift) {
+                        root.wipe();
+                    } else if (event.key === Qt.Key_Delete && (search.text === "" || search.cursorPosition === search.text.length)) {
+                        root.removeCurrent();
+                    } else {
+                        return;
                     }
-
-                    Keys.onPressed: event => {
-                        const ctrlShift = (event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier);
-                        if (event.key === Qt.Key_Escape) {
-                            ShellState.clipboardOpen = false;
-                        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
-                            list.currentIndex = Math.min(root.results.length - 1, list.currentIndex + 1);
-                        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) {
-                            list.currentIndex = Math.max(0, list.currentIndex - 1);
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            root.copyCurrent();
-                        } else if (event.key === Qt.Key_Delete && ctrlShift) {
-                            root.wipe();
-                        } else if (event.key === Qt.Key_Delete && (text === "" || search.cursorPosition === text.length)) {
-                            root.removeCurrent();
-                        } else {
-                            return;
-                        }
-                        event.accepted = true;
-                    }
-
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: search.text === ""
-                        text: I18n.t("Clipboard")
-                        font.pixelSize: Theme.font.title
-                        color: Theme.colors.outline
-                    }
+                    event.accepted = true;
                 }
 
                 StyledText {
                     id: count
-                    anchors.right: parent.right
-                    anchors.rightMargin: Theme.spacing.lg
-                    anchors.verticalCenter: parent.verticalCenter
                     visible: Clipboard.entries.length > 0
                     text: root.query === "" ? Clipboard.entries.length : root.results.length + " / " + Clipboard.entries.length
                     font.family: Theme.font.mono
@@ -230,7 +192,7 @@ OverlayWindow {
                     radius: Theme.shape.medium
                     color: Theme.colors.surfaceContainerHigh
                     border.width: 1
-                    border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+                    border.color: Theme.hairline(0.06)
                 }
 
                 delegate: Item {
@@ -299,7 +261,7 @@ OverlayWindow {
                                 // The copied value itself, not a theme color.
                                 color: entry.kind === "color" ? entry.modelData.text : "transparent"
                                 border.width: 1
-                                border.color: Theme.alpha(Theme.colors.onSurface, 0.16)
+                                border.color: Theme.hairline(0.16)
                             }
                             Icon {
                                 anchors.centerIn: parent
@@ -335,7 +297,7 @@ OverlayWindow {
                         IconButton {
                             id: forget
                             visible: rowMouse.containsMouse || hovered
-                            size: 28
+                            size: Theme.size.controlSm
                             icon: "close"
                             tooltip: I18n.t("Forget")
                             onClicked: {

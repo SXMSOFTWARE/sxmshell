@@ -103,7 +103,7 @@ OverlayWindow {
             radius: parent.radius
         }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         clip: true
 
         opacity: root.open ? 1 : 0
@@ -179,7 +179,7 @@ OverlayWindow {
                 radius: Theme.shape.large
                 color: Theme.colors.surfaceContainer
                 border.width: 1
-                border.color: Updates.interventionNews ? Theme.alpha(Theme.colors.accent, 0.5) : Theme.alpha(Theme.colors.onSurface, 0.06)
+                border.color: Updates.interventionNews ? Theme.alpha(Theme.colors.accent, 0.5) : Theme.hairline(0.06)
 
                 ColumnLayout {
                     id: newsColumn
@@ -301,7 +301,7 @@ OverlayWindow {
                                 anchors.centerIn: parent
                                 text: parent.modelData
                                 font.family: Theme.font.mono
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.font.tiny
                                 color: Theme.colors.onSurfaceVariant
                             }
                         }

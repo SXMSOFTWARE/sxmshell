@@ -22,7 +22,7 @@ Row {
             radius: Theme.shape.extraSmall
             color: Theme.colors.surfaceContainerHighest
             border.width: 1
-            border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+            border.color: Theme.hairline(0.08)
 
             // Bottom edge: the key's depth.
             Rectangle {
@@ -41,7 +41,7 @@ Row {
                 text: modelData
                 color: Theme.colors.onSurfaceVariant
                 font.family: Theme.font.mono
-                font.pixelSize: 10
+                font.pixelSize: Theme.font.tiny
             }
         }
     }

@@ -50,7 +50,7 @@ BarButton {
             text: stat.key
             color: Theme.colors.outline
             font.family: Theme.font.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.font.label
         }
         Text {
             // Fixed width so the bar does not shift as numbers change.
@@ -58,12 +58,12 @@ BarButton {
             text: stat.value
             color: stat.alert ? Theme.colors.error : Theme.colors.onSurface
             font.family: Theme.font.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.font.label
         }
         TextMetrics {
             id: metrics
             font.family: Theme.font.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.font.label
             text: I18n.t("100%")
         }
     }

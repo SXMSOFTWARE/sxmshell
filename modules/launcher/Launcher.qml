@@ -134,7 +134,7 @@ OverlayWindow {
             radius: parent.radius
         }
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+        border.color: Theme.hairline(0.08)
         clip: true
 
         PopupMotion {
@@ -179,7 +179,7 @@ OverlayWindow {
                 radius: Theme.shape.medium
                 color: Theme.colors.surfaceContainer
                 border.width: 1
-                border.color: Theme.alpha(Theme.colors.onSurface, search.activeFocus ? 0.16 : 0.08)
+                border.color: Theme.hairline(search.activeFocus ? 0.16 : 0.08)
 
                 Icon {
                     id: searchIcon
@@ -456,7 +456,7 @@ OverlayWindow {
                     radius: Theme.shape.medium
                     color: Theme.colors.surfaceContainerHigh
                     border.width: 1
-                    border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+                    border.color: Theme.hairline(0.06)
                 }
 
                 delegate: Item {

@@ -191,7 +191,7 @@ ColumnLayout {
                     onPicked: v => root.setGesture(gest.index, "action", v)
                 }
                 IconButton {
-                    size: 30
+                    size: Theme.size.controlSm
                     icon: "delete"
                     tooltip: I18n.t("Remove")
                     onClicked: {
@@ -237,7 +237,7 @@ ColumnLayout {
                         onCommitted: t => root.setRule(rule.index, "app", t.trim())
                     }
                     IconButton {
-                        size: 30
+                        size: Theme.size.controlSm
                         icon: "delete"
                         tooltip: I18n.t("Remove")
                         onClicked: {

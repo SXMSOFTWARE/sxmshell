@@ -18,7 +18,7 @@ BarButton {
         anchors.verticalCenter: parent.verticalCenter
         text: Time.date
         font.family: Theme.font.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.font.label
         color: Theme.colors.onSurfaceVariant
     }
 
@@ -26,7 +26,7 @@ BarButton {
         anchors.verticalCenter: parent.verticalCenter
         text: Time.time
         font.family: Theme.font.mono
-        font.pixelSize: 13
+        font.pixelSize: Theme.font.body
         font.weight: Font.Medium
         color: Theme.colors.onSurface
     }

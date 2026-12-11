@@ -172,7 +172,7 @@ OverlayWindow {
                     radius: Theme.shape.large
                     color: drop.containsDrag ? Theme.colors.surfaceContainerHigh : Theme.colors.surfaceContainer
                     border.width: ws.isSelected || drop.containsDrag ? 2 : 1
-                    border.color: drop.containsDrag ? Theme.colors.accent : ws.isSelected ? Theme.colors.onSurface : Theme.alpha(Theme.colors.onSurface, 0.08)
+                    border.color: drop.containsDrag ? Theme.colors.accent : ws.isSelected ? Theme.colors.onSurface : Theme.hairline(0.08)
                     clip: true
 
                     // Click on an empty spot: switch there.
@@ -229,7 +229,7 @@ OverlayWindow {
                             radius: Theme.shape.small
                             color: winArea.containsMouse || winArea.drag.active ? Theme.colors.surfaceContainerHighest : Theme.colors.surfaceContainerHigh
                             border.width: 1
-                            border.color: winArea.drag.active ? Theme.colors.accent : Theme.alpha(Theme.colors.onSurface, 0.12)
+                            border.color: winArea.drag.active ? Theme.colors.accent : Theme.hairline(0.12)
                             opacity: winArea.drag.active ? 0.85 : 1
 
                             // Dragged out of its tile: drawn above every tile.
@@ -312,7 +312,7 @@ OverlayWindow {
             radius: Theme.shape.large
             color: addDrop.containsDrag || addArea.containsMouse ? Theme.colors.surfaceContainer : "transparent"
             border.width: addDrop.containsDrag ? 2 : 1
-            border.color: addDrop.containsDrag ? Theme.colors.accent : Theme.alpha(Theme.colors.onSurface, 0.14)
+            border.color: addDrop.containsDrag ? Theme.colors.accent : Theme.hairline(0.14)
 
             Icon {
                 anchors.centerIn: parent

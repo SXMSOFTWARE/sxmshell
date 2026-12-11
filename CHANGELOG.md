@@ -348,6 +348,25 @@ needs a run on Hyprland.
   another; the workspace line stretches as it moves to the next workspace.
 - Endless animations (the busy spinner, the recording dot, the drip
   loader) stop while the screen is locked or off and in game mode.
+- **One visual system**: sizes of buttons and icons and every font size
+  come from the theme (three button sizes, three icon sizes, a named type
+  scale), borders follow High contrast everywhere, and the settings parts
+  (choice, dropdown, field, number slider, text button) and the new search
+  box are shared components used by Settings, the clipboard and Welcome.
+- **Keyboard and screen readers**: buttons, chips, tiles, switches and
+  choices take Tab focus with a visible ring, answer Space and Enter
+  (choices also the arrow keys), and carry names and roles for screen
+  readers; switches light up on hover like the other controls.
+- The lock screen date and the calendar's month and weekday names follow
+  the shell's language.
+- **Font check**: Welcome and Settings → About say when the Material
+  Symbols or Inter fonts are missing (icons would show as words) and which
+  package brings them.
+- The identity's Subtle level draws a thin drip line along the top of the
+  control center, launcher, calendar and notification center (Full keeps
+  the bold drips); the glass edge light now also shows on the Cat Island,
+  the power menu and the Alt+Tab switcher.
+- A unit test fails when a string in the shell has no Turkish entry.
 - **Memory profile** (Settings → System → Performance and memory): Fast
   keeps the control center, launcher and the rarer windows built; Balanced
   (default) builds the control center and launcher ahead but drops closed

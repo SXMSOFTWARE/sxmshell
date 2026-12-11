@@ -27,7 +27,7 @@ ColumnLayout {
             text: Notifications.count
             color: Theme.colors.outline
             font.family: Theme.font.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.font.label
         }
         Item {
             Layout.fillWidth: true
@@ -161,7 +161,7 @@ ColumnLayout {
                     color: Theme.colors.surfaceContainer
                     opacity: 0.8 - index * 0.3
                     border.width: 1
-                    border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+                    border.color: Theme.hairline(0.06)
                 }
             }
         }

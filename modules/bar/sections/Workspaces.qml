@@ -57,7 +57,7 @@ Item {
                     text: ws.wsId
                     color: ws.ink
                     font.family: Theme.font.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.font.label
                     font.weight: ws.isActive ? Font.Medium : Font.Normal
 
                     Behavior on color {

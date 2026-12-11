@@ -20,7 +20,7 @@ ColumnLayout {
         radius: Theme.shape.large
         color: Theme.colors.surfaceContainer
         border.width: 1
-        border.color: Theme.alpha(Theme.colors.onSurface, 0.06)
+        border.color: Theme.hairline(0.06)
 
         Mascot {
             id: big
@@ -53,7 +53,7 @@ ColumnLayout {
                 text: "mood: " + CatMoments.mood
                 color: Theme.colors.outline
                 font.family: Theme.font.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.font.label
             }
         }
     }

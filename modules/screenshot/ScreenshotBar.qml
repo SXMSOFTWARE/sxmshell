@@ -79,7 +79,7 @@ Scope {
                 radius: parent.radius
             }
             border.width: 1
-            border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+            border.color: Theme.hairline(0.08)
 
             opacity: root.open ? 1 : 0
             transform: Translate {
@@ -164,7 +164,7 @@ Scope {
                             radius: Theme.shape.large
                             color: selected ? Theme.colors.surfaceContainerHighest : Theme.colors.surfaceContainer
                             border.width: 1
-                            border.color: Theme.alpha(Theme.colors.onSurface, selected ? 0.10 : 0.06)
+                            border.color: Theme.hairline(selected ? 0.10 : 0.06)
 
                             Column {
                                 anchors.centerIn: parent
@@ -353,7 +353,7 @@ Scope {
                             // The picked colour itself is the content here.
                             color: swatch.modelData
                             border.width: ColorPicker.last === swatch.modelData ? 2 : 1
-                            border.color: ColorPicker.last === swatch.modelData ? Theme.colors.onSurface : Theme.alpha(Theme.colors.onSurface, 0.15)
+                            border.color: ColorPicker.last === swatch.modelData ? Theme.colors.onSurface : Theme.hairline(0.15)
                             Tooltip {
                                 text: swatch.modelData
                                 target: swatchLayer
@@ -392,7 +392,7 @@ Scope {
                 radius: parent.radius
             }
             border.width: 1
-            border.color: Theme.alpha(Theme.colors.onSurface, 0.08)
+            border.color: Theme.hairline(0.08)
             opacity: Screenshot.countdown > 0 ? 1 : 0
             Behavior on opacity {
                 NumberAnimation {
@@ -405,7 +405,7 @@ Scope {
                 anchors.centerIn: parent
                 text: Math.max(1, Screenshot.countdown)
                 font.family: Theme.font.mono
-                font.pixelSize: 56
+                font.pixelSize: Theme.font.hero
                 color: Theme.colors.onSurface
             }
         }

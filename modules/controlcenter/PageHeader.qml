@@ -17,7 +17,7 @@ RowLayout {
 
     IconButton {
         icon: "arrow_back"
-        size: 36
+        size: Theme.size.control
         baseColor: Theme.colors.surfaceContainerHigh
         onClicked: ShellState.controlCenterPage = "main"
     }

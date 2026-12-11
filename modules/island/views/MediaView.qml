@@ -165,7 +165,7 @@ Item {
         visible: !root.expanded
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        size: 28
+        size: Theme.size.controlSm
         icon: Media.playing ? "pause" : "play_arrow"
         filledIcon: true
         onClicked: Media.togglePlaying()
@@ -218,19 +218,19 @@ Item {
             spacing: Theme.spacing.sm
 
             IconButton {
-                size: 34
+                size: Theme.size.control
                 icon: "skip_previous"
                 enabled: Media.player?.canGoPrevious ?? false
                 onClicked: Media.previous()
             }
             IconButton {
-                size: 40
+                size: Theme.size.controlLg
                 icon: Media.playing ? "pause" : "play_arrow"
                 toggled: true
                 onClicked: Media.togglePlaying()
             }
             IconButton {
-                size: 34
+                size: Theme.size.control
                 icon: "skip_next"
                 enabled: Media.player?.canGoNext ?? false
                 onClicked: Media.next()

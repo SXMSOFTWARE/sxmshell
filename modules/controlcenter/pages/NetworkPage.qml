@@ -41,7 +41,7 @@ ColumnLayout {
         }
         IconButton {
             icon: "refresh"
-            size: 30
+            size: Theme.size.controlSm
             tooltip: I18n.t("Scan")
             onClicked: Network.rescan()
         }
@@ -133,7 +133,7 @@ ColumnLayout {
                     anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
                     icon: "arrow_forward"
-                    size: 34
+                    size: Theme.size.control
                     toggled: true
                     onClicked: password.accepted()
                 }

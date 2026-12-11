@@ -1465,6 +1465,12 @@ def cmd_launcher(a):
 SYSTEM_EXE = {"wineserver", "services.exe", "winedevice.exe", "plugplay.exe", "explorer.exe", "rpcss.exe",
               "svchost.exe", "conhost.exe", "start.exe", "tabtip.exe", "rundll32.exe", "wineboot.exe",
               "winemenubuilder.exe", "mscorsvw.exe", "wine-preloader", "wine64-preloader"}
+# Windows services and updaters that programs leave behind. They are not
+# "running" programs, and as they never quit, they kept winetricks (which
+# waits for every Wine process) waiting forever: stopped before an install.
+BACKGROUND_EXE = {"lsass.exe", "microsoftedgeupdate.exe", "microsoftedgeupdatebroker.exe",
+                  "microsoftedgeupdatecore.exe", "microsoftedgeupdatecomregistershell64.exe",
+                  "msedgewebview2.exe", "crashpad_handler.exe", "ngen.exe", "ngentask.exe", "winedbg.exe"}
 
 
 def scan_wine_procs(proc="/proc"):
@@ -1502,7 +1508,8 @@ def scan_wine_procs(proc="/proc"):
         if not (name.lower().endswith(".exe") or name == "wineserver"):
             continue
         out.append({"pid": int(pid), "prefix": prefix, "name": name, "cmd": " ".join(args)[:300],
-                    "system": name.lower() in SYSTEM_EXE})
+                    "system": name.lower() in SYSTEM_EXE or name.lower() in BACKGROUND_EXE,
+                    "background": name.lower() in BACKGROUND_EXE})
     return out
 
 
@@ -2034,6 +2041,22 @@ def winetricks_percent(text):
     return None
 
 
+def stop_background(cfg):
+    """Stop leftover services and updaters (see BACKGROUND_EXE) when no
+    program of the cellar runs; returns their names."""
+    if wine_processes(cfg, apps_only=True):
+        return []
+    names = []
+    for p in wine_processes(cfg):
+        if p.get("background"):
+            try:
+                os.kill(p["pid"], signal.SIGTERM)
+                names.append(p["name"])
+            except OSError:
+                pass
+    return names
+
+
 def winetricks(cfg, verb, snapshot=False):
     if not which("winetricks"):
         raise Fail("winetricks is not installed", "pacman -S winetricks")
@@ -2043,6 +2066,7 @@ def winetricks(cfg, verb, snapshot=False):
     if apps:
         names = sorted({p["name"] for p in apps}, key=str.lower)
         raise Fail("Close the programs running in this cellar first", ", ".join(names), busy=names)
+    stop_background(cfg)
     lock = cellar_lock(cfg)
     if snapshot:
         take_snapshot(cfg, "Before " + verb, auto=True)
@@ -2077,6 +2101,8 @@ def winetricks(cfg, verb, snapshot=False):
             pct = winetricks_percent(text) if what == "Downloading" else None
             if what == "Waiting for Wine to finish":
                 others = [q["name"] for q in wine_processes(cfg, apps_only=True)]
+                if not others:
+                    stop_background(cfg)
                 if others:
                     what = "Waiting for %s to close" % ", ".join(sorted(set(others), key=str.lower))
             now = (what, pct)

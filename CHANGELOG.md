@@ -255,6 +255,10 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- **SxMcellar: lsass.exe and Microsoft Edge Update showed as running
+  programs**, and as they never quit, a component install waited for them
+  forever. Windows services and updaters are background now: not counted
+  as running, and stopped before winetricks runs.
 - Windows programs (Wine, SxMcellar) open and close without Hyprland's
   animations, shadow and blur (`sxmshell.lua` / `sxmshell.conf`): FL
   Studio's fades and drag images left dark edges and ghosts.

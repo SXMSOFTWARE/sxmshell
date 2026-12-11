@@ -224,7 +224,15 @@ class FakeProc(unittest.TestCase):
             proc(12, [b"WINEPREFIX=/c/fl"], [b"/usr/bin/wineserver"])
             proc(13, [b"HOME=/h"], [b"/usr/bin/bash"])
             proc(14, [b"WINEPREFIX=/c/fl"], [b"/usr/bin/python3", b"x.py"])
+            proc(15, [b"WINEPREFIX=/c/fl"], [b"C:\\windows\\system32\\lsass.exe"])
+            proc(16, [b"WINEPREFIX=/c/fl"], [b"C:\\Program Files (x86)\\Microsoft\\EdgeUpdate\\MicrosoftEdgeUpdate.exe", b"/c"])
             found = {p["pid"]: p for p in cel.scan_wine_procs(tmp)}
+            # Windows' own background services are not programs that run.
+            self.assertTrue(found[15]["system"])
+            self.assertTrue(found[16]["system"])
+            self.assertTrue(found[16]["background"])
+            self.assertFalse(found[10]["background"])
+            del found[15], found[16]
             self.assertEqual(sorted(found), [10, 11, 12])
             self.assertEqual(found[10]["name"], "FL64.exe")
             self.assertFalse(found[10]["system"])
@@ -268,6 +276,21 @@ class Embedded(unittest.TestCase):
         self.assertEqual(cel.log_hint("err:mscoree:CLRRuntimeInfo_GetRuntimeHost Wine Mono is not installed"), "mono")
         self.assertEqual(cel.log_hint("wine: Unhandled page fault on read access"), "crash")
         self.assertEqual(cel.log_hint("fixme:ntdll:whatever"), "")
+
+
+class Background(unittest.TestCase):
+    def test_background_services_are_stopped_before_winetricks(self):
+        procs = [{"pid": 7, "name": "MicrosoftEdgeUpdate.exe", "system": True, "background": True},
+                 {"pid": 8, "name": "services.exe", "system": True, "background": False}]
+        killed = []
+        old_wp, old_kill = cel.wine_processes, cel.os.kill
+        cel.wine_processes = lambda cfg, apps_only=False: [] if apps_only else procs
+        cel.os.kill = lambda pid, sig: killed.append(pid)
+        try:
+            self.assertEqual(cel.stop_background({"prefix": "/x"}), ["MicrosoftEdgeUpdate.exe"])
+        finally:
+            cel.wine_processes, cel.os.kill = old_wp, old_kill
+        self.assertEqual(killed, [7])
 
 
 FAKE_WINE = r'''#!/usr/bin/env python3

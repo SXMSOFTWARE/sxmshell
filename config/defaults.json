@@ -60,6 +60,7 @@
     },
     "phone": {
       "enabled": true,
+      "startDaemon": true,
       "device": "",
       "intervalSeconds": 30
     },
@@ -511,7 +512,8 @@
     ],
     "phone": [
       "phone.enabled",
-      "phone.intervalSeconds"
+      "phone.intervalSeconds",
+      "phone.startDaemon"
     ],
     "system": [
       "idle.enabled",

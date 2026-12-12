@@ -3238,4 +3238,52 @@ test("NetConnect.masked hides passwords; enqueue keeps one rescan and the newest
     assert.deepStrictEqual([...q.map(a => a.kind + (a.ssid || ""))], ["rescan", "connectB", "run"]);
 });
 
+// Settings layout rules (the alignment fixes of the shell-polish branch):
+// a plain Row of controls hangs a switch or label from the top, a control
+// loose in a Section's card sits against its edge, and a Dropdown's `width`
+// is ignored inside a RowLayout.
+function qmlBlocks(lines) {
+    // [{ type, indent, start, end, parent }] from the 4-space qmlformat layout.
+    const out = [];
+    const stack = [];
+    lines.forEach((l, i) => {
+        const m = /^(\s*)([A-Z]\w*) \{\s*$/.exec(l);
+        const close = /^(\s*)\}\s*$/.exec(l);
+        if (m) {
+            const b = { type: m[2], indent: m[1].length, start: i, end: -1, parent: stack[stack.length - 1] ?? null };
+            out.push(b);
+            stack.push(b);
+        } else if (close && stack.length && stack[stack.length - 1].indent === close[1].length) {
+            stack.pop().end = i;
+        }
+    });
+    return out;
+}
+test("Settings pages: control rows centre, nothing loose in a card, Dropdown sizes in layouts", () => {
+    const dir = path.join(__dirname, "..", "modules", "settings", "pages");
+    const problems = [];
+    for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".qml"))) {
+        const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n");
+        const blocks = qmlBlocks(lines);
+        for (const b of blocks) {
+            const where = `${f}:${b.start + 1}`;
+            const own = lines.slice(b.start + 1, b.end).filter(l => l.length - l.trimStart().length === b.indent + 4);
+            const kids = blocks.filter(k => k.parent === b);
+            // A Row of one Repeater (swatches, all one size) is fine.
+            if (b.type === "Row" && b.parent?.type === "SettingRow" && !(kids.length === 1 && kids[0].type === "Repeater"))
+                problems.push(`${where} Row in a SettingRow: use ControlRow`);
+            const inCard = b.parent?.type === "Section" || (b.parent?.type === "Repeater" && b.parent.parent?.type === "Section");
+            // Full-width lines that place themselves (x: on the row edge) are fine.
+            if (inCard && ["TextButton", "Row", "RowLayout"].includes(b.type) && !own.some(l => /^\s*x:/.test(l)))
+                problems.push(`${where} ${b.type} loose in a Section: use SectionActions`);
+            const inLayout = ["RowLayout", "ControlRow", "ColumnLayout"].includes(b.parent?.type);
+            if (inLayout && b.type === "Dropdown") {
+                if (own.some(l => /^\s*width:/.test(l)))
+                    problems.push(`${where} Dropdown width in a layout: use Layout.preferredWidth`);
+            }
+        }
+    }
+    assert.deepStrictEqual(problems, []);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

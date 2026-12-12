@@ -54,8 +54,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Show widgets")
             description: I18n.t("Widgets sit under your windows, above the wallpaper")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     text: I18n.t("Arrange")
                     onClicked: {
@@ -64,7 +63,6 @@ ColumnLayout {
                     }
                 }
                 Switch {
-                    anchors.verticalCenter: parent.verticalCenter
                     checked: Config.widgets.enabled
                     onClicked: Config.widgets.enabled = !Config.widgets.enabled
                 }
@@ -84,8 +82,7 @@ ColumnLayout {
                 SettingRow {
                     label: inst.entry?.manifest?.name ?? inst.modelData.widget
                     description: inst.modelData.screen + "  ·  " + inst.modelData.width + "×" + inst.modelData.height + (Widgets.mayRun(inst.entry) ? "" : "  ·  " + I18n.t("not allowed yet"))
-                    Row {
-                        spacing: Theme.spacing.sm
+                    ControlRow {
                         TextButton {
                             text: inst.expanded ? I18n.t("Close") : I18n.t("Settings")
                             onClicked: page.open = inst.expanded ? "" : inst.modelData.id
@@ -130,10 +127,9 @@ ColumnLayout {
                     label: lockItem.entry?.manifest?.name ?? lockItem.modelData.widget
                     description: Widgets.lockAllowed(lockItem.entry) ? "" : I18n.t("Not shown: only built-in widgets made for the lock screen")
 
-                    Row {
-                        spacing: Theme.spacing.sm
+                    ControlRow {
                         Dropdown {
-                            width: 150
+                            Layout.preferredWidth: 150
                             mono: false
                             options: ["top-left", "top-right", "left", "right", "bottom-left", "bottom-right"]
                             value: lockItem.modelData.slot
@@ -184,12 +180,11 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Repository")
             description: Widgets.installStatus !== "" ? Widgets.installStatus : I18n.t("https://… or owner/repo on GitHub")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 Field {
                     id: source
                     objectName: "widgetSource"
-                    width: 260
+                    Layout.preferredWidth: 260
                     mono: true
                     placeholder: "owner/repo"
                     onCommitted: t => Widgets.install(t)
@@ -241,8 +236,7 @@ ColumnLayout {
                     objectName: "catalogRow"
                     label: (item.m.name ?? item.modelData.dir.split("/").pop()) + (item.m.version ? "  " + item.m.version : "")
                     description: item.broken ? I18n.t("Cannot be used: %1", [item.modelData.errors.join("; ")]) : (item.m.description ?? "") + (item.modelData.builtIn ? "" : "  ·  " + (item.allowed ? I18n.t("allowed") : I18n.t("third-party, not allowed")))
-                    Row {
-                        spacing: Theme.spacing.sm
+                    ControlRow {
                         visible: !item.broken
                         TextButton {
                             visible: !item.modelData.builtIn
@@ -326,8 +320,7 @@ ColumnLayout {
                             color: (item.m.permissions ?? []).length ? Theme.colors.accent : Theme.colors.onSurfaceVariant
                         }
 
-                        Row {
-                            spacing: Theme.spacing.sm
+                        ControlRow {
                             TextButton {
                                 visible: !item.allowed
                                 primary: page.armed === item.modelData.id

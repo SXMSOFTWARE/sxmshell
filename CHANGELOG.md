@@ -461,6 +461,16 @@ needs a run on Hyprland.
 - A live wallpaper stop or switch that came right after a start could
   miss the new player and leave it running, because the player had not
   replaced the launching shell yet. `live-wallpaper.sh` now waits for it.
+- **Settings: buttons line up.** Buttons, fields, switches and labels side
+  by side in a row now sit on one centre line (a plain row hung the
+  smaller ones from the top). Buttons and messages that sat loose against
+  a card's edge (Zoom out completely, Check again, Find my phone, Add a
+  gesture, Add a rule, the update log, the disk messages) are padded like
+  the rows. Gesture and window-rule lines start on the labels' edge, their
+  dropdowns keep their width and the Floating / Pinned chips sit on one
+  line with them. When a row's buttons leave its label no room (long
+  Turkish words), they move under the label. A unit test keeps the pages
+  to these rules.
 
 ### Changed
 

@@ -94,10 +94,12 @@ ColumnLayout {
                 }
             }
         }
-        TextButton {
-            text: I18n.t("Check again")
-            icon: "refresh"
-            onClicked: GpuDriver.check()
+        SectionActions {
+            TextButton {
+                text: I18n.t("Check again")
+                icon: "refresh"
+                onClicked: GpuDriver.check()
+            }
         }
     }
 
@@ -108,8 +110,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Check for updates")
             description: Updates.count >= 0 ? Updates.label + (Updates.aurHelper ? " (pacman + " + Updates.aurHelper + ")" : " (pacman)") : I18n.t("Not checked yet")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     text: Updates.checking ? I18n.t("Checking") : I18n.t("Check now")
                     busy: Updates.checking
@@ -125,7 +126,6 @@ ColumnLayout {
                     }
                 }
                 Switch {
-                    anchors.verticalCenter: parent.verticalCenter
                     checked: Config.system.updates.enabled
                     onClicked: Config.system.updates.enabled = !Config.system.updates.enabled
                 }
@@ -320,11 +320,9 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("The shell uses")
             description: Performance.freedAt > 0 ? I18n.t("Closed windows were let go") : I18n.t("Its share of memory, shared libraries split with other apps")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 StyledText {
                     objectName: "shellMemory"
-                    anchors.verticalCenter: parent.verticalCenter
                     text: Performance.memoryText || I18n.t("Unknown")
                     font.family: Theme.font.mono
                 }
@@ -509,8 +507,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Welcome sound")
             description: I18n.t("Once when you log in, not when the shell restarts")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     text: I18n.t("Play")
                     onClicked: Sounds.test()

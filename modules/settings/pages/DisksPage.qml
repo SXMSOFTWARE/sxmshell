@@ -31,8 +31,12 @@ ColumnLayout {
         title: I18n.t("Disks")
         note: I18n.t("Mounted with udisks, the same way Thunar does it; they show up under Devices in the file manager too. NTFS and exFAT need ntfs-3g and exfatprogs.")
 
+        // Inside the card: padded like a row, not against its edge.
         StyledText {
-            Layout.fillWidth: true
+            width: parent ? parent.width : 0
+            padding: Theme.spacing.lg
+            topPadding: Theme.spacing.md
+            bottomPadding: Theme.spacing.md
             visible: Disks.error !== ""
             text: Disks.error
             color: Theme.colors.error
@@ -40,7 +44,10 @@ ColumnLayout {
         }
 
         StyledText {
-            Layout.fillWidth: true
+            width: parent ? parent.width : 0
+            padding: Theme.spacing.lg
+            topPadding: Theme.spacing.md
+            bottomPadding: Theme.spacing.md
             visible: !Disks.loading && Disks.others.length === 0
             text: I18n.t("No other disks found")
             color: Theme.colors.onSurfaceVariant
@@ -56,8 +63,7 @@ ColumnLayout {
                 label: modelData.name
                 description: page.detail(modelData)
 
-                Row {
-                    spacing: Theme.spacing.sm
+                ControlRow {
                     TextButton {
                         visible: row.modelData.mounted !== ""
                         text: I18n.t("Open")
@@ -70,14 +76,12 @@ ColumnLayout {
                         onClicked: row.modelData.mounted ? Disks.unmount(row.modelData.path) : Disks.mount(row.modelData.path)
                     }
                     StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
                         visible: row.modelData.uuid !== ""
                         text: I18n.t("At login")
                         font.pixelSize: Theme.font.label
                         color: Theme.colors.onSurfaceVariant
                     }
                     Switch {
-                        anchors.verticalCenter: parent.verticalCenter
                         visible: row.modelData.uuid !== ""
                         checked: Disks.atLogin(row.modelData.uuid)
                         onClicked: Disks.setAtLogin(row.modelData.uuid, !checked)

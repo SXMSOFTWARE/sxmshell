@@ -162,12 +162,13 @@ ColumnLayout {
                 id: gest
                 required property var modelData
                 required property int index
-                x: Theme.spacing.md
-                width: (parent?.width ?? 0) - Theme.spacing.md * 2
+                x: Theme.spacing.lg
+                width: (parent?.width ?? 0) - Theme.spacing.lg * 2
+                height: implicitHeight + Theme.spacing.md
                 spacing: Theme.spacing.sm
 
                 Dropdown {
-                    width: 90
+                    Layout.preferredWidth: 90
                     mono: false
                     options: ["3", "4", "5"]
                     value: String(gest.modelData.fingers)
@@ -175,7 +176,7 @@ ColumnLayout {
                     onPicked: v => root.setGesture(gest.index, "fingers", Number(v))
                 }
                 Dropdown {
-                    width: 130
+                    Layout.preferredWidth: 130
                     mono: false
                     options: gest.modelData.action === "workspace" ? ["horizontal"] : HX.directions()
                     value: gest.modelData.direction
@@ -202,11 +203,13 @@ ColumnLayout {
                 }
             }
         }
-        TextButton {
+        SectionActions {
             visible: Config.gestures.enabled
-            text: I18n.t("Add a gesture")
-            icon: "add"
-            onClicked: Config.gestures.list = Config.gestures.list.concat([{ fingers: 3, direction: "up", action: "overview" }])
+            TextButton {
+                text: I18n.t("Add a gesture")
+                icon: "add"
+                onClicked: Config.gestures.list = Config.gestures.list.concat([{ fingers: 3, direction: "up", action: "overview" }])
+            }
         }
     }
 
@@ -222,8 +225,8 @@ ColumnLayout {
                 objectName: "windowRule"
                 required property var modelData
                 required property int index
-                x: Theme.spacing.md
-                width: (parent?.width ?? 0) - Theme.spacing.md * 2
+                x: Theme.spacing.lg
+                width: (parent?.width ?? 0) - Theme.spacing.lg * 2
                 spacing: Theme.spacing.xs
 
                 RowLayout {
@@ -251,7 +254,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.sm
                     Dropdown {
-                        width: 150
+                        width: 170
                         mono: false
                         options: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
                         value: String(rule.modelData.workspace ?? 0)
@@ -259,7 +262,7 @@ ColumnLayout {
                         onPicked: v => root.setRule(rule.index, "workspace", Number(v))
                     }
                     ToggleChip {
-                        width: 110
+                        inline: true
                         icon: "visibility_off"
                         label: I18n.t("Quietly")
                         tooltip: I18n.t("Open there without going there")
@@ -268,14 +271,14 @@ ColumnLayout {
                         onToggled: root.setRule(rule.index, "silent", !active)
                     }
                     ToggleChip {
-                        width: 110
+                        inline: true
                         icon: "picture_in_picture"
                         label: I18n.t("Floating")
                         active: rule.modelData.float ?? false
                         onToggled: root.setRule(rule.index, "float", !active)
                     }
                     ToggleChip {
-                        width: 110
+                        inline: true
                         icon: "push_pin"
                         label: I18n.t("Pinned")
                         tooltip: I18n.t("On every workspace (floating windows)")
@@ -301,15 +304,15 @@ ColumnLayout {
 
         // Add one for an app that is open now, or typed.
         Flow {
-            x: Theme.spacing.md
-            width: (parent?.width ?? 0) - Theme.spacing.md * 2
+            x: Theme.spacing.lg
+            width: (parent?.width ?? 0) - Theme.spacing.lg * 2
             spacing: Theme.spacing.sm
             visible: HyprExtras.openApps.length > 0
 
             StyledText {
                 text: I18n.t("Open now:")
                 color: Theme.colors.onSurfaceVariant
-                height: 30
+                height: 32
                 verticalAlignment: Text.AlignVCenter
             }
             Repeater {
@@ -317,18 +320,20 @@ ColumnLayout {
                 ToggleChip {
                     required property string modelData
                     objectName: "ruleApp"
-                    width: 160
+                    inline: true
                     icon: "add"
                     label: modelData
                     onToggled: Config.windowRules.list = Config.windowRules.list.concat([{ app: modelData, workspace: 0, silent: false, float: true, pin: false, opacity: 1 }])
                 }
             }
         }
-        TextButton {
-            objectName: "addRule"
-            text: I18n.t("Add a rule")
-            icon: "add"
-            onClicked: Config.windowRules.list = Config.windowRules.list.concat([{ app: "", workspace: 0, silent: false, float: true, pin: false, opacity: 1 }])
+        SectionActions {
+            TextButton {
+                objectName: "addRule"
+                text: I18n.t("Add a rule")
+                icon: "add"
+                onClicked: Config.windowRules.list = Config.windowRules.list.concat([{ app: "", workspace: 0, silent: false, float: true, pin: false, opacity: 1 }])
+            }
         }
     }
 }

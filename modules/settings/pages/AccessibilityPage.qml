@@ -40,11 +40,13 @@ ColumnLayout {
                 onMoved: Config.accessibility.zoomStep = value
             }
         }
-        TextButton {
+        SectionActions {
             visible: HyprExtras.zoom > 1
-            text: I18n.t("Zoom out completely")
-            icon: "zoom_out"
-            onClicked: HyprExtras.zoomReset()
+            TextButton {
+                text: I18n.t("Zoom out completely")
+                icon: "zoom_out"
+                onClicked: HyprExtras.zoomReset()
+            }
         }
     }
 

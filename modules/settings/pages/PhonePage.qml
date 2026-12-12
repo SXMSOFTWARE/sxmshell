@@ -68,9 +68,8 @@ ColumnLayout {
                 onMoved: Config.phone.intervalSeconds = Math.round(value)
             }
         }
-        RowLayout {
+        SectionActions {
             visible: Config.phone.enabled && Phone.connected
-            spacing: Theme.spacing.sm
             TextButton {
                 text: I18n.t("Find my phone")
                 icon: "ring_volume"

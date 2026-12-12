@@ -149,8 +149,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Look for updates")
             description: ShellUpdate.checking ? I18n.t("Looking…") : ShellUpdate.applied !== "" ? I18n.t("Updated (%1)", [ShellUpdate.applied]) : ShellUpdate.state === "available" ? I18n.t("%1 new changes", [ShellUpdate.result.behind]) : ShellUpdate.state === "local-changes" ? I18n.t("An update is there, but files were changed here; update with git yourself") : ShellUpdate.state === "diverged" ? I18n.t("This copy has its own commits; update with git yourself") : ShellUpdate.state === "error" ? I18n.t(ShellUpdate.result.error) : ShellUpdate.checkedAt > 0 ? I18n.t("Up to date") : I18n.t("Not checked yet")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     objectName: "shellUpdateCheck"
                     text: I18n.t("Check now")
@@ -171,7 +170,11 @@ ColumnLayout {
             model: ShellUpdate.available ? ShellUpdate.result.log.slice(0, 8) : []
             StyledText {
                 required property string modelData
-                Layout.fillWidth: true
+                required property int index
+                width: parent ? parent.width : 0
+                leftPadding: Theme.spacing.lg
+                rightPadding: Theme.spacing.lg
+                bottomPadding: index === 7 || index === ShellUpdate.result.log.length - 1 ? Theme.spacing.md : 2
                 text: "· " + modelData
                 elide: Text.ElideRight
                 color: Theme.colors.onSurfaceVariant
@@ -230,8 +233,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Configuration")
             description: Config.path
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     text: I18n.t("Copy path")
                     onClicked: Quickshell.clipboardText = Config.path

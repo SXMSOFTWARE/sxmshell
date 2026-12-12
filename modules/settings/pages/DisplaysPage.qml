@@ -304,8 +304,7 @@ ColumnLayout {
         SettingRow {
             label: Displays.confirming ? I18n.t("Keep these settings?") : I18n.t("Try the changes")
             description: Displays.confirming ? I18n.t("Going back in %1 s", [Displays.countdown]) : Displays.dirty ? I18n.t("Goes back by itself after 15 s unless you keep it") : I18n.t("Nothing changed")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     visible: !Displays.confirming
                     text: I18n.t("Reload")
@@ -335,8 +334,7 @@ ColumnLayout {
             visible: !Displays.lua
             label: I18n.t("Save to a file")
             description: I18n.t("~/.config/hypr/sxmshell-monitors.conf")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     text: I18n.t("Copy source line")
                     onClicked: Quickshell.clipboardText = page.sourceLine

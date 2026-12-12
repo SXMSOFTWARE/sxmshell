@@ -50,9 +50,8 @@ ColumnLayout {
                 font.family: Theme.font.mono
                 font.pixelSize: Theme.font.label
             }
-            Row {
+            ControlRow {
                 Layout.topMargin: Theme.spacing.sm
-                spacing: Theme.spacing.sm
                 TextButton {
                     text: I18n.t("Choose a file")
                     primary: true

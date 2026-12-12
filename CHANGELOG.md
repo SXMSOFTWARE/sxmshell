@@ -40,6 +40,25 @@ needs a run on Hyprland.
   window manager frame (`X11 Driver` → `Decorated` = `N`, set once per
   cellar unless you set it yourself). Hyprland draws no title bar, so Wine
   had kept the contents a title bar's height away from where clicks land.
+- SxMcellar and Hyprland: FL Studio's main window is told it is
+  fullscreen while it stays tiled (`fullscreen_state 0 2`). It asks to be
+  fullscreen, and once turned down Wine stopped following where the window
+  really was, so clicks landed off the pointer unless FL went fullscreen.
+- SxMcellar: before FL Studio starts, PipeWire's own MIDI ports
+  (`PipeWire-System`, `PipeWire-RT-Event`) are turned off in its MIDI input
+  list. FL Studio turned them on, couldn't open them and said "the driver
+  was not enabled" at every start. Real MIDI devices are left alone.
+- SxMcellar: see-through windows (drag images, the splash) without black
+  boxes on XWayland: a small shim (`scripts/cellar/noshape.c`, built once
+  with the system C compiler) drops the bounding shape Wine cuts out of
+  them. Settings → No black boxes on see-through windows.
+- SxMcellar: sign-in links come back to the program. Link schemes a
+  cellar's programs register (FL Studio's return from "Sign in and
+  unlock") get a hidden launcher entry, so the browser hands them to the
+  cellar instead of showing a "no app" page. Settings → Open sign-in
+  links here; listed in the diagnostics.
+- SxMcellar: importing an FL Studio license file shows where FL Studio 20.9
+  and later want it: Help → Unlock FL Studio → Unlock with file.
 - SxMcellar: **Copy diagnostics** (the bug button on a cellar) puts the
   cellar's Wine windows (place, size, screen), the screens and their
   scale, the sound server, WineASIO and the last log's errors in one text

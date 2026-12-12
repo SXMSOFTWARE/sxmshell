@@ -694,6 +694,195 @@ class X11Decorations(WebView2):
         self.assertEqual(len(calls), 1)
 
 
+class UrlHandlers(Patched):
+    SYSTEM = ('WINE REGISTRY Version 2\n\n'
+              '[Software\\\\Classes\\\\flstudio] 1\n@="URL:FL Studio"\n"URL Protocol"=""\n\n'
+              '[Software\\\\Classes\\\\flstudio\\\\shell\\\\open\\\\command] 1\n'
+              '@="\\"C:\\\\Program Files\\\\Image-Line\\\\FL Studio\\\\FL64.exe\\" \\"%1\\""\n\n'
+              '[Software\\\\Classes\\\\http] 1\n"URL Protocol"=""\n\n'
+              '[Software\\\\Classes\\\\http\\\\shell\\\\open\\\\command] 1\n@="winebrowser \\"%1\\""\n\n'
+              '[Software\\\\Classes\\\\noopen] 1\n"URL Protocol"=""\n\n'
+              '[Software\\\\Classes\\\\.flp] 1\n@="FLStudio.Project"\n')
+
+    def setUp(self):
+        super().setUp()
+        pre = os.path.join(self.tmp, "prefix")
+        os.makedirs(pre)
+        with open(os.path.join(pre, "system.reg"), "w") as f:
+            f.write(self.SYSTEM)
+        with open(os.path.join(pre, "user.reg"), "w") as f:
+            f.write("WINE REGISTRY Version 2\n")
+        self.cfg = {"id": "fl", "name": "FL", "prefix": pre, "options": {}}
+        self.apps = os.path.join(self.tmp, "apps")
+        self.patch("APPS", self.apps)
+        self.ran = []
+        self.patch("_out", lambda cmd, timeout=5: self.ran.append(cmd) or "")
+        self.patch("which", lambda name: "/usr/bin/" + name)
+
+    def test_only_program_schemes(self):
+        self.assertEqual(sorted(cel.url_protocols(self.cfg)), ["flstudio"])
+
+    def test_entry_written_once_and_made_default(self):
+        self.assertEqual(cel.sync_url_handlers(self.cfg), ["flstudio"])
+        path = cel.url_handler_path("fl", "flstudio")
+        text = open(path).read()
+        self.assertIn("MimeType=x-scheme-handler/flstudio;", text)
+        self.assertIn("open-url fl %u", text)
+        self.assertIn("NoDisplay=true", text)
+        self.assertIn(["xdg-mime", "default", os.path.basename(path), "x-scheme-handler/flstudio"], self.ran)
+        self.ran.clear()
+        cel.sync_url_handlers(self.cfg)
+        self.assertEqual(self.ran, [])
+
+    def test_someone_elses_default_stays(self):
+        self.patch("_out", lambda cmd, timeout=5: self.ran.append(cmd) or ("other.desktop\n" if "query" in cmd else ""))
+        cel.sync_url_handlers(self.cfg)
+        self.assertFalse([c for c in self.ran if c[:2] == ["xdg-mime", "default"]])
+
+    def test_off_removes_entries(self):
+        cel.sync_url_handlers(self.cfg)
+        self.cfg["options"]["noUrlHandlers"] = True
+        self.assertEqual(cel.sync_url_handlers(self.cfg), [])
+        self.assertFalse(os.path.exists(cel.url_handler_path("fl", "flstudio")))
+
+    def test_open_url_starts_registered_link_only(self):
+        started = []
+        self.patch("load_cellar", lambda cid: self.cfg)
+        self.patch("launch", lambda cfg, argv, cwd, label, env_extra=None, wrap=True: (
+            started.append((argv, label, wrap)) or (type("P", (), {"pid": 7})(), "/log")))
+        r = cel.cmd_open_url({"cellar": "fl", "url": "flstudio://unlock?t=1"})
+        self.assertEqual(r["scheme"], "flstudio")
+        self.assertEqual(started, [(["start", "flstudio://unlock?t=1"], "url-flstudio", False)])
+        for bad in ("https://example.com", "other://x", "flstudio://a\nb", "nolink"):
+            with self.assertRaises(cel.Fail):
+                cel.cmd_open_url({"cellar": "fl", "url": bad})
+
+    def test_command_line_form(self):
+        seen = []
+        self.patch("COMMANDS", dict(cel.COMMANDS, **{"open-url": lambda a: seen.append(a) or {}}))
+        self.patch("emit", lambda obj: None)
+        self.assertEqual(cel.main(["open-url", "fl", "flstudio://x"]), 0)
+        self.assertEqual(seen, [{"cellar": "fl", "url": "flstudio://x"}])
+
+    def test_diagnostics_line(self):
+        cel.sync_url_handlers(self.cfg)
+        lines = cel.url_lines(self.cfg)
+        self.assertEqual(lines[1], "  flstudio: bağlı")
+
+
+class FlLicenseHint(Patched):
+    def test_registration_file_is_marked(self):
+        pre = os.path.join(self.tmp, "prefix")
+        os.makedirs(pre)
+        for h in ("user.reg", "system.reg"):
+            with open(os.path.join(pre, h), "w") as f:
+                f.write("WINE REGISTRY Version 2\n")
+        cfg = {"id": "fl", "prefix": pre, "options": {}}
+        self.patch("load_cellar", lambda cid: cfg)
+        reg = os.path.join(self.tmp, "k.reg")
+        with open(reg, "w") as f:
+            f.write('REGEDIT4\n\n[HKEY_CURRENT_USER\\Software\\Image-Line\\Registrations]\n"X"="y"\n')
+        self.assertTrue(cel.cmd_reg_preview({"cellar": "fl", "file": reg})["flLicense"])
+        with open(reg, "w") as f:
+            f.write('REGEDIT4\n\n[HKEY_CURRENT_USER\\Software\\Other]\n"X"="y"\n')
+        self.assertFalse(cel.cmd_reg_preview({"cellar": "fl", "file": reg})["flLicense"])
+
+
+class MidiPorts(Patched):
+    def prefix(self, extra=""):
+        pre = os.path.join(self.tmp, "prefix")
+        os.makedirs(pre, exist_ok=True)
+        with open(os.path.join(pre, "user.reg"), "w") as f:
+            f.write("WINE REGISTRY Version 2\n\n[Software\\\\Image-Line\\\\FL Studio 26] 1\n" + extra)
+        return {"id": "fl", "prefix": pre, "options": {}}
+
+    def setUp(self):
+        super().setUp()
+        self.calls = []
+        self.procs = []
+        self.patch("apply_reg", lambda cfg, entries, wait=True: self.calls.append(entries))
+        self.patch("wine_processes", lambda cfg, apps_only=False: self.procs)
+
+    def test_pipewire_ports_off_real_devices_kept(self):
+        cfg = self.prefix('\n[Software\\\\Image-Line\\\\FL Studio 26\\\\Devices\\\\MIDI input\\\\PipeWire-System - input] 1\n'
+                          '"Enabled"=dword:00000001\n'
+                          '\n[Software\\\\Image-Line\\\\FL Studio 26\\\\Devices\\\\MIDI input\\\\Akai MPK - input] 1\n'
+                          '"Enabled"=dword:00000001\n')
+        off = cel.midi_compat(cfg)
+        self.assertEqual(sorted(off), ["FL Studio 26: PipeWire-RT-Event - input", "FL Studio 26: PipeWire-System - input"])
+        keys = {e["key"].rsplit("\\", 1)[1]: e["values"][0] for e in self.calls[0]}
+        self.assertEqual(keys["PipeWire-System - input"], {"name": "Enabled", "type": "REG_DWORD", "data": 0})
+        self.assertEqual(keys["PipeWire-RT-Event - input"], {"name": "Enabled", "type": "REG_SZ", "data": "0"})
+        self.assertNotIn("Akai MPK - input", keys)
+
+    def test_nothing_when_off_running_or_no_fl(self):
+        cfg = self.prefix(''.join('\n[Software\\\\Image-Line\\\\FL Studio 26\\\\Devices\\\\MIDI input\\\\%s] 1\n"Enabled"="0"\n' % n
+                                  for n in cel.PIPEWIRE_MIDI))
+        self.assertEqual(cel.midi_compat(cfg), [])
+        cfg = self.prefix()
+        self.procs = [{"name": "FL64.exe", "pid": 1}]
+        self.assertEqual(cel.midi_compat(cfg), [])
+        self.procs = []
+        with open(os.path.join(cfg["prefix"], "user.reg"), "w") as f:
+            f.write("WINE REGISTRY Version 2\n")
+        self.assertEqual(cel.midi_compat(cfg), [])
+        self.assertEqual(self.calls, [])
+
+
+class NoShape(Patched):
+    def cfg(self, graphics=None):
+        pre = os.path.join(self.tmp, "prefix")
+        os.makedirs(pre, exist_ok=True)
+        reg = "WINE REGISTRY Version 2\n"
+        if graphics:
+            reg += '\n[Software\\\\Wine\\\\Drivers] 1\n"Graphics"="%s"\n' % graphics
+        with open(os.path.join(pre, "user.reg"), "w") as f:
+            f.write(reg)
+        return {"id": "fl", "prefix": pre, "options": {}}
+
+    def test_builds_once_and_exports_the_shape_calls(self):
+        if not (cel.which("cc") or cel.which("gcc")):
+            self.skipTest("no C compiler")
+        self.patch("CACHE_DIR", os.path.join(self.tmp, "cache"))
+        out = cel.noshape_lib(self.cfg())
+        self.assertTrue(out and os.path.isfile(out))
+        nm = subprocess.run(["nm", "-D", out], capture_output=True, text=True).stdout if cel.which("nm") else ""
+        for name in ("XShapeCombineMask", "XShapeCombineRectangles", "XShapeCombineRegion", "XShapeCombineShape"):
+            if nm:
+                self.assertIn(name, nm)
+        self.patch("subprocess", None)  # a second call must not build again
+        self.assertEqual(cel.noshape_lib(self.cfg()), out)
+
+    def test_not_with_the_wayland_driver_or_without_a_compiler(self):
+        self.patch("CACHE_DIR", os.path.join(self.tmp, "cache"))
+        self.assertIsNone(cel.noshape_lib(self.cfg("wayland,x11")))
+        self.patch("which", lambda name: None)
+        self.assertIsNone(cel.noshape_lib(self.cfg()))
+
+    def test_launch_preloads_it_for_programs_only(self):
+        self.patch("find_runner", lambda _r: {"wine": "/w", "wineserver": "/ws", "bin": "/b"})
+        self.patch("noshape_lib", lambda cfg: "/c/noshape.so")
+        self.patch("save_cellar", lambda cfg: None)
+        self.patch("LOGS", os.path.join(self.tmp, "logs"))
+        seen = []
+
+        class P:
+            pid = 1
+
+        def popen(cmd, env=None, **kw):
+            seen.append(env.get("LD_PRELOAD"))
+            return P()
+        self.patch("subprocess", type("S", (), {"Popen": staticmethod(popen), "DEVNULL": -3, "STDOUT": -2}))
+        cfg = dict(self.cfg(), name="FL", env={})
+        cel.launch(cfg, ["fl.exe"], self.tmp, "fl")
+        cel.launch(cfg, ["setup.exe"], self.tmp, "setup", wrap=False)
+        cfg["options"]["keepShapes"] = True
+        cel.launch(cfg, ["fl.exe"], self.tmp, "fl")
+        self.assertEqual(seen[0].split()[0], "/c/noshape.so")
+        self.assertNotEqual((seen[1] or "").split()[:1], ["/c/noshape.so"])
+        self.assertNotEqual((seen[2] or "").split()[:1], ["/c/noshape.so"])
+
+
 class VirtualDesktop(Patched):
     def test_old_auto_means_off(self):
         self.patch("CELLARS", self.tmp)

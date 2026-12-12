@@ -1182,6 +1182,7 @@ def cmd_delete(a):
     wineserver_kill(cfg)
     for p in cfg["programs"]:
         remove_desktop_entry(cfg["id"], p["id"])
+    remove_url_handlers(cfg["id"])
     d = cellar_dir(cfg["id"])
     shutil.rmtree(d)
     return {"deleted": cfg["id"]}
@@ -1623,6 +1624,11 @@ def launch(cfg, argv, cwd, label, env_extra=None, wrap=True):
     env = wine_env(cfg, runner, env_extra)
     opts = cfg.get("options", {})
     cmd = [runner["wine"]] + argv
+    if wrap and not opts.get("keepShapes"):
+        shim = noshape_lib(cfg)
+        if shim:
+            pre = (env_extra or {}).get("LD_PRELOAD") or env.get("LD_PRELOAD", "")
+            env["LD_PRELOAD"] = shim + (" " + pre if pre else "")
     vd = opts.get("virtualDesktop") or ""
     if vd and re.match(r"^\d{3,5}x\d{3,5}$", vd) and wrap:
         cmd = [runner["wine"], "explorer", "/desktop=sxmcellar-%s,%s" % (cfg["id"], vd)] + argv
@@ -1777,10 +1783,95 @@ def cmd_run(a):
         cfg = load_cellar(cfg["id"])
     webview2_compat(cfg)
     x11_compat(cfg)
+    midi_compat(cfg)
+    sync_url_handlers(cfg)
     p, log = launch(cfg, argv, cwd, label, env_extra)
     watch_blank(cfg, exe)
     return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared, "restarted": restarted}
 
+
+
+NOSHAPE_SRC = os.path.join(os.path.dirname(os.path.realpath(__file__)), "cellar", "noshape.c")
+
+
+def noshape_lib(cfg, src=None):
+    """The shim that keeps Wine's see-through windows from getting black
+    boxes on XWayland (scripts/cellar/noshape.c), built once with the
+    system C compiler. None with Wine's Wayland driver, or without a
+    compiler or the source."""
+    src = src or NOSHAPE_SRC
+    try:
+        user = load_hive(os.path.join(cfg["prefix"], "user.reg"))
+        if str(user.value("Software\\Wine\\Drivers", "Graphics") or "").lower().startswith("wayland"):
+            return None
+        stamp = os.stat(src).st_mtime_ns
+    except OSError:
+        return None
+    out = os.path.join(CACHE_DIR, "noshape.so")
+    try:
+        if os.stat(out).st_mtime_ns >= stamp:
+            return out
+    except OSError:
+        pass
+    cc = which("cc") or which("gcc") or which("clang")
+    if not cc:
+        return None
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    tmp = out + ".%d" % os.getpid()
+    try:
+        r = subprocess.run([cc, "-shared", "-fPIC", "-O2", "-o", tmp, src, "-ldl"], capture_output=True,
+                           text=True, timeout=60)
+        if r.returncode != 0 or not os.path.isfile(tmp):
+            return None
+        os.replace(tmp, out)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    return out
+
+
+# PipeWire's own ALSA sequencer ports. FL Studio turns them on as MIDI
+# inputs, can't open them, and says "the driver was not enabled" at start.
+PIPEWIRE_MIDI = ("PipeWire-System - input", "PipeWire-RT-Event - input")
+
+
+def midi_compat(cfg):
+    """Turn PipeWire's ports off in each FL Studio's MIDI input list, before
+    FL Studio starts (it writes its own list when it quits). Real MIDI
+    devices are left as they are. Returns the ports turned off."""
+    names = {p["name"].lower() for p in wine_processes(cfg, apps_only=True)}
+    if names & {"fl.exe", "fl64.exe"}:
+        return []
+    user = load_hive(os.path.join(cfg["prefix"], "user.reg"))
+    versions = [v for v in user.subkeys("Software\\Image-Line") if re.match(r"^FL Studio\b", v, re.I)]
+    entries, off = [], []
+    for v in versions:
+        base = "Software\\Image-Line\\%s\\Devices\\MIDI input" % v
+        ports = {n.lower(): n for n in PIPEWIRE_MIDI}
+        for n in user.subkeys(base):
+            if n.lower().startswith("pipewire-"):
+                ports[n.lower()] = n
+        for n in sorted(ports.values()):
+            k = user.get(base + "\\" + n)
+            old = k[1].get("enabled") if k else None
+            if old is not None and str(old[2]).strip() in ("0", ""):
+                continue
+            vtype = TYPE_NAMES.get(old[1], "REG_SZ") if old else "REG_SZ"
+            entries.append({"key": "HKEY_CURRENT_USER\\" + base + "\\" + n,
+                            "values": [{"name": old[0] if old else "Enabled", "type": vtype,
+                                        "data": 0 if vtype == "REG_DWORD" else "0"}]})
+            off.append("%s: %s" % (v, n))
+    if not entries:
+        return []
+    try:
+        apply_reg(cfg, entries)
+    except Fail:
+        return []
+    return off
 
 
 def x11_compat(cfg):
@@ -1819,6 +1910,128 @@ def webview2_compat(cfg):
     except Fail:
         return False
     return True
+
+
+# ============================================================== links back
+
+# Schemes Wine and Windows handle themselves, or that a Linux browser must
+# keep: never handed to a cellar.
+OWN_SCHEMES = {"http", "https", "ftp", "ftps", "file", "mailto", "news", "nntp", "snews", "telnet",
+               "rlogin", "tn3270", "gopher", "ldap", "res", "about", "javascript", "data", "shell",
+               "search", "search-ms", "callto", "tel", "sms", "steam", "irc", "ircs", "xmpp", "magnet"}
+SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]{1,40}$")
+
+
+def url_protocols(cfg):
+    """Link schemes the cellar's programs registered as Windows does it: a
+    class key with a "URL Protocol" value and an open command. A program
+    that signs in through the browser is sent back with such a link
+    (FL Studio's "Sign in and unlock"), and a Linux browser can't open it
+    unless the link is handed to the cellar."""
+    found = {}
+    for hive_name in ("system.reg", "user.reg"):
+        h = load_hive(os.path.join(cfg["prefix"], hive_name))
+        for name in h.subkeys("Software\\Classes"):
+            scheme = name.lower()
+            if not SCHEME_RE.match(scheme) or scheme in OWN_SCHEMES or scheme.startswith(("ms-", "microsoft")):
+                continue
+            base = "Software\\Classes\\" + name
+            if h.value(base, "URL Protocol") is None:
+                continue
+            command = h.value(base + "\\shell\\open\\command", "") or ""
+            if not isinstance(command, str) or not command.strip():
+                continue
+            low = command.lower()
+            if "winebrowser" in low or "iexplore" in low or "msedge" in low:
+                continue
+            found[scheme] = command
+    return found
+
+
+def url_handler_path(cid, scheme):
+    return os.path.join(APPS, "sxm-cellar-%s-url-%s.desktop" % (cid, scheme))
+
+
+def sync_url_handlers(cfg):
+    """One hidden launcher entry per scheme, so the browser hands those links
+    to this cellar; entries of schemes the cellar no longer has go. Returns
+    the schemes handled."""
+    if (cfg.get("options") or {}).get("noUrlHandlers"):
+        schemes = {}
+    else:
+        try:
+            schemes = url_protocols(cfg)
+        except OSError:
+            return []
+    changed = []
+    os.makedirs(APPS, exist_ok=True)
+    for scheme in sorted(schemes):
+        cmd = " ".join(_desktop_quote(x) for x in self_command() + ["open-url", cfg["id"]])
+        text = "\n".join(["[Desktop Entry]", "Type=Application",
+                          "Name=SxMcellar · %s (%s)" % (cfg["name"].replace("\n", " "), scheme),
+                          "Exec=" + cmd.replace("%", "%%") + " %u", "Icon=wine", "NoDisplay=true",
+                          "MimeType=x-scheme-handler/%s;" % scheme,
+                          "X-SxMcellar=%s/url" % cfg["id"], ""])
+        path = url_handler_path(cfg["id"], scheme)
+        try:
+            with open(path, encoding="utf-8") as f:
+                if f.read() == text:
+                    continue
+        except OSError:
+            pass
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        changed.append(scheme)
+    prefix = "sxm-cellar-%s-url-" % cfg["id"]
+    try:
+        names = os.listdir(APPS)
+    except OSError:
+        names = []
+    removed = False
+    for n in names:
+        if n.startswith(prefix) and n.endswith(".desktop") and n[len(prefix):-8] not in schemes:
+            try:
+                os.unlink(os.path.join(APPS, n))
+                removed = True
+            except OSError:
+                pass
+    if changed or removed:
+        if which("update-desktop-database"):
+            _out(["update-desktop-database", APPS], timeout=20)
+        for scheme in changed:
+            # Only where no program has the scheme yet: a choice of theirs stays.
+            if which("xdg-mime") and not _out(["xdg-mime", "query", "default", "x-scheme-handler/" + scheme]).strip():
+                _out(["xdg-mime", "default", os.path.basename(url_handler_path(cfg["id"], scheme)),
+                      "x-scheme-handler/" + scheme], timeout=20)
+    return sorted(schemes)
+
+
+def remove_url_handlers(cid):
+    prefix = "sxm-cellar-%s-url-" % cid
+    try:
+        names = os.listdir(APPS)
+    except OSError:
+        return
+    for n in names:
+        if n.startswith(prefix) and n.endswith(".desktop"):
+            try:
+                os.unlink(os.path.join(APPS, n))
+            except OSError:
+                pass
+
+
+def cmd_open_url(a):
+    """A link the browser handed over: to the program that registered it."""
+    cfg = load_cellar(a.get("cellar"))
+    url = no_nul(str(a.get("url") or "")).strip()
+    scheme = url.split(":", 1)[0].lower() if ":" in url else ""
+    if len(url) > 8192 or any(c in url for c in "\r\n\t") or not SCHEME_RE.match(scheme):
+        raise Fail("That isn't a link this cellar opens", url[:200])
+    if scheme not in url_protocols(cfg):
+        raise Fail("No program in this cellar opens %s: links" % scheme)
+    p, log = launch(cfg, ["start", url], HOME, "url-" + scheme, wrap=False)
+    return {"pid": p.pid, "log": log, "scheme": scheme}
+
 
 TOOLS = {
     "winecfg": ["winecfg"], "regedit": ["regedit"], "taskmgr": ["taskmgr"], "control": ["control"],
@@ -1860,6 +2073,7 @@ def cmd_install(a):
     cfg = load_cellar(cfg["id"])
     added = [p for p in merged_programs(cfg) if p["exe"].lower() not in before]
     main = pick_main(added)
+    sync_url_handlers(cfg)
     if main and a.get("pin", True):
         remember_program(cfg, main, pinned=True)
         main["pinned"] = True
@@ -1991,13 +2205,15 @@ def cmd_set(a):
         cfg["env"] = {k: str(v) for k, v in value.items() if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k)}
         save_cellar(cfg)
     elif key in ("debug", "esync", "fsync", "gamemode", "mangohud", "virtualDesktop", "dxvkHud", "skipMonoGecko",
-                 "showBlank", "noWindowSync"):
+                 "showBlank", "noWindowSync", "noUrlHandlers", "keepShapes"):
         if key == "debug" and value not in DEBUG_LEVELS:
             raise Fail("Unknown log level", str(value))
         if key == "virtualDesktop" and value and not re.match(r"^\d{3,5}x\d{3,5}$", str(value)):
             raise Fail("A size like 1920x1080")
         cfg["options"][key] = value
         save_cellar(cfg)
+        if key == "noUrlHandlers":
+            sync_url_handlers(cfg)
     elif key in ("color", "notes"):
         cfg[key] = str(value)[:2000]
         save_cellar(cfg)
@@ -2378,7 +2594,8 @@ def cmd_reg_preview(a):
                 counts[v["status"]] += 1
         if it["delete"]:
             counts["delete"] += 1
-    return {"file": path, "items": items[:400], "counts": counts, "more": len(items) > 400}
+    fl = any("\\image-line\\registrations" in it["key"].lower() for it in items)
+    return {"file": path, "items": items[:400], "counts": counts, "more": len(items) > 400, "flLicense": fl}
 
 
 def cmd_reg_import(a):
@@ -3228,6 +3445,11 @@ def diagnose_text(cfg):
     if x11:
         lines.append("X11 Driver: " + ", ".join("%s=%s" % (n, d) for n, _t, d in x11[1].values()))
     lines += image_line_keys(cfg)
+    lines += url_lines(cfg)
+    shim = os.path.join(CACHE_DIR, "noshape.so")
+    lines.append("siyah kutu düzeltmesi: %s" % (
+        "kapalı" if (cfg.get("options") or {}).get("keepShapes")
+        else "hazır" if os.path.isfile(shim) else "henüz derlenmedi (C derleyicisi gerekir)"))
     drive = os.path.join(cfg["prefix"], "drive_c")
     wv = [os.path.join(drive, pf, "Microsoft", "EdgeWebView", "Application") for pf in ("Program Files (x86)",
                                                                                            "Program Files")]
@@ -3379,6 +3601,21 @@ def image_line_keys(cfg, limit=25):
     return ["Image-Line anahtarları (yalnızca adlar):"] + (out or ["  yok"])
 
 
+def url_lines(cfg):
+    """The link schemes the cellar has and whether the browser hands them over."""
+    try:
+        schemes = sorted(url_protocols(cfg))
+    except OSError:
+        schemes = []
+    out = []
+    for sc in schemes:
+        here = os.path.isfile(url_handler_path(cfg["id"], sc))
+        default = _out(["xdg-mime", "query", "default", "x-scheme-handler/" + sc]).strip()
+        out.append("  %s: %s%s" % (sc, "bağlı" if here else "bağlı değil",
+                                   ", varsayılan " + default if default else ""))
+    return ["Bağlantı şemaları (tarayıcıdan dönüş):"] + (out or ["  yok"])
+
+
 def cmd_diagnose(a):
     cfg = load_cellar(a.get("cellar"))
     text = diagnose_text(cfg)
@@ -3405,7 +3642,7 @@ COMMANDS = {
     "mounts": cmd_mounts, "mount": cmd_mount, "unmount": cmd_unmount,
     "runner-releases": cmd_runner_releases, "runner-install": cmd_runner_install,
     "runner-remove": cmd_runner_remove, "diagnose": cmd_diagnose,
-    "watch-blank": cmd_watch_blank,
+    "watch-blank": cmd_watch_blank, "open-url": cmd_open_url,
 }
 
 
@@ -3427,6 +3664,9 @@ def main(argv):
     if name == "run" and rest and not rest[0].startswith("{"):
         # sxm-cellar run CELLAR PROGRAM-OR-FILE [ARGS...]
         args = {"cellar": rest[0], "target": rest[1] if len(rest) > 1 else "", "args": rest[2:]}
+    elif name == "open-url" and rest and not rest[0].startswith("{"):
+        # sxm-cellar open-url CELLAR URL (the browser, through a launcher entry)
+        args = {"cellar": rest[0], "url": rest[1] if len(rest) > 1 else ""}
     elif rest:
         try:
             args = json.loads(rest[0])

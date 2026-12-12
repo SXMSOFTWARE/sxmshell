@@ -312,6 +312,17 @@ try("window rule wine", function()
     })
 end)
 
+-- FL Studio's main window asks to be fullscreen. Turned down, Wine stops
+-- following where the window really is and clicks land off the pointer;
+-- told it is fullscreen while it stays tiled, Wine follows again.
+try("window rule fl studio", function()
+    hl.window_rule({
+        name             = "sxmshell-fl-studio",
+        match            = { class = "^([Ff][Ll](64)?\\.[Ee][Xx][Ee])$", title = "^(.*FL Studio.*)$" },
+        fullscreen_state = "0 2",
+    })
+end)
+
 if #problems > 0 then
     for _, p in ipairs(problems) do
         print("sxmshell: skipped " .. p)

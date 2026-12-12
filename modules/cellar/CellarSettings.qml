@@ -220,6 +220,24 @@ Flickable {
                 }
             }
             SettingRow {
+                objectName: "cellarNoShapes"
+                label: I18n.t("No black boxes on see-through windows")
+                description: I18n.t("Drag images and splash screens are drawn without the shape Wine cuts out of them, which XWayland painted black. Built once with the system C compiler. Not used with Wine's Wayland driver.")
+                Switch {
+                    checked: !root.o.keepShapes
+                    onClicked: Cellar.set("keepShapes", checked)
+                }
+            }
+            SettingRow {
+                objectName: "cellarUrlHandlers"
+                label: I18n.t("Open sign-in links here")
+                description: I18n.t("Links the browser gets for this cellar's programs, like FL Studio's return from \"Sign in and unlock\", go to the program instead of a \"no app\" page.")
+                Switch {
+                    checked: !root.o.noUrlHandlers
+                    onClicked: Cellar.set("noUrlHandlers", checked)
+                }
+            }
+            SettingRow {
                 objectName: "cellarRuntime"
                 label: I18n.t("Browser engine and .NET")
                 description: I18n.t("Wine Gecko and Wine Mono. FL Studio and other programs with an embedded page need them; off, they stop at an error and show no window.")

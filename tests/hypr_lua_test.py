@@ -141,6 +141,14 @@ class Integration(unittest.TestCase):
         self.assertTrue(r["no_anim"] and r["no_blur"] and r["no_shadow"])
         self.assertFalse(r.get("float"))
 
+    def test_fl_studio_told_fullscreen_but_stays_tiled(self):
+        rules = [r for r in run()["window_rules"] if r.get("name") == "sxmshell-fl-studio"]
+        self.assertEqual(len(rules), 1)
+        r = rules[0]
+        self.assertEqual(r["match"], {"class": "^([Ff][Ll](64)?\\.[Ee][Xx][Ee])$", "title": "^(.*FL Studio.*)$"})
+        self.assertEqual(r["fullscreen_state"], "0 2")
+        self.assertFalse(r.get("float") or r.get("fullscreen"))
+
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
         self.assertEqual(len(keys(log)), 60)

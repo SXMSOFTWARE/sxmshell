@@ -98,6 +98,16 @@ Sheet {
         color: Theme.colors.outline
     }
 
+    StyledText {
+        objectName: "cellarFlLicenseHint"
+        visible: !!(root.result && root.result.flLicense)
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        text: I18n.t("This is an FL Studio license file. FL Studio 20.9 and later read it only from inside: Help → Unlock FL Studio → Unlock with file → Load license file, then a restart. If it stays in trial, save the validation file there, upload it under Unlock products on your Image-Line account and load the file you get back.")
+        font.pixelSize: Theme.font.small
+        color: Theme.colors.warning
+    }
+
     actions: [
         TextButton {
             text: I18n.t("Cancel")

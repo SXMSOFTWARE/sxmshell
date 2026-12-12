@@ -59,15 +59,14 @@ Item {
         anchors.leftMargin: Theme.spacing.lg
     }
 
+    // Placed with x/y rather than anchors that switch: for a moment the old
+    // and the new anchor held together (top and verticalCenter, left and
+    // right) and overwrote the size for good (a row of height -12).
     ColumnLayout {
         id: text
-        anchors.left: parent.left
-        anchors.right: root.stacked ? parent.right : slot.left
-        anchors.leftMargin: Theme.spacing.lg
-        anchors.rightMargin: Theme.spacing.lg
-        anchors.top: root.stacked ? parent.top : undefined
-        anchors.topMargin: Theme.spacing.md
-        anchors.verticalCenter: root.stacked ? undefined : parent.verticalCenter
+        x: Theme.spacing.lg
+        y: root.stacked ? Theme.spacing.md : Math.round((root.height - height) / 2)
+        width: Math.max(0, (root.stacked ? root.width : slot.x) - Theme.spacing.lg - x)
         spacing: 2
 
         StyledText {
@@ -88,13 +87,8 @@ Item {
 
     Item {
         id: slot
-        anchors.right: root.stacked ? undefined : parent.right
-        anchors.rightMargin: Theme.spacing.lg
-        anchors.left: root.stacked ? parent.left : undefined
-        anchors.leftMargin: Theme.spacing.lg
-        anchors.top: root.stacked ? text.bottom : undefined
-        anchors.topMargin: Theme.spacing.sm
-        anchors.verticalCenter: root.stacked ? undefined : parent.verticalCenter
+        x: root.stacked ? Theme.spacing.lg : root.width - width - Theme.spacing.lg
+        y: root.stacked ? text.y + text.height + Theme.spacing.sm : Math.round((root.height - height) / 2)
         width: childrenRect.width
         height: childrenRect.height
         onWidthChanged: Qt.callLater(root.relayout)

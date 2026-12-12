@@ -45,6 +45,7 @@ import qs.modules.wallpaper
 import qs.modules.widgets
 import qs.modules.widgets.battery
 import qs.modules.widgets.calendar
+import qs.modules.widgets.cat
 import qs.modules.widgets.clock
 import qs.modules.widgets.media
 import qs.modules.widgets.notes

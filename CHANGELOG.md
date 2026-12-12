@@ -267,6 +267,13 @@ needs a run on Hyprland.
   the window opened, a button next to the page title (or Ctrl+Z) puts
   everything back as it was when it opened. Pressed twice, so a stray
   click undoes nothing.
+- **Reset page** in the Settings window: when anything on the page differs
+  from the shell's defaults, a button next to the title puts the page's
+  settings back (pressed twice; Undo changes takes it back). Your own
+  things are never part of it: pinned apps, favourites, window rules,
+  gestures, shortcuts, wallpapers, widgets and the phone you paired. The
+  defaults come from `config/defaults.json`, written from `Config.qml` by
+  `scripts/dev/config-defaults.py` (a test fails when it is out of date).
 
 ### Fixed
 

@@ -3358,4 +3358,53 @@ test("Settings pages: control rows centre, nothing loose in a card, Dropdown siz
     assert.deepStrictEqual(problems, []);
 });
 
+// ---- "Reset this page" (core/ConfigReset.js, config/defaults.json) -----------
+const RS = tryLoad("core/ConfigReset.js");
+test("ConfigReset: puts back only the page's changed settings, never objects", () => {
+    const defaults = {
+        values: { dock: { size: 48, autoHide: false, pinned: [] }, theme: { colors: { accent: "", primary: "" } } },
+        objects: ["dock", "theme", "theme.colors"],
+        pages: { dock: ["dock.size", "dock.autoHide", "dock"], appearance: ["theme.colors.accent", "theme.colors.primary"] },
+    };
+    const config = { dock: { size: 60, autoHide: false, pinned: ["kitty"] }, theme: { colors: { accent: "#dc143c", primary: "" } } };
+    const dockObj = config.dock;
+    assert.deepStrictEqual([...RS.changed(config, defaults, "dock")], ["dock.size", "dock"]);
+    assert.deepStrictEqual([...RS.apply(config, defaults, "dock")], ["dock.size"]);
+    assert.strictEqual(config.dock, dockObj, "the object itself is never replaced");
+    assert.strictEqual(config.dock.size, 48);
+    assert.deepStrictEqual([...config.dock.pinned], ["kitty"], "pinned apps stay");
+    assert.deepStrictEqual([...RS.apply(config, defaults, "appearance")], ["theme.colors.accent"]);
+    assert.strictEqual(config.theme.colors.accent, "");
+    assert.deepStrictEqual([...RS.apply(config, defaults, "nope")], []);
+    assert.deepStrictEqual([...RS.changed(config, defaults, "dock")], ["dock"]);
+});
+test("ConfigReset: lists are copied, missing keys skipped, bad files rejected", () => {
+    const defaults = { values: { a: { list: [1, 2] } }, objects: ["a"], pages: { p: ["a.list", "a.gone", "b.x"] } };
+    const config = { a: { list: [3] } };
+    assert.deepStrictEqual([...RS.apply(config, defaults, "p")], ["a.list"]);
+    config.a.list.push(9);
+    assert.deepStrictEqual([...defaults.values.a.list], [1, 2], "the defaults are not shared");
+    assert.strictEqual(RS.parse("{"), null);
+    assert.strictEqual(RS.parse('{"values":{}}'), null);
+    assert.ok(RS.parse(JSON.stringify(defaults)));
+    assert.deepStrictEqual([...RS.keysFor(null, "p")], []);
+});
+test("config/defaults.json matches Config.qml and keeps your own things out", () => {
+    const cp = require("child_process");
+    const r = cp.spawnSync("python3", ["scripts/dev/config-defaults.py", "--check"], { cwd: path.join(__dirname, ".."), encoding: "utf8" });
+    if (r.error && r.error.code === "ENOENT")
+        return;
+    assert.strictEqual(r.status, 0, "run scripts/dev/config-defaults.py: " + (r.stdout || "") + (r.stderr || ""));
+    const d = RS.parse(fs.readFileSync(path.join(__dirname, "..", "config", "defaults.json"), "utf8"));
+    assert.ok(d);
+    const all = [].concat(...Object.values(d.pages));
+    for (const own of ["dock.pinned", "windowRules.list", "keybinds.keys", "wallpaper.current", "gestures.list", "phone.device", "launcher.favorites"])
+        assert.ok(all.indexOf(own) < 0, own + " must not be reset");
+    for (const page of ["keys", "widgets", "about", "account"])
+        assert.ok(!d.pages[page], page + " has no page reset");
+    for (const key of all)
+        assert.ok(RS.lookup(d.values, key.split(".")).found, key + " has a default");
+    assert.ok(d.pages.dock && d.pages.dock.length > 0);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

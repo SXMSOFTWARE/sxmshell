@@ -1,0 +1,563 @@
+{
+  "values": {
+    "schema": 0,
+    "tools": {
+      "recordDirectory": "~/Videos/Recordings",
+      "recordAudio": true,
+      "colors": [],
+      "keyboardIndicator": true,
+      "autoCaffeine": true,
+      "batteryWarn": 15,
+      "batteryCritical": 5,
+      "batteryAction": "suspend",
+      "bluetoothBatteryWarn": true,
+      "autoGameMode": true,
+      "profile": "",
+      "snapshotBeforeUpdate": true
+    },
+    "switcher": {
+      "enabled": true,
+      "scope": "all",
+      "previews": true,
+      "showWorkspace": true
+    },
+    "hotCorners": {
+      "enabled": false,
+      "delay": 250,
+      "topLeft": "overview",
+      "topRight": "none",
+      "bottomLeft": "none",
+      "bottomRight": "none"
+    },
+    "gestures": {
+      "enabled": false,
+      "list": [
+        {
+          "fingers": 3,
+          "direction": "horizontal",
+          "action": "workspace"
+        },
+        {
+          "fingers": 4,
+          "direction": "up",
+          "action": "overview"
+        },
+        {
+          "fingers": 4,
+          "direction": "down",
+          "action": "notifications"
+        }
+      ]
+    },
+    "windowRules": {
+      "list": []
+    },
+    "accessibility": {
+      "zoom": 1,
+      "zoomStep": 0.5,
+      "highContrast": false,
+      "reduceMotion": false
+    },
+    "phone": {
+      "enabled": true,
+      "device": "",
+      "intervalSeconds": 30
+    },
+    "lyrics": {
+      "enabled": true,
+      "online": true,
+      "island": true,
+      "card": true
+    },
+    "timer": {
+      "work": 25,
+      "shortBreak": 5,
+      "longBreak": 15,
+      "every": 4,
+      "autoNext": true,
+      "focusDuringWork": false,
+      "sound": true,
+      "lastMinutes": 10
+    },
+    "shellUpdates": {
+      "check": true,
+      "auto": true,
+      "intervalHours": 3
+    },
+    "firstRun": {
+      "done": true
+    },
+    "sound": {
+      "feedback": true,
+      "welcome": true
+    },
+    "theme": {
+      "preset": "crimson",
+      "mode": "dark",
+      "autoMode": "off",
+      "windowAnimations": "smooth",
+      "colors": {
+        "primary": "",
+        "secondary": "",
+        "tertiary": "",
+        "accent": "",
+        "background": "",
+        "surface": ""
+      },
+      "radius": 12,
+      "surfaceTint": 0.08,
+      "transparency": 0.12,
+      "material": "solid",
+      "blur": true,
+      "blurSize": 8,
+      "blurPasses": 3,
+      "applyCompositorBlur": false,
+      "hyprlandColors": true,
+      "cursor": "auto",
+      "cursorSize": 24,
+      "terminalColors": true,
+      "gtkColors": true,
+      "shadow": 0.3,
+      "animationSpeed": 1.0,
+      "motion": "standard",
+      "fontFamily": "Inter",
+      "monoFamily": "JetBrains Mono",
+      "iconFamily": "Material Symbols Rounded",
+      "wallpaper": "",
+      "source": "",
+      "fontScale": 1.0
+    },
+    "bar": {
+      "enabled": true,
+      "position": "top",
+      "height": 36,
+      "trayMonochrome": true,
+      "floating": true,
+      "margin": 8,
+      "timeFormat": "HH:mm",
+      "dateFormat": "ddd d MMM",
+      "showSeconds": false,
+      "activeWindowMaxWidth": 320,
+      "visualizer": "playing",
+      "visualizerBars": 10,
+      "visualizerLook": "mirror",
+      "islandVisualizer": true
+    },
+    "keybinds": {
+      "keys": {},
+      "extra": [],
+      "altgrRightCtrl": true
+    },
+    "workspaces": {
+      "count": 5,
+      "rev": 0,
+      "limit": 0,
+      "showEmpty": true,
+      "perMonitor": false,
+      "showNumbers": true
+    },
+    "dock": {
+      "enabled": true,
+      "position": "bottom",
+      "screens": "primary",
+      "autoHide": false,
+      "floating": true,
+      "iconSize": 44,
+      "spacing": 6,
+      "showRunning": true,
+      "launcherButton": true,
+      "pinned": [
+        "kitty",
+        "firefox",
+        "org.gnome.Nautilus",
+        "code",
+        "spotify"
+      ]
+    },
+    "launcher": {
+      "layout": "list",
+      "width": 620,
+      "maxResults": 60,
+      "showRecents": true,
+      "allowCommands": true,
+      "commandPrefix": ">",
+      "terminal": "kitty",
+      "favorites": [],
+      "searchUrl": "https://duckduckgo.com/?q=%s"
+    },
+    "controlCenter": {
+      "width": 420,
+      "showPerformance": true,
+      "showMedia": true,
+      "showNotifications": true
+    },
+    "notifications": {
+      "dnd": false,
+      "position": "top-right",
+      "timeout": 6000,
+      "maxHistory": 50,
+      "maxPopups": 4,
+      "popups": "auto",
+      "mutedApps": [],
+      "rules": {},
+      "quietHours": {
+        "enabled": false,
+        "from": "22:00",
+        "to": "07:00"
+      }
+    },
+    "system": {
+      "pollInterval": 2000,
+      "gpuPollInterval": 3000,
+      "tempWarning": 80,
+      "privileged": "terminal",
+      "updates": {
+        "enabled": true,
+        "intervalMinutes": 60,
+        "aurHelper": "auto",
+        "news": true
+      }
+    },
+    "calendar": {
+      "firstDay": 1,
+      "weekNumbers": true,
+      "events": true,
+      "eventFolders": []
+    },
+    "weather": {
+      "enabled": true,
+      "location": "",
+      "units": "metric",
+      "intervalMinutes": 30
+    },
+    "nightLight": {
+      "enabled": false,
+      "temperature": 4500
+    },
+    "idle": {
+      "enabled": false,
+      "lockMinutes": 10,
+      "screenOffMinutes": 15,
+      "suspendMinutes": 0,
+      "suspendOnPower": true
+    },
+    "performance": {
+      "memory": "balanced",
+      "keepSeconds": 0,
+      "pauseWhenAway": true,
+      "batterySaver": true
+    },
+    "session": {
+      "locker": "sxmlock",
+      "pamConfigDir": "/etc/pam.d",
+      "pamConfig": "login",
+      "pamTimeout": 30,
+      "lockBeforeSleep": true,
+      "lockAtStart": false,
+      "lockCommand": [
+        "loginctl",
+        "lock-session"
+      ],
+      "suspendCommand": [
+        "systemctl",
+        "suspend"
+      ],
+      "rebootCommand": [
+        "systemctl",
+        "reboot"
+      ],
+      "poweroffCommand": [
+        "systemctl",
+        "poweroff"
+      ],
+      "avatar": "",
+      "displayName": ""
+    },
+    "wallpaper": {
+      "folder": "~/Pictures/Wallpapers",
+      "backend": "shell",
+      "transition": "grow",
+      "syncColors": false,
+      "perWorkspace": false,
+      "workspaces": {},
+      "live": {
+        "videoFolder": "~/Videos/Wallpapers",
+        "workshopFolder": "~/.local/share/Steam/steamapps/workshop/content/431960",
+        "fps": 30,
+        "mute": true,
+        "pauseHidden": true,
+        "pauseOnBattery": false,
+        "pauseInGameMode": true,
+        "current": {},
+        "screens": {}
+      }
+    },
+    "displays": {
+      "primary": ""
+    },
+    "focus": {
+      "minutes": 25,
+      "slimBar": true
+    },
+    "disks": {
+      "autoMount": []
+    },
+    "screenshot": {
+      "directory": "~/Pictures/Screenshots",
+      "save": true,
+      "copy": true,
+      "editor": "",
+      "delay": 0
+    },
+    "identity": {
+      "intensity": "subtle"
+    },
+    "mascot": {
+      "enabled": true,
+      "placement": "dock",
+      "moments": {
+        "blink": true,
+        "hover": true,
+        "notify": true,
+        "sleep": true,
+        "tired": true,
+        "loading": true,
+        "inkLauncher": true
+      }
+    },
+    "locale": {
+      "language": "auto"
+    },
+    "layout": {
+      "id": "catisland",
+      "overrides": {},
+      "screens": {}
+    },
+    "widgets": {
+      "enabled": true,
+      "instances": [],
+      "approvals": {},
+      "lock": [],
+      "sources": {}
+    }
+  },
+  "objects": [
+    "tools",
+    "switcher",
+    "hotCorners",
+    "gestures",
+    "windowRules",
+    "accessibility",
+    "phone",
+    "lyrics",
+    "timer",
+    "shellUpdates",
+    "firstRun",
+    "sound",
+    "theme",
+    "theme.colors",
+    "bar",
+    "keybinds",
+    "workspaces",
+    "dock",
+    "launcher",
+    "controlCenter",
+    "notifications",
+    "notifications.quietHours",
+    "system",
+    "system.updates",
+    "calendar",
+    "weather",
+    "nightLight",
+    "idle",
+    "performance",
+    "session",
+    "wallpaper",
+    "wallpaper.live",
+    "displays",
+    "focus",
+    "disks",
+    "screenshot",
+    "identity",
+    "mascot",
+    "mascot.moments",
+    "locale",
+    "layout",
+    "widgets"
+  ],
+  "pages": {
+    "accessibility": [
+      "accessibility.highContrast",
+      "accessibility.reduceMotion",
+      "accessibility.zoom",
+      "accessibility.zoomStep",
+      "theme.fontScale"
+    ],
+    "appearance": [
+      "accessibility.reduceMotion",
+      "identity.intensity",
+      "locale.language",
+      "theme.animationSpeed",
+      "theme.applyCompositorBlur",
+      "theme.autoMode",
+      "theme.colors.accent",
+      "theme.colors.background",
+      "theme.colors.primary",
+      "theme.colors.secondary",
+      "theme.colors.surface",
+      "theme.colors.tertiary",
+      "theme.cursor",
+      "theme.cursorSize",
+      "theme.fontFamily",
+      "theme.fontScale",
+      "theme.gtkColors",
+      "theme.hyprlandColors",
+      "theme.material",
+      "theme.mode",
+      "theme.monoFamily",
+      "theme.motion",
+      "theme.preset",
+      "theme.radius",
+      "theme.shadow",
+      "theme.source",
+      "theme.surfaceTint",
+      "theme.terminalColors",
+      "theme.transparency",
+      "theme.windowAnimations",
+      "wallpaper.backend",
+      "wallpaper.folder",
+      "wallpaper.live.fps",
+      "wallpaper.live.mute",
+      "wallpaper.live.pauseHidden",
+      "wallpaper.live.pauseInGameMode",
+      "wallpaper.live.pauseOnBattery",
+      "wallpaper.live.videoFolder",
+      "wallpaper.live.workshopFolder",
+      "wallpaper.perWorkspace",
+      "wallpaper.syncColors",
+      "wallpaper.transition"
+    ],
+    "clock": [
+      "bar.dateFormat",
+      "bar.showSeconds",
+      "bar.timeFormat",
+      "calendar.events",
+      "calendar.firstDay",
+      "calendar.weekNumbers",
+      "timer.autoNext",
+      "timer.every",
+      "timer.focusDuringWork",
+      "timer.longBreak",
+      "timer.shortBreak",
+      "timer.sound",
+      "timer.work",
+      "weather.enabled",
+      "weather.units"
+    ],
+    "dock": [
+      "controlCenter.showMedia",
+      "controlCenter.showNotifications",
+      "controlCenter.showPerformance",
+      "dock.autoHide",
+      "dock.enabled",
+      "dock.iconSize",
+      "dock.position",
+      "dock.screens",
+      "dock.showRunning",
+      "launcher.allowCommands",
+      "launcher.commandPrefix",
+      "launcher.layout",
+      "launcher.searchUrl",
+      "launcher.showRecents",
+      "launcher.terminal"
+    ],
+    "layout": [
+      "bar.enabled",
+      "bar.floating",
+      "bar.height",
+      "bar.islandVisualizer",
+      "bar.position",
+      "bar.trayMonochrome",
+      "bar.visualizer",
+      "bar.visualizerBars",
+      "bar.visualizerLook",
+      "layout.id",
+      "workspaces.count",
+      "workspaces.perMonitor",
+      "workspaces.showEmpty",
+      "workspaces.showNumbers"
+    ],
+    "mascot": [
+      "mascot.enabled",
+      "mascot.placement"
+    ],
+    "media": [
+      "lyrics.card",
+      "lyrics.enabled",
+      "lyrics.island",
+      "lyrics.online"
+    ],
+    "notifications": [
+      "focus.minutes",
+      "focus.slimBar",
+      "notifications.maxHistory",
+      "notifications.popups",
+      "notifications.position",
+      "notifications.quietHours.enabled",
+      "notifications.quietHours.from",
+      "notifications.quietHours.to",
+      "notifications.timeout",
+      "tools.bluetoothBatteryWarn"
+    ],
+    "phone": [
+      "phone.enabled",
+      "phone.intervalSeconds"
+    ],
+    "system": [
+      "idle.enabled",
+      "idle.suspendMinutes",
+      "idle.suspendOnPower",
+      "nightLight.temperature",
+      "performance.batterySaver",
+      "performance.keepSeconds",
+      "performance.memory",
+      "performance.pauseWhenAway",
+      "screenshot.copy",
+      "screenshot.delay",
+      "screenshot.directory",
+      "screenshot.editor",
+      "screenshot.save",
+      "session.lockAtStart",
+      "session.lockBeforeSleep",
+      "session.lockCommand",
+      "session.locker",
+      "sound.feedback",
+      "sound.welcome",
+      "system.pollInterval",
+      "system.privileged",
+      "system.tempWarning",
+      "system.updates.aurHelper",
+      "system.updates.enabled",
+      "system.updates.intervalMinutes",
+      "system.updates.news",
+      "tools.autoCaffeine",
+      "tools.autoGameMode",
+      "tools.batteryAction",
+      "tools.batteryCritical",
+      "tools.batteryWarn",
+      "tools.keyboardIndicator",
+      "tools.recordAudio",
+      "tools.recordDirectory",
+      "tools.snapshotBeforeUpdate"
+    ],
+    "windows": [
+      "gestures.enabled",
+      "hotCorners.delay",
+      "hotCorners.enabled",
+      "switcher.enabled",
+      "switcher.previews",
+      "switcher.scope",
+      "switcher.showWorkspace"
+    ]
+  }
+}

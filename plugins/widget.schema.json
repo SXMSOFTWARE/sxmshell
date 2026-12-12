@@ -50,6 +50,11 @@
       "items": { "enum": ["network", "exec", "filesystem-read", "filesystem-write", "notifications", "media-control"] },
       "uniqueItems": true
     },
+    "style": {
+      "description": "Card style a new instance starts with: card, glass or bare (no card). The user can change it in Customize",
+      "type": "string",
+      "enum": ["card", "glass", "bare"]
+    },
     "size": {
       "type": "object",
       "properties": {

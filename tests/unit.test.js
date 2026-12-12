@@ -1394,6 +1394,13 @@ test("Widgets.js loads", () => assert.ok(!WG.__error, WG.__error));
         // Below the first, the other screen's widget does not count.
         assert.deepStrictEqual([b.x, b.y], [1568, 312]);
     });
+    test("Widgets: a manifest can start new instances bare; a bad style is an error", () => {
+        const bare = Object.assign({}, good, { style: "bare" });
+        assert.deepStrictEqual(plain(WG.validate(bare)), []);
+        assert.strictEqual(WG.newInstance(bare, [], "DP-1", 1920, 1080).style, "bare");
+        assert.strictEqual(WG.newInstance(Object.assign({}, good, { style: "card" }), [], "DP-1", 1920, 1080).style, undefined);
+        assert.deepStrictEqual(plain(WG.validate(Object.assign({}, good, { style: "neon" }))), ["style must be card, glass or bare"]);
+    });
     test("Widgets.freeSpot: next column when the right one is full", () => {
         const taken = [0, 1, 2, 3].map(i => ({ x: 1568, y: 96 + 216 * i, width: 304, height: 200 }));
         assert.deepStrictEqual(plain(WG.freeSpot(taken, 304, 200, 1920, 1080)), { x: 1248, y: 96 });
@@ -3445,6 +3452,47 @@ test("Cava.barLayout: whole pixels, capped bar width, gaps take the rest", () =>
     assert.strictEqual(CV.fitCount(240, 8, 48, 13), 18);
     assert.strictEqual(CV.fitCount(5000, 8, 48, 13), 48);
     assert.strictEqual(CV.fitCount(0, 8, 48, 13), 8);
+});
+
+// ---- the cat widget (core/CatPet.js, modules/widgets/cat) ---------------------
+const PET = tryLoad("core/CatPet.js");
+test("CatPet.mood: petting first, then loading, pointer, night, Do Not Disturb, battery, music, unread", () => {
+    const base = { petted: false, loading: false, hovered: false, sleepAtNight: true, hour: 14, dnd: false, batteryPct: -1, charging: false, playing: false, unread: 0 };
+    const m = o => PET.mood(Object.assign({}, base, o));
+    assert.strictEqual(m({}), "idle");
+    assert.strictEqual(m({ petted: true, loading: true, hour: 2 }), "happy");
+    assert.strictEqual(m({ loading: true, hovered: true }), "alert");
+    assert.strictEqual(m({ hovered: true, hour: 2 }), "curious");
+    assert.strictEqual(m({ hour: 23 }), "sleepy");
+    assert.strictEqual(m({ hour: 6 }), "sleepy");
+    assert.strictEqual(m({ hour: 7 }), "idle");
+    assert.strictEqual(m({ hour: 2, sleepAtNight: false }), "idle");
+    assert.strictEqual(m({ dnd: true, playing: true }), "sleepy");
+    assert.strictEqual(m({ batteryPct: 9 }), "tired");
+    assert.strictEqual(m({ batteryPct: 9, charging: true }), "idle");
+    assert.strictEqual(m({ playing: true, unread: 3 }), "happy");
+    assert.strictEqual(m({ unread: 3 }), "alert");
+});
+test("CatPet.say, size and timing", () => {
+    const t = s => ({ "Meow!": "Miyav!", "%1 notifications": "%1 bildirim" })[s] || s;
+    assert.strictEqual(PET.say(1, { unread: 0 }), "Mrr?");
+    assert.strictEqual(PET.say(2, { unread: 0 }), "Purr");
+    assert.strictEqual(PET.say(5, { unread: 4 }, t), "Miyav!");
+    assert.strictEqual(PET.say(3, { unread: 4 }, t), "4 bildirim");
+    assert.strictEqual(PET.say(1, { unread: 1 }), "1 notification");
+    assert.strictEqual(PET.say(1, { sleeping: true, unread: 2 }), "Zzz…");
+    assert.strictEqual(PET.size(180, 200, 100 / 120), 144);
+    assert.strictEqual(PET.size(100, 400, 100 / 120), 103);
+    assert.strictEqual(PET.size(0, 0, 1), 16);
+    assert.ok(PET.nextMove(0) >= 2000 && PET.nextMove(1) <= 8000);
+});
+test("cat widget: manifest is valid, starts bare, and its settings have Turkish labels", () => {
+    const m = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "modules", "widgets", "cat", "manifest.json"), "utf8"));
+    assert.deepStrictEqual(plain(WG.validate(m, "9.9.9")), []);
+    assert.strictEqual(m.style, "bare");
+    const tr = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "i18n", "tr.json"), "utf8"));
+    for (const s of m.settings)
+        assert.ok(tr[s.label], "no Turkish for " + s.label);
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

@@ -267,6 +267,15 @@ needs a run on Hyprland.
   the window opened, a button next to the page title (or Ctrl+Z) puts
   everything back as it was when it opened. Pressed twice, so a stray
   click undoes nothing.
+- **SxM Cat widget**: the SxM cat as a desktop pet (Widgets → add → SxM
+  Cat). It breathes, blinks and twitches an ear now and then, watches the
+  pointer, purrs and hops when you click it (a meow every few clicks, or
+  how many notifications wait), naps at night and on Do Not Disturb, gets
+  tired on a low battery and bobs its head while music plays. Settings:
+  a name, speech bubbles, the unread count in its eye, sleeping at night,
+  accent color. It starts without a card (widget manifests can now ask
+  for a starting style), and every move stops when animations are off or
+  in game mode.
 - **Reset page** in the Settings window: when anything on the page differs
   from the shell's defaults, a button next to the title puts the page's
   settings back (pressed twice; Undo changes takes it back). Your own

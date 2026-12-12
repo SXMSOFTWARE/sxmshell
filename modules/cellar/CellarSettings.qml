@@ -211,6 +211,15 @@ Flickable {
                 }
             }
             SettingRow {
+                objectName: "cellarWindowSync"
+                label: I18n.t("Keep windows in step")
+                description: I18n.t("Tells Wine where Hyprland really put and sized its windows, so clicks land under the pointer in a tiled or resized FL Studio.")
+                Switch {
+                    checked: !root.o.noWindowSync
+                    onClicked: Cellar.set("noWindowSync", checked)
+                }
+            }
+            SettingRow {
                 objectName: "cellarRuntime"
                 label: I18n.t("Browser engine and .NET")
                 description: I18n.t("Wine Gecko and Wine Mono. FL Studio and other programs with an embedded page need them; off, they stop at an error and show no window.")

@@ -576,6 +576,7 @@ class BlankWindows(Patched):
                  [self.win("0x1")], []]
         self.patch("hypr_clients", lambda: looks.pop(0) if looks else [])
         self.patch("hide_window", lambda a: hidden.append(a) or True)
+        self.patch("xsync", lambda: None)
 
         def sleep(d):
             t[0] += d
@@ -584,15 +585,59 @@ class BlankWindows(Patched):
         self.assertEqual(res["hidden"], ["0x1"])
         self.assertLess(t[0], 30)
 
-    def test_no_watcher_when_shown_or_off_hyprland(self):
+    def test_no_watcher_off_hyprland(self):
         self.patch("which", lambda n: "/usr/bin/" + n)
         os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
         self.assertIsNone(cel.watch_blank({"id": "fl", "options": {}}, "FL64.exe"))
-        os.environ["HYPRLAND_INSTANCE_SIGNATURE"] = "x"
-        try:
-            self.assertIsNone(cel.watch_blank({"id": "fl", "options": {"showBlank": True}}, "FL64.exe"))
-        finally:
-            os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+
+    def test_shown_blank_windows_still_get_synced(self):
+        t = [0.0]
+        runs = [True] * 4 + [False] * 50
+        self.patch("load_cellar", lambda _c: {"id": "fl", "prefix": "/p", "options": {"showBlank": True}})
+        self.patch("wine_processes", lambda cfg, apps_only=False: [{"pid": 7, "name": "FL64.exe"}] if runs.pop(0) else [])
+        self.patch("hypr_clients", lambda: self.fail("hiding is off"))
+        told = []
+
+        class FakeX:
+            def windows(self):
+                return {5: (22, 62, 931, 924, 0)}
+
+            def notify(self, xid, geo):
+                told.append((xid, geo))
+        self.patch("xsync", lambda: FakeX())
+        self.patch("sync_logger", lambda cfg: None)
+        cel.cmd_watch_blank({"cellar": "fl", "exe": "FL64.exe"}, sleep=lambda d: t.__setitem__(0, t[0] + d),
+                            now=lambda: t[0], limit=600)
+        # Seen, then stayed put: told; the next look rests; then told again.
+        self.assertEqual(told, [(5, (22, 62, 931, 924, 0))] * 2)
+
+
+class WindowSync(Patched):
+    def test_tells_wine_once_a_window_stays_put(self):
+        told, logged = [], []
+
+        class FakeX:
+            looks = [{1: (0, 0, 800, 600, 0)}, {1: (22, 62, 931, 924, 0)}, {1: (22, 62, 931, 924, 0)},
+                     {1: (22, 62, 931, 924, 0)}, {1: (22, 62, 931, 924, 0)}, {}]
+
+            def windows(self):
+                return self.looks.pop(0)
+
+            def notify(self, xid, geo):
+                told.append(geo)
+        xs, last, sent = FakeX(), {}, {}
+        for _ in range(6):
+            cel.sync_windows(xs, last, sent, logged.append)
+        self.assertEqual(told, [(22, 62, 931, 924, 0)] * 2)
+        self.assertEqual(logged, ["0x1 931x924+22+62"])
+        self.assertEqual(sent, {})
+
+    def test_real_x_when_there_is_a_display(self):
+        if not os.environ.get("DISPLAY"):
+            self.skipTest("no X display")
+        xs = cel.xsync()
+        if xs:
+            self.assertIsInstance(xs.windows(), dict)
 
 
 class ImageLineKeys(Patched):

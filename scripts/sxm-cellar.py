@@ -2003,7 +2003,7 @@ def cmd_set(a):
         cfg["env"] = {k: str(v) for k, v in value.items() if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k)}
         save_cellar(cfg)
     elif key in ("debug", "esync", "fsync", "gamemode", "mangohud", "virtualDesktop", "dxvkHud", "skipMonoGecko",
-                 "showBlank"):
+                 "showBlank", "noWindowSync"):
         if key == "debug" and value not in DEBUG_LEVELS:
             raise Fail("Unknown log level", str(value))
         if key == "virtualDesktop" and value and value != "auto" and not re.match(r"^\d{3,5}x\d{3,5}$", str(value)):
@@ -2937,10 +2937,143 @@ def hide_window(address):
     return bool(_out(["hyprctl", "dispatch", text]))
 
 
+class XSync:
+    """Tells Wine where its windows really are on XWayland.
+
+    When Hyprland tiles a Wine window, or turns down a size Wine asked for,
+    it does not always send the window the ConfigureNotify that X expects
+    from a window manager. Wine then keeps the place and size it asked for,
+    draws for one size while the window has another, and clicks land off
+    the pointer, further the more the sizes differ. This sends that
+    notification (as ICCCM asks a window manager to) with the window's real
+    place and size, once it has stayed put for a moment. Wine ignores it
+    when they already agree. Only top-level windows of .exe programs;
+    menus and other override-redirect windows are placed by Wine itself."""
+
+    def __init__(self):
+        import ctypes
+        import ctypes.util
+        self.c = ctypes
+        self.dpy = None
+        if not os.environ.get("DISPLAY"):
+            return
+        name = ctypes.util.find_library("X11") or "libX11.so.6"
+        try:
+            x = self.x = ctypes.CDLL(name)
+        except OSError:
+            return
+        x.XOpenDisplay.restype = ctypes.c_void_p
+        x.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x.XDefaultRootWindow.restype = ctypes.c_ulong
+        x.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        x.XQueryTree.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong),
+                                 ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.POINTER(ctypes.c_ulong)),
+                                 ctypes.POINTER(ctypes.c_uint)]
+        x.XGetClassHint.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p]
+        x.XGetWindowAttributes.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p]
+        x.XSendEvent.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long, ctypes.c_void_p]
+        x.XFree.argtypes = [ctypes.c_void_p]
+        x.XFlush.argtypes = [ctypes.c_void_p]
+        x.XSetErrorHandler.restype = ctypes.c_void_p
+        # A window can go away between two calls: an X error must not end us.
+        self._on_error = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)(lambda d, e: 0)
+        x.XSetErrorHandler(self._on_error)
+        self.dpy = x.XOpenDisplay(None)
+        if self.dpy:
+            self.root = x.XDefaultRootWindow(self.dpy)
+
+        class Attrs(ctypes.Structure):
+            _fields_ = [("x", ctypes.c_int), ("y", ctypes.c_int), ("width", ctypes.c_int),
+                        ("height", ctypes.c_int), ("border_width", ctypes.c_int), ("depth", ctypes.c_int),
+                        ("visual", ctypes.c_void_p), ("root", ctypes.c_ulong), ("class_", ctypes.c_int),
+                        ("bit_gravity", ctypes.c_int), ("win_gravity", ctypes.c_int),
+                        ("backing_store", ctypes.c_int), ("backing_planes", ctypes.c_ulong),
+                        ("backing_pixel", ctypes.c_ulong), ("save_under", ctypes.c_int),
+                        ("colormap", ctypes.c_ulong), ("map_installed", ctypes.c_int),
+                        ("map_state", ctypes.c_int), ("all_event_masks", ctypes.c_long),
+                        ("your_event_mask", ctypes.c_long), ("do_not_propagate_mask", ctypes.c_long),
+                        ("override_redirect", ctypes.c_int), ("screen", ctypes.c_void_p)]
+
+        class Hint(ctypes.Structure):
+            _fields_ = [("res_name", ctypes.c_void_p), ("res_class", ctypes.c_void_p)]
+
+        class Configure(ctypes.Structure):
+            _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int),
+                        ("display", ctypes.c_void_p), ("event", ctypes.c_ulong), ("window", ctypes.c_ulong),
+                        ("x", ctypes.c_int), ("y", ctypes.c_int), ("width", ctypes.c_int),
+                        ("height", ctypes.c_int), ("border_width", ctypes.c_int), ("above", ctypes.c_ulong),
+                        ("override_redirect", ctypes.c_int)]
+
+        class Event(ctypes.Union):
+            _fields_ = [("xconfigure", Configure), ("pad", ctypes.c_long * 24)]
+
+        self.Attrs, self.Hint, self.Event = Attrs, Hint, Event
+
+    def windows(self):
+        """{xid: (x, y, width, height, border)} of the shown .exe windows."""
+        if not self.dpy:
+            return {}
+        c, x = self.c, self.x
+        root, parent, kids, n = c.c_ulong(), c.c_ulong(), c.POINTER(c.c_ulong)(), c.c_uint()
+        if not x.XQueryTree(self.dpy, self.root, c.byref(root), c.byref(parent), c.byref(kids), c.byref(n)):
+            return {}
+        ids = [kids[i] for i in range(n.value)]
+        if kids:
+            x.XFree(kids)
+        out = {}
+        for w in ids:
+            hint = self.Hint()
+            if not x.XGetClassHint(self.dpy, w, c.byref(hint)):
+                continue
+            names = []
+            for ptr in (hint.res_name, hint.res_class):
+                if ptr:
+                    names.append(c.string_at(ptr).decode("utf-8", "replace").lower())
+                    x.XFree(ptr)
+            if not any(nm.endswith(".exe") for nm in names):
+                continue
+            a = self.Attrs()
+            if not x.XGetWindowAttributes(self.dpy, w, c.byref(a)) or a.override_redirect or a.map_state != 2:
+                continue
+            out[w] = (a.x, a.y, a.width, a.height, a.border_width)
+        return out
+
+    def notify(self, xid, geo):
+        ev = self.Event()
+        cf = ev.xconfigure
+        cf.type, cf.send_event, cf.display, cf.event, cf.window = 22, 1, self.dpy, xid, xid
+        cf.x, cf.y, cf.width, cf.height, cf.border_width = geo
+        self.x.XSendEvent(self.dpy, xid, 0, 1 << 17, self.c.byref(ev))  # StructureNotifyMask
+        self.x.XFlush(self.dpy)
+
+
+def sync_windows(xs, last, sent, log=None):
+    """One look: tell Wine about each window that stayed put since the last
+    look, at most every other look. Returns the windows told."""
+    told = []
+    cur = xs.windows()
+    for xid, geo in cur.items():
+        if last.get(xid) == geo:
+            if sent.get(xid) == geo:
+                sent.pop(xid)        # told last time: skip one look
+                continue
+            xs.notify(xid, geo)
+            sent[xid] = geo
+            told.append(xid)
+            if log and last.get(("logged", xid)) != geo:
+                log("0x%x %dx%d+%d+%d" % (xid, geo[2], geo[3], geo[0], geo[1]))
+                last[("logged", xid)] = geo
+    for k in [k for k in last if not isinstance(k, tuple) and k not in cur]:
+        last.pop(k, None)
+        sent.pop(k, None)
+    last.update(cur)
+    return told
+
+
 def watch_blank(cfg, exe):
-    """Start the watcher for a program's empty windows, in the background."""
-    if (cfg.get("options") or {}).get("showBlank") or not exe or not which("hyprctl") \
-            or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+    """Start the watcher for a program's windows, in the background: it hides
+    the empty ones and keeps Wine told where they really are."""
+    if not exe or not which("hyprctl") or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         return None
     try:
         return subprocess.Popen([sys.executable, os.path.abspath(__file__), "watch-blank",
@@ -2957,6 +3090,9 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
     cfg = load_cellar(a.get("cellar"))
     exe = (a.get("exe") or "").lower()
     start, seen, hidden, gone = now(), {}, [], 0
+    hide = not (cfg.get("options") or {}).get("showBlank")
+    xs = xsync() if not (cfg.get("options") or {}).get("noWindowSync") else None
+    last, sent, log = {}, {}, sync_logger(cfg)
     while now() - start < limit:
         pids = {p["pid"] for p in wine_processes(cfg, apps_only=True) if p["name"].lower() == exe}
         if not pids:
@@ -2967,7 +3103,12 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
         else:
             gone = 0
             t = now()
-            for c in blank_windows(hypr_clients(), pids, exe):
+            if xs:
+                try:
+                    sync_windows(xs, last, sent, log)
+                except Exception:  # noqa: BLE001 - X going away must not stop the watcher
+                    xs = None
+            for c in (blank_windows(hypr_clients(), pids, exe) if hide else []):
                 addr = c["address"]
                 first = seen.setdefault(addr, t)
                 if t - first >= BLANK_AFTER and hide_window(addr):
@@ -2975,6 +3116,32 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
                     seen.pop(addr, None)
         sleep(1.5)
     return {"hidden": hidden}
+
+def xsync():
+    try:
+        xs = XSync()
+    except Exception:  # noqa: BLE001 - no X library or display: nothing to sync
+        return None
+    return xs if xs.dpy else None
+
+
+def sync_logger(cfg):
+    """Each window place told to Wine, for the diagnostics and bug reports."""
+    path = os.path.join(LOGS, "pencere-%s.log" % cfg.get("id", "x"))
+
+    def log(line):
+        try:
+            os.makedirs(LOGS, exist_ok=True)
+            with open(path, "a", encoding="utf-8") as f:
+                f.write("%s %s\n" % (time.strftime("%H:%M:%S"), line))
+        except OSError:
+            pass
+    try:
+        if os.path.getsize(path) > 200000:
+            os.remove(path)
+    except OSError:
+        pass
+    return log
 
 # ============================================================== diagnose
 
@@ -3081,6 +3248,12 @@ def diagnose_text(cfg):
     lines.append("")
 
     lines += x_windows()
+    try:
+        with open(os.path.join(LOGS, "pencere-%s.log" % cfg["id"]), encoding="utf-8", errors="replace") as f:
+            told = f.read().splitlines()[-10:]
+    except OSError:
+        told = []
+    lines += ["## Wine'a bildirilen pencere yerleri (son %d)" % len(told)] + ["- " + l for l in told] + [""]
     others = [c for c in clients if isinstance(c, dict) and c.get("xwayland") and c not in wins]
     if others:
         lines.append("## Diğer XWayland pencereleri (%d)" % len(others))

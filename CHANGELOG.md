@@ -281,6 +281,14 @@ needs a run on Hyprland.
   Studio's fades and drag images left dark edges and ghosts. They stay
   tiled: floating, Wine sized FL Studio over the bar and the dock, and
   clicks still landed beside the pointer.
+- SxMcellar: **clicks landed off the pointer in FL Studio**, further the
+  more its window was resized (tiled or fitted to the screen). Hyprland
+  does not always tell an X window the place and size it gave it, so Wine
+  kept drawing for the size it had asked for. While a program runs, its
+  windows' real place and size are now sent to Wine (as a window manager
+  should) once they stay put; menus are left to Wine. Settings → Keep
+  windows in step, on by default; what was sent is in the diagnostics.
+  Not yet tried on a real desktop.
 - SxMcellar: **virtual desktop `auto`** sizes Wine's desktop window to the
   free part of the focused screen (the screen less the bar and the dock,
   any resolution or scale). Programs then draw inside one window and place

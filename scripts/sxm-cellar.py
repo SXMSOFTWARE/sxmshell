@@ -3080,6 +3080,7 @@ def diagnose_text(cfg):
             c.get("monitor"), " ".join(flags) or "-"))
     lines.append("")
 
+    lines += x_windows()
     others = [c for c in clients if isinstance(c, dict) and c.get("xwayland") and c not in wins]
     if others:
         lines.append("## Diğer XWayland pencereleri (%d)" % len(others))
@@ -3126,6 +3127,34 @@ def diagnose_text(cfg):
         for ln in (keep[-40:] or tail[-25:]):
             lines.append(_short(_home(ln), 200))
     return "\n".join(lines) + "\n"
+
+
+def x_windows(limit=20):
+    """The same windows as X (XWayland) sees them: size and place there next
+    to Hyprland's, to tell a size mismatch from a misplaced pointer."""
+    if not which("xwininfo") or not os.environ.get("DISPLAY"):
+        return ["## X pencereleri: xwininfo yok (xorg-xwininfo)", ""]
+    root = _out(["xwininfo", "-root"]) or ""
+    w = re.search(r"Width:\s*(\d+)", root)
+    h = re.search(r"Height:\s*(\d+)", root)
+    out = ["## X pencereleri (kök %sx%s)" % (w.group(1) if w else "?", h.group(1) if h else "?")]
+    rows = [l.strip() for l in (_out(["xwininfo", "-root", "-children"]) or "").splitlines()
+            if re.search(r'\.exe"\)', l, re.I)]
+    for l in rows[:limit]:
+        m = re.match(r'(0x[0-9a-f]+) (".*?"|\(has no name\)): \((.*?)\)\s+(\d+x\d+[+-]\d+[+-]\d+)', l, re.I)
+        if not m:
+            continue
+        xid, name, cls, geo = m.groups()
+        hints = _out(["xprop", "-id", xid, "WM_NORMAL_HINTS", "_NET_WM_STATE"]) if which("xprop") else ""
+        size = re.findall(r"program specified (minimum|maximum) size: (\d+ by \d+)", hints or "")
+        state = re.search(r"_NET_WM_STATE\(ATOM\) = (.*)", hints or "")
+        out.append("- %s %s | X boyut %s%s%s" % (
+            _short(cls.split('" "')[0].strip('"'), 30), _short(name.strip('"'), 40), geo,
+            "".join(" | %s %s" % ("en az" if k == "minimum" else "en çok", v) for k, v in size),
+            " | " + state.group(1).replace("_NET_WM_STATE_", "").lower() if state else ""))
+    if len(out) == 1:
+        out.append("- yok")
+    return out + [""]
 
 
 def image_line_keys(cfg, limit=25):

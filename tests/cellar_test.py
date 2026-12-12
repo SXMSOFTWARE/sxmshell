@@ -610,6 +610,27 @@ class ImageLineKeys(Patched):
         self.assertIn("yok", "\n".join(cel.image_line_keys({"prefix": self.tmp})))
 
 
+class XWindows(Patched):
+    def test_x_geometry_hints_and_state(self):
+        tree = ('     0x600003 "FL Studio 2026": ("fl64.exe" "fl64.exe")  931x924+22+62  +22+62\n'
+                '     0x800001 "xterm": ("xterm" "XTerm")  10x10+0+0  +0+0\n')
+
+        def out(cmd, timeout=5):
+            if cmd == ["xwininfo", "-root"]:
+                return "  Width: 3280\n  Height: 1080\n"
+            if cmd[:3] == ["xwininfo", "-root", "-children"]:
+                return tree
+            return ("\t\tprogram specified minimum size: 400 by 300\n"
+                    "_NET_WM_STATE(ATOM) = _NET_WM_STATE_MAXIMIZED_VERT\n")
+        self.patch("_out", out)
+        self.patch("which", lambda n: "/usr/bin/" + n)
+        os.environ["DISPLAY"] = os.environ.get("DISPLAY") or ":99"
+        lines = cel.x_windows()
+        self.assertEqual(lines[0], "## X pencereleri (kök 3280x1080)")
+        self.assertEqual(len([l for l in lines if l.startswith("- ")]), 1)
+        self.assertIn("X boyut 931x924+22+62 | en az 400 by 300 | maximized_vert", lines[1])
+
+
 class VirtualDesktop(Patched):
     MONS = [{"name": "DP-1", "width": 1920, "height": 1080, "scale": 1, "focused": False, "reserved": [0, 40, 0, 60]},
             {"name": "HDMI-A-1", "width": 2560, "height": 1440, "scale": 1.25, "focused": True,

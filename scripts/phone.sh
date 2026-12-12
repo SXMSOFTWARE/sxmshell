@@ -101,11 +101,16 @@ esac
 command -v kdeconnect-cli >/dev/null || { echo nodaemon; exit 0; }
 case $cmd in
     list)
-        out=$(kdeconnect-cli -l 2>/dev/null) || { echo nodaemon; exit 0; }
+        # The state in brackets is translated ("(eşleşmiş ve erişilebilir)"
+        # in Turkish), so ask for English and also trust -a, whose ids are
+        # paired and reachable devices in any language.
+        out=$(LANGUAGE=en_US:en kdeconnect-cli -l 2>/dev/null) || { echo nodaemon; exit 0; }
+        avail=" $(kdeconnect-cli -a --id-only 2>/dev/null | tr -s '[:space:]' ' ') "
         printf '%s\n' "$out" | sed -n 's/^- \(.*\): \([A-Za-z0-9_-]*\) (\(.*\))$/\2\t\1\t\3/p' | while IFS="$(printf '\t')" read -r id name state; do
             paired=0 reachable=0 charge=-1 charging=0
             case $state in *paired*) paired=1 ;; esac
             case $state in *reachable*) reachable=1 ;; esac
+            case $avail in *" $id "*) paired=1 reachable=1 ;; esac
             if [ "$reachable" = 1 ] && command -v gdbus >/dev/null; then
                 path=/modules/kdeconnect/devices/$id/battery
                 c=$(gdbus call --session --dest org.kde.kdeconnect --object-path "$path" --method org.freedesktop.DBus.Properties.Get org.kde.kdeconnect.device.battery charge 2>/dev/null | tr -cd '0-9-')

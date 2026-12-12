@@ -154,5 +154,30 @@ class Phone(unittest.TestCase):
         self.assertNotIn("\tfirewall\t", p.stdout)
 
 
+    def devices(self):
+        return [l.split("\t") for l in self.run_phone("list").splitlines() if l.startswith("dev\t")]
+
+    def test_list_reads_english_state_under_a_turkish_desktop(self):
+        # kdeconnect-cli prints its state in the desktop's language unless
+        # LANGUAGE asks for English.
+        self.tool("gdbus", "exit 1")
+        self.tool("kdeconnect-cli", """case "$*" in
+  *--id-only*) exit 0 ;;
+  -l) case $LANGUAGE in en*) echo '- Enes Telefon: 4d1a9c (paired and reachable)' ;;
+      *) echo '- Enes Telefon: 4d1a9c (eşleşmiş ve erişilebilir)' ;; esac ;;
+esac""")
+        self.assertEqual(self.devices(), [["dev", "4d1a9c", "Enes Telefon", "1", "1", "-1", "0"]])
+
+    def test_list_trusts_available_ids_in_any_language(self):
+        # Even if the state stays translated, -a --id-only lists the phone.
+        self.tool("gdbus", "exit 1")
+        self.tool("kdeconnect-cli", """case "$*" in
+  *--id-only*) echo 4d1a9c ;;
+  -l) echo '- Enes Telefon: 4d1a9c (eşleşmiş ve erişilebilir)'
+      echo '- Tablet: 77aa (eşleşmiş)' ;;
+esac""")
+        self.assertEqual(self.devices(), [["dev", "4d1a9c", "Enes Telefon", "1", "1", "-1", "0"],
+                                          ["dev", "77aa", "Tablet", "0", "0", "-1", "0"]])
+
 if __name__ == "__main__":
     unittest.main()

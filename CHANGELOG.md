@@ -296,6 +296,10 @@ needs a run on Hyprland.
   default output's monitor through pipewire-pulse first and PipeWire's own
   capture second, switches when sound plays but no levels come in, starts
   again if it stops, and follows a new default output (headphones, HDMI).
+- The phone link shows a connected phone as connected on a Turkish (or any
+  non-English) desktop: kdeconnect-cli translates the device state, so the
+  shell now asks it for English and also trusts its list of available
+  devices.
 - The phone link starts KDE Connect's service with the shell (Hyprland runs
   no XDG autostart, so nothing else did) and says why no phone shows up:
   the service is off, port 1716 is held by another program, a VPN carries

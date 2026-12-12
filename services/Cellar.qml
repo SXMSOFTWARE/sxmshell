@@ -288,7 +288,7 @@ Singleton {
             const l = Object.assign({}, runLabels);
             l[String(r.exe || "").toLowerCase()] = r.label;
             runLabels = l;
-            say(r.restarted ? I18n.t("%1 was still running from before without a window; it was stopped and started again", [r.label]) : r.prepared && r.prepared.length ? I18n.t("Wine's browser engine and .NET were put in this cellar; starting %1", [r.label]) : I18n.t("Starting %1", [r.label]));
+            say(r.waited && !r.restarted ? I18n.t("%1 was still closing; it was given time to save before starting again", [r.label]) : r.restarted ? I18n.t("%1 was still running from before without a window; it was stopped and started again", [r.label]) : r.prepared && r.prepared.length ? I18n.t("Wine's browser engine and .NET were put in this cellar; starting %1", [r.label]) : I18n.t("Starting %1", [r.label]));
             procTimer.restart();
             Qt.callLater(loadProcesses);
         });

@@ -318,6 +318,15 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- SxMcellar no longer stops a program that is still closing when it is
+  started again: a run that had a window and lost it is given up to a
+  minute to finish (FL Studio writes its settings, folders and unlock on
+  the way out), and is stopped only if it hangs. FL Studio's starts and
+  quits also leave a line in the diagnostics with the number of its
+  registration and settings values, short fingerprints of them and of what
+  Wine shows of the machine (network adapters, drive letters, machine id),
+  never the values themselves, so a report shows whether an unlock was lost
+  or thrown away.
 - Visualizers that stayed flat while sound played: cava now listens to the
   default output's monitor through pipewire-pulse first and PipeWire's own
   capture second, switches when sound plays but no levels come in, starts

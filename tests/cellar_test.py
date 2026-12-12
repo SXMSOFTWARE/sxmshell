@@ -506,6 +506,11 @@ class Patched(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.saved = {}
+        # Nothing a test does lands in the real cache, and a watched
+        # program quitting doesn't wait for a real wineserver.
+        self.patch("CACHE_DIR", os.path.join(self.tmp, "cache"))
+        self.patch("LOGS", os.path.join(self.tmp, "cache", "logs"))
+        self.patch("settle_after_quit", lambda cfg, sleep=None: None)
 
     def tearDown(self):
         for k, v in self.saved.items():
@@ -595,7 +600,11 @@ class BlankWindows(Patched):
         runs = [True] * 4 + [False] * 50
         self.patch("load_cellar", lambda _c: {"id": "fl", "prefix": "/p", "options": {"showBlank": True}})
         self.patch("wine_processes", lambda cfg, apps_only=False: [{"pid": 7, "name": "FL64.exe"}] if runs.pop(0) else [])
-        self.patch("hypr_clients", lambda: self.fail("hiding is off"))
+        self.patch("hypr_clients", lambda: [])
+        self.patch("hide_window", lambda addr: self.fail("hiding is off"))
+        quits = []
+        self.patch("settle_after_quit", lambda cfg, sleep: quits.append("settled"))
+        self.patch("license_log", lambda cfg, when: quits.append(when))
         told = []
 
         class FakeX:
@@ -610,6 +619,8 @@ class BlankWindows(Patched):
                             now=lambda: t[0], limit=600)
         # Seen, then stayed put: told; the next look rests; then told again.
         self.assertEqual(told, [(5, (22, 62, 931, 924, 0))] * 2)
+        # FL Studio quit: Wine gets to save, then the unlock trail is noted.
+        self.assertEqual(quits, ["settled", "kapanış"])
 
 
     def test_link_schemes_picked_up_while_running(self):
@@ -979,18 +990,137 @@ class Windows(Patched):
             self.patch("wine_processes", lambda cfg, apps_only=False: [
                 {"pid": p.pid, "name": "FL64.exe", "system": False}])
             self.patch("proc_age", lambda pid: 45)
-            self.assertEqual(cel.stop_stuck({"id": "x"}, "fl64.exe"), [p.pid])
+            self.assertEqual(cel.stop_stuck({"id": "x"}, "fl64.exe"), ([p.pid], []))
             self.assertIsNotNone(p.wait(timeout=5))
             # One with a window is left alone, so is a young one.
             self.patch("window_pids", lambda: {"class:fl64.exe"})
-            self.assertEqual(cel.stop_stuck({"id": "x"}, "FL64.exe"), [])
+            self.assertEqual(cel.stop_stuck({"id": "x"}, "FL64.exe"), ([], []))
         finally:
             p.kill()
             p.wait()
 
+    def test_a_closing_run_gets_time_to_save_instead_of_being_stopped(self):
+        self.patch("CACHE_DIR", self.tmp)
+        # FL Studio writes its settings and unlock on the way out: a run
+        # that had a window and lost it is waited for, not killed.
+        p = subprocess.Popen(["sleep", "0.6"])
+        try:
+            self.patch("window_pids", lambda: {"class:kitty"})
+            self.patch("wine_processes", lambda cfg, apps_only=False: [
+                {"pid": p.pid, "name": "FL64.exe", "system": False}])
+            self.patch("proc_age", lambda pid: 600)
+            self.patch("step", lambda *a, **k: None)
+            cfg = {"id": "closing"}
+            self.assertTrue(cel.mark_shown(cfg, [p.pid]))
+            self.assertFalse(cel.mark_shown(cfg, [p.pid]))
+            self.assertTrue(cel.was_shown(cfg, p.pid))
+            reaped = []
+
+            def sleep(t):
+                if p.poll() is not None:
+                    reaped.append(1)
+                time.sleep(t)
+            stopped, waited = cel.stop_stuck(cfg, "fl64.exe", sleep=sleep)
+            self.assertEqual(stopped, [])
+            self.assertEqual(waited, [p.pid])
+            self.assertEqual(p.returncode, 0)  # quit on its own, no signal
+        finally:
+            if p.poll() is None:
+                p.kill()
+            p.wait()
+
+    def test_a_closing_run_that_hangs_is_stopped_after_the_wait(self):
+        self.patch("CACHE_DIR", self.tmp)
+        p = subprocess.Popen(["sleep", "30"])
+        try:
+            self.patch("window_pids", lambda: {"class:kitty"})
+            self.patch("wine_processes", lambda cfg, apps_only=False: [
+                {"pid": p.pid, "name": "FL64.exe", "system": False}])
+            self.patch("proc_age", lambda pid: 600)
+            self.patch("step", lambda *a, **k: None)
+            cfg = {"id": "hangs"}
+            cel.mark_shown(cfg, [p.pid])
+            stopped, waited = cel.stop_stuck(cfg, "fl64.exe", closing_wait=0.5)
+            self.assertEqual((stopped, waited), ([p.pid], []))
+            self.assertIsNotNone(p.wait(timeout=5))
+        finally:
+            p.kill()
+            p.wait()
+
+    def test_a_reused_pid_is_not_taken_for_a_closing_run(self):
+        self.patch("CACHE_DIR", self.tmp)
+        cfg = {"id": "reuse"}
+        cel.mark_shown(cfg, [os.getpid()])
+        cel.write_json(cel.shown_file(cfg), {str(os.getpid()): 1})
+        self.assertFalse(cel.was_shown(cfg, os.getpid()))
+
+    def test_which_runs_have_a_window(self):
+        clients = [{"pid": 5, "class": "fl64.exe"}, {"pid": 9, "class": "kitty"}]
+        self.assertEqual(cel.shown_pids(clients, {5, 6}, "fl64.exe"), [5])
+        self.assertEqual(cel.shown_pids([{"pid": 77, "class": "FL64.exe"}], {6}, "fl64.exe"), [6])
+        self.assertEqual(cel.shown_pids([{"pid": 77, "class": "fl64.exe"}], {6, 7}, "fl64.exe"), [])
+        self.assertEqual(cel.shown_pids(None, {6}, "fl64.exe"), [])
+
     def test_nothing_is_stopped_without_the_window_list(self):
         self.patch("window_pids", lambda: None)
-        self.assertEqual(cel.stop_stuck({"id": "x"}, "FL64.exe"), [])
+        self.assertEqual(cel.stop_stuck({"id": "x"}, "FL64.exe"), ([], []))
+
+
+class LicenseTrail(Patched):
+    """What FL Studio's unlock rests on is logged at start and quit, by
+    counts and short fingerprints only: never what the values hold."""
+
+    def setUp(self):
+        super().setUp()
+        self.patch("CACHE_DIR", self.tmp)
+        self.patch("LOGS", os.path.join(self.tmp, "logs"))
+        self.prefix = os.path.join(self.tmp, "prefix")
+        os.makedirs(os.path.join(self.prefix, "dosdevices"))
+        for d in ("c:", "z:", "d:", "com1"):
+            os.makedirs(os.path.join(self.prefix, "dosdevices", d))
+        self.net = os.path.join(self.tmp, "net")
+        for n, a in (("lo", "00:00:00:00:00:00"), ("wlan0", "aa:bb:cc:dd:ee:01")):
+            os.makedirs(os.path.join(self.net, n))
+            with open(os.path.join(self.net, n, "address"), "w") as f:
+                f.write(a + "\n")
+        self.secret = "SECRET-LICENSE-DATA-1234"
+        self.write_user(self.secret)
+        with open(os.path.join(self.prefix, "system.reg"), "w") as f:
+            f.write('WINE REGISTRY Version 2\n\n[Software\\\\Microsoft\\\\Cryptography] 1\n'
+                    '"MachineGuid"="0f0e0d0c-aaaa-bbbb-cccc-000011112222"\n')
+        self.cfg = {"id": "fl", "prefix": self.prefix}
+
+    def write_user(self, data):
+        with open(os.path.join(self.prefix, "user.reg"), "w") as f:
+            f.write('WINE REGISTRY Version 2\n\n'
+                    '[Software\\\\Image-Line\\\\Registrations] 1\n"FL Studio"="%s"\n\n'
+                    '[Software\\\\Image-Line\\\\FL Studio 21\\\\General] 1\n"a"="1"\n"b"="2"\n' % data)
+
+    def test_the_state_counts_and_fingerprints_without_the_values(self):
+        st = cel.license_state(self.cfg, net=self.net)
+        self.assertEqual((st["reg"], st["settings"], st["net"], st["drives"]), (1, 2, "wlan0", "c:,d:,z:"))
+        self.assertNotIn(self.secret, json.dumps(st))
+        self.assertNotIn("0f0e0d0c", json.dumps(st))
+
+    def test_the_log_says_what_changed_and_never_the_license(self):
+        orig = cel.license_state
+        self.patch("license_state", lambda cfg: orig(cfg, net=self.net))
+        first = cel.license_log(self.cfg, "açılış")
+        self.assertNotIn("değişti", first)
+        self.write_user("OTHER-DATA")
+        line = cel.license_log(self.cfg, "kapanış")
+        self.assertIn("değişti: kayıt izi", line)
+        with open(os.path.join(cel.LOGS, "lisans-fl.log"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertNotIn(self.secret, text)
+        self.assertNotIn("OTHER-DATA", text)
+        rows = cel.license_lines(self.cfg)
+        self.assertEqual(len([r for r in rows if r.startswith("- ")]), 2)
+
+    def test_only_fl_studio_is_followed(self):
+        self.assertTrue(cel.is_fl("FL64.exe"))
+        self.assertTrue(cel.is_fl("fl.exe"))
+        self.assertFalse(cel.is_fl("flstudio-setup.exe"))
 
 
 class PendingEdits(Patched):

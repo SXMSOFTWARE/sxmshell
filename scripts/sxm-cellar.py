@@ -44,6 +44,7 @@ import pickle
 import re
 import shutil
 import signal
+import socket
 import struct
 import subprocess
 import sys
@@ -1551,31 +1552,83 @@ def window_pids():
         return None
 
 
-def stop_stuck(cfg, exe, min_age=20):
+def shown_file(cfg):
+    return os.path.join(CACHE_DIR, "shown", cfg["id"] + ".json")
+
+
+def proc_start(pid, proc="/proc"):
+    """When the process started, in clock ticks since boot; -1 if gone."""
+    try:
+        with open(os.path.join(proc, str(pid), "stat")) as f:
+            return int(f.read().rsplit(")", 1)[1].split()[19])
+    except (OSError, ValueError, IndexError):
+        return -1
+
+
+def mark_shown(cfg, pids):
+    """Remember the runs that showed a window: one without a window now is
+    closing, not stuck (FL Studio writes its settings and its unlock on the
+    way out, and takes a while)."""
+    path = shown_file(cfg)
+    have = read_json(path, {}) or {}
+    now = {str(pid): proc_start(pid) for pid in pids}
+    now = {k: v for k, v in now.items() if v >= 0}
+    if all(have.get(k) == v for k, v in now.items()):
+        return False
+    alive = {k: v for k, v in have.items() if proc_start(k) == v}
+    alive.update(now)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    write_json(path, alive)
+    return True
+
+
+def was_shown(cfg, pid):
+    start = (read_json(shown_file(cfg), {}) or {}).get(str(pid))
+    return start is not None and start == proc_start(pid)
+
+
+def stop_stuck(cfg, exe, min_age=20, closing_wait=60, sleep=time.sleep):
     """Stop an earlier run of exe that has been going without a window: a
     program that allows one copy only hands the new start to it, so
-    nothing would open. Returns the pids it stopped."""
+    nothing would open. A run that had a window and lost it is closing:
+    it gets time to save first, as stopping it then loses what it was
+    writing (FL Studio's settings, folders and unlock). Returns the pids
+    it stopped and those it waited for."""
     owners = window_pids()
     if owners is None or not exe:
-        return []
-    stopped = []
+        return [], []
+    stuck, closing = [], []
     for p in mark_windows(wine_processes(cfg, apps_only=True), owners):
-        if p["name"].lower() == exe.lower() and p["window"] is False and proc_age(p["pid"]) >= min_age:
-            try:
-                os.kill(p["pid"], signal.SIGTERM)
-                stopped.append(p["pid"])
-            except OSError:
-                pass
+        if p["name"].lower() == exe.lower() and p["window"] is False:
+            if was_shown(cfg, p["pid"]):
+                closing.append(p["pid"])
+            elif proc_age(p["pid"]) >= min_age:
+                stuck.append(p["pid"])
+    if closing:
+        step("Waiting for the program to finish closing", progress=0.1)
+        for _ in range(int(closing_wait * 2)):
+            if not any(os.path.exists("/proc/%d" % pid) for pid in closing):
+                break
+            sleep(0.5)
+        # Still there after a minute: it hangs on the way out.
+        stuck += [pid for pid in closing if os.path.exists("/proc/%d" % pid)]
+    stopped = []
+    for pid in stuck:
+        try:
+            os.kill(pid, signal.SIGTERM)
+            stopped.append(pid)
+        except OSError:
+            pass
     for _ in range(25):
         if not any(os.path.exists("/proc/%d" % pid) for pid in stopped):
             break
-        time.sleep(0.2)
+        sleep(0.2)
     for pid in stopped:
         try:
             os.kill(pid, signal.SIGKILL)
         except OSError:
             pass
-    return stopped
+    return stopped, [pid for pid in closing if pid not in stopped]
 
 
 def proc_age(pid, proc="/proc"):
@@ -1777,7 +1830,8 @@ def cmd_run(a):
     if not os.path.isfile(os.path.expanduser(target)):
         env_extra = find_program(cfg, target).get("env", {})
     exe = os.path.basename(argv[0].replace("\\", "/")) if argv else ""
-    restarted = bool(stop_stuck(cfg, exe))
+    stopped, waited = stop_stuck(cfg, exe)
+    restarted = bool(stopped)
     prepared = ensure_runtime(cfg)
     if prepared:
         cfg = load_cellar(cfg["id"])
@@ -1785,9 +1839,15 @@ def cmd_run(a):
     x11_compat(cfg)
     midi_compat(cfg)
     sync_url_handlers(cfg)
+    if is_fl(exe):
+        try:
+            license_log(cfg, "açılış")
+        except Exception:  # noqa: BLE001 - a note for the report must not stop the start
+            pass
     p, log = launch(cfg, argv, cwd, label, env_extra)
     watch_blank(cfg, exe)
-    return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared, "restarted": restarted}
+    return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared, "restarted": restarted,
+            "waited": bool(waited)}
 
 
 
@@ -3116,6 +3176,19 @@ def hypr_clients():
     return [c for c in out if isinstance(c, dict)] if isinstance(out, list) else None
 
 
+def shown_pids(clients, pids, exe=""):
+    """Which of the program's runs have a window up. Wine windows usually
+    carry their process's pid; when only the class matches, a single run
+    owns it, and with several none can be told apart."""
+    clients = clients or []
+    direct = {c.get("pid") for c in clients} & set(pids)
+    if direct:
+        return sorted(direct)
+    if exe and len(pids) == 1 and any(str(c.get("class") or "").lower() == exe.lower() for c in clients):
+        return sorted(pids)
+    return []
+
+
 def blank_windows(clients, pids, exe=""):
     out = []
     for c in clients or []:
@@ -3355,6 +3428,7 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
     xs = xsync() if not (cfg.get("options") or {}).get("noWindowSync") else None
     last, sent, log = {}, {}, sync_logger(cfg)
     links_at = now()
+    ran = quit_ = False
     while now() - start < limit:
         # A program may register its link scheme only when it starts a
         # browser sign-in, and Wine writes that to its file every 30 s.
@@ -3369,8 +3443,10 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
             gone += 1
             # The program takes a while to show up, and may have quit.
             if gone > (40 if not hidden and now() - start < 90 else 3):
+                quit_ = ran
                 break
         else:
+            ran = True
             gone = 0
             t = now()
             if xs:
@@ -3378,14 +3454,40 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
                     sync_windows(xs, last, sent, log)
                 except Exception:  # noqa: BLE001 - X going away must not stop the watcher
                     xs = None
-            for c in (blank_windows(hypr_clients(), pids, exe) if hide else []):
+            clients = hypr_clients()
+            owners = shown_pids(clients, pids, exe)
+            if owners:
+                try:
+                    mark_shown(cfg, owners)
+                except OSError:
+                    pass
+            for c in (blank_windows(clients, pids, exe) if hide else []):
                 addr = c["address"]
                 first = seen.setdefault(addr, t)
                 if t - first >= BLANK_AFTER and hide_window(addr):
                     hidden.append(addr)
                     seen.pop(addr, None)
         sleep(1.5)
+    if quit_ and is_fl(exe):
+        try:
+            settle_after_quit(cfg, sleep)
+            license_log(cfg, "kapanış")
+        except Exception:  # noqa: BLE001 - a note for the report only
+            pass
     return {"hidden": hidden}
+
+
+def is_fl(exe):
+    return bool(re.match(r"^fl(64)?\.exe$", (exe or "").lower()))
+
+
+def settle_after_quit(cfg, sleep=time.sleep):
+    """Let Wine write what the program left in the registry: wineserver
+    saves when the last program quits, and every 30 s while others run."""
+    if wine_processes(cfg, apps_only=True):
+        sleep(35)
+    else:
+        wineserver_wait(cfg, timeout=40)
 
 def xsync():
     try:
@@ -3529,6 +3631,7 @@ def diagnose_text(cfg):
     except OSError:
         told = []
     lines += ["## Wine'a bildirilen pencere yerleri (son %d)" % len(told)] + ["- " + l for l in told] + [""]
+    lines += license_lines(cfg)
     others = [c for c in clients if isinstance(c, dict) and c.get("xwayland") and c not in wins]
     if others:
         lines.append("## Diğer XWayland pencereleri (%d)" % len(others))
@@ -3608,6 +3711,95 @@ def image_line_keys(cfg, limit=25):
         if len(keys) > limit:
             out.append("  %s: %d anahtar daha" % (root, len(keys) - limit))
     return ["Image-Line anahtarları (yalnızca adlar):"] + (out or ["  yok"])
+
+
+def _digest(items):
+    return hashlib.sha256(repr(sorted(items)).encode("utf-8", "replace")).hexdigest()[:8]
+
+
+def license_state(cfg, net="/sys/class/net"):
+    """What FL Studio's unlock rests on, without what it holds: how many
+    registration values there are and a short fingerprint of them, how many
+    Image-Line settings there are, and what Wine shows the program of the
+    machine (network adapters, drive letters, machine id), so a report can
+    tell a lost unlock from one the program threw away because the machine
+    looked different."""
+    st = {}
+    regs, settings = [], 0
+    for hive, root in (("user.reg", "HKCU"), ("system.reg", "HKLM")):
+        try:
+            h = load_hive(os.path.join(cfg["prefix"], hive))
+        except OSError:
+            continue
+        for low, (path, vals) in h.keys.items():
+            if "image-line" not in low:
+                continue
+            if "\\registrations" in low:
+                regs += [(root, low, n, repr(v)) for n, v in vals.items()]
+            elif root == "HKCU":
+                settings += len(vals)
+        if root == "HKLM":
+            guid = h.value("Software\\Microsoft\\Cryptography", "MachineGuid")
+            st["machine"] = _digest([str(guid)]) if guid else "yok"
+    st["reg"] = len(regs)
+    st["regHash"] = _digest(regs) if regs else "-"
+    st["settings"] = settings
+    adapters = []
+    try:
+        for n in sorted(os.listdir(net)):
+            if n == "lo":
+                continue
+            try:
+                with open(os.path.join(net, n, "address")) as f:
+                    addr = f.read().strip()
+            except OSError:
+                addr = ""
+            adapters.append((n, addr))
+    except OSError:
+        pass
+    st["net"] = ",".join(n for n, _ in adapters) or "yok"
+    st["netHash"] = _digest(adapters) if adapters else "-"
+    try:
+        st["drives"] = ",".join(sorted(d for d in os.listdir(os.path.join(cfg["prefix"], "dosdevices"))
+                                       if re.match(r"^[a-z]:$", d)))
+    except OSError:
+        st["drives"] = "yok"
+    st["host"] = _digest([socket.gethostname()])
+    return st
+
+
+LICENSE_FIELDS = (("reg", "kayıt"), ("regHash", "kayıt izi"), ("settings", "ayar"), ("net", "ağ"),
+                  ("netHash", "ağ izi"), ("drives", "sürücüler"), ("machine", "makine"), ("host", "ad"))
+
+
+def license_log(cfg, when, state=None):
+    """One line in logs/lisans-<id>.log, saying what changed since the last."""
+    st = state or license_state(cfg)
+    path = os.path.join(CACHE_DIR, "lisans", cfg["id"] + ".json")
+    last = read_json(path, {}) or {}
+    changed = [label for key, label in LICENSE_FIELDS if last and str(last.get(key)) != str(st.get(key))]
+    line = "%s %s | kayıt %s değer #%s | ayar %s değer | ağ %s #%s | sürücüler %s | makine #%s | ad #%s%s" % (
+        time.strftime("%m-%d %H:%M:%S"), when, st["reg"], st["regHash"], st["settings"], st["net"], st["netHash"],
+        st["drives"], st.get("machine", "-"), st["host"], " | değişti: " + ", ".join(changed) if changed else "")
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_json(path, st)
+        os.makedirs(LOGS, exist_ok=True)
+        with open(os.path.join(LOGS, "lisans-%s.log" % cfg["id"]), "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+    return line
+
+
+def license_lines(cfg, n=12):
+    try:
+        with open(os.path.join(LOGS, "lisans-%s.log" % cfg["id"]), encoding="utf-8", errors="replace") as f:
+            rows = f.read().splitlines()[-n:]
+    except OSError:
+        rows = []
+    return ["## Lisans ve ayar izi, açılış ve kapanışta (son %d; değerler yazılmaz)" % len(rows)] + \
+        ["- " + r for r in rows] + [""]
 
 
 def url_lines(cfg):

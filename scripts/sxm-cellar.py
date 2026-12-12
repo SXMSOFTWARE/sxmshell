@@ -976,6 +976,11 @@ def wine_env(cfg, runner=None, extra=None):
     for k, v in (extra or {}).items():
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k):
             env[k] = no_nul(str(v))
+    # Every Wine command of the cellar, so Wine's background processes,
+    # whichever command starts them, see only the computer's own adapters.
+    net = net_lib(cfg)
+    if net:
+        env["LD_PRELOAD"] = preload_join(net, env.get("LD_PRELOAD", ""))
     return clean_env(env)
 
 
@@ -1680,8 +1685,7 @@ def launch(cfg, argv, cwd, label, env_extra=None, wrap=True):
     if wrap and not opts.get("keepShapes"):
         shim = noshape_lib(cfg)
         if shim:
-            pre = (env_extra or {}).get("LD_PRELOAD") or env.get("LD_PRELOAD", "")
-            env["LD_PRELOAD"] = shim + (" " + pre if pre else "")
+            env["LD_PRELOAD"] = preload_join(shim, env.get("LD_PRELOAD", ""))
     vd = opts.get("virtualDesktop") or ""
     if vd and re.match(r"^\d{3,5}x\d{3,5}$", vd) and wrap:
         cmd = [runner["wine"], "explorer", "/desktop=sxmcellar-%s,%s" % (cfg["id"], vd)] + argv
@@ -1832,6 +1836,13 @@ def cmd_run(a):
     exe = os.path.basename(argv[0].replace("\\", "/")) if argv else ""
     stopped, waited = stop_stuck(cfg, exe)
     restarted = bool(stopped)
+    stable_serial(cfg)
+    if prefix_lacks_shim(cfg, net_lib(cfg)) and not [
+            p for p in wine_processes(cfg, apps_only=True) if p["name"].lower() not in BACKGROUND_APPS]:
+        # Started before the adapter shim: start Wine's background anew
+        # (no program is open, only Wine's and Edge's own helpers).
+        wineserver_kill(cfg)
+        wineserver_wait(cfg, timeout=20)
     prepared = ensure_runtime(cfg)
     if prepared:
         cfg = load_cellar(cfg["id"])
@@ -1854,20 +1865,15 @@ def cmd_run(a):
 NOSHAPE_SRC = os.path.join(os.path.dirname(os.path.realpath(__file__)), "cellar", "noshape.c")
 
 
-def noshape_lib(cfg, src=None):
-    """The shim that keeps Wine's see-through windows from getting black
-    boxes on XWayland (scripts/cellar/noshape.c), built once with the
-    system C compiler. None with Wine's Wayland driver, or without a
-    compiler or the source."""
-    src = src or NOSHAPE_SRC
+def build_shim(name, src):
+    """scripts/cellar/<name>.c built once with the system C compiler into
+    the cache, rebuilt when the source is newer. None without a compiler
+    or the source."""
     try:
-        user = load_hive(os.path.join(cfg["prefix"], "user.reg"))
-        if str(user.value("Software\\Wine\\Drivers", "Graphics") or "").lower().startswith("wayland"):
-            return None
         stamp = os.stat(src).st_mtime_ns
     except OSError:
         return None
-    out = os.path.join(CACHE_DIR, "noshape.so")
+    out = os.path.join(CACHE_DIR, name + ".so")
     try:
         if os.stat(out).st_mtime_ns >= stamp:
             return out
@@ -1879,8 +1885,8 @@ def noshape_lib(cfg, src=None):
     os.makedirs(CACHE_DIR, exist_ok=True)
     tmp = out + ".%d" % os.getpid()
     try:
-        r = subprocess.run([cc, "-shared", "-fPIC", "-O2", "-o", tmp, src, "-ldl"], capture_output=True,
-                           text=True, timeout=60)
+        r = subprocess.run([cc, "-shared", "-fPIC", "-O2", "-o", tmp, src, "-ldl", "-lpthread"],
+                           capture_output=True, text=True, timeout=60)
         if r.returncode != 0 or not os.path.isfile(tmp):
             return None
         os.replace(tmp, out)
@@ -1892,6 +1898,94 @@ def noshape_lib(cfg, src=None):
         except OSError:
             pass
     return out
+
+
+def noshape_lib(cfg, src=None):
+    """The shim that keeps Wine's see-through windows from getting black
+    boxes on XWayland (scripts/cellar/noshape.c). None with Wine's Wayland
+    driver, or without a compiler or the source."""
+    try:
+        user = load_hive(os.path.join(cfg["prefix"], "user.reg"))
+        if str(user.value("Software\\Wine\\Drivers", "Graphics") or "").lower().startswith("wayland"):
+            return None
+    except OSError:
+        return None
+    return build_shim("noshape", src or NOSHAPE_SRC)
+
+
+NETSHIM_SRC = os.path.join(os.path.dirname(os.path.realpath(__file__)), "cellar", "netshim.c")
+# Interfaces that Docker, virtual machines and VPNs add and remove; the C
+# shim leaves the same ones out of what Wine sees.
+VIRTUAL_IFACES = ("veth", "docker", "br-", "virbr", "vnet", "tun", "tap", "wg", "tailscale", "zt", "lxc", "lxd",
+                  "podman", "cni", "flannel", "cali", "vboxnet", "vmnet", "ifb", "dummy", "kube", "nordlynx",
+                  "proton", "ppp", "vxlan", "genev", "sit", "gre", "ip6tnl", "erspan")
+
+
+def net_lib(cfg, src=None):
+    """The shim that shows Wine only the computer's own network adapters
+    (scripts/cellar/netshim.c), so a program that ties its unlock to the
+    machine sees the same machine at every start. Off with keepAdapters."""
+    if (cfg.get("options") or {}).get("keepAdapters"):
+        return None
+    return build_shim("netshim", src or NETSHIM_SRC)
+
+
+def wine_adapters(net="/sys/class/net"):
+    """The interfaces the shim lets Wine see."""
+    try:
+        return [n for n in sorted(os.listdir(net)) if not n.startswith(VIRTUAL_IFACES)]
+    except OSError:
+        return []
+
+
+def preload_join(*parts):
+    seen, out = set(), []
+    for part in parts:
+        for lib in (part or "").split():
+            if lib not in seen:
+                seen.add(lib)
+                out.append(lib)
+    return " ".join(out)
+
+
+# Helpers that keep a prefix up with no program of the user's open.
+BACKGROUND_APPS = {"microsoftedgeupdate.exe", "explorer.exe", "conhost.exe", "start.exe", "winemenubuilder.exe",
+                   "rundll32.exe", "msedgewebview2.exe"}
+
+
+def prefix_lacks_shim(cfg, shim, proc="/proc"):
+    """Wine's background processes (where Windows programs get their list
+    of network adapters) started before the shim was there."""
+    if not shim:
+        return False
+    for p in wine_processes(cfg):
+        if p["name"].lower() not in ("winedevice.exe", "services.exe"):
+            continue
+        try:
+            with open(os.path.join(proc, str(p["pid"]), "environ"), "rb") as f:
+                env = f.read().split(b"\0")
+        except OSError:
+            continue
+        pre = [e[len(b"LD_PRELOAD="):].decode("utf-8", "replace") for e in env if e.startswith(b"LD_PRELOAD=")]
+        if not pre or shim not in pre[0].split():
+            return True
+    return False
+
+
+def stable_serial(cfg):
+    """Give drive C: a serial number of its own (Wine reads it from
+    drive_c/.windows-serial), the same at every start: one more thing a
+    program's unlock may be tied to."""
+    path = os.path.join(cfg["prefix"], "drive_c", ".windows-serial")
+    if os.path.exists(path) or not os.path.isdir(os.path.dirname(path)):
+        return False
+    serial = int(hashlib.sha256(("%s:%s" % (cfg["id"], cfg.get("created", ""))).encode()).hexdigest()[:8], 16)
+    try:
+        with open(path, "w") as f:
+            f.write("%X\n" % (serial or 1))
+    except OSError:
+        return False
+    return True
 
 
 # PipeWire's own ALSA sequencer ports. FL Studio turns them on as MIDI
@@ -2265,7 +2359,7 @@ def cmd_set(a):
         cfg["env"] = {k: str(v) for k, v in value.items() if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k)}
         save_cellar(cfg)
     elif key in ("debug", "esync", "fsync", "gamemode", "mangohud", "virtualDesktop", "dxvkHud", "skipMonoGecko",
-                 "showBlank", "noWindowSync", "noUrlHandlers", "keepShapes"):
+                 "showBlank", "noWindowSync", "noUrlHandlers", "keepShapes", "keepAdapters"):
         if key == "debug" and value not in DEBUG_LEVELS:
             raise Fail("Unknown log level", str(value))
         if key == "virtualDesktop" and value and not re.match(r"^\d{3,5}x\d{3,5}$", str(value)):
@@ -3202,6 +3296,37 @@ def blank_windows(clients, pids, exe=""):
     return out
 
 
+def titled_hidden(clients, exe):
+    """The program's windows on the hidden workspace that have a title by
+    now: a window that opened untitled (and was put away when it opened)
+    and turned out to be a real one."""
+    out = []
+    for c in clients or []:
+        ws = str((c.get("workspace") or {}).get("name") or "")
+        if (exe and str(c.get("class") or "").lower() == exe.lower() and ws == BLANK_WORKSPACE
+                and str(c.get("title") or "").strip() and re.match(r"^0x[0-9a-fA-F]+$", str(c.get("address") or ""))):
+            out.append(c)
+    return out
+
+
+def show_window(address):
+    """Bring a window, by address, back to the workspace in view."""
+    if not re.match(r"^0x[0-9a-fA-F]+$", str(address)):
+        return False
+    try:
+        ws = json.loads(_out(["hyprctl", "-j", "activeworkspace"]) or "{}").get("id")
+    except (ValueError, AttributeError):
+        ws = None
+    if not isinstance(ws, int):
+        return False
+    hypr = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "hypr")
+    if os.path.isfile(os.path.join(hypr, "hyprland.lua")):
+        text = 'hl.dsp.window.move({ workspace = "%d", follow = false, window = "address:%s" })' % (ws, address)
+    else:
+        text = "movetoworkspacesilent %d,address:%s" % (ws, address)
+    return bool(_out(["hyprctl", "dispatch", text]))
+
+
 def hide_window(address):
     """Move a window, by address, to the special workspace without following it."""
     if not re.match(r"^0x[0-9a-fA-F]+$", str(address)):
@@ -3429,6 +3554,7 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
     last, sent, log = {}, {}, sync_logger(cfg)
     links_at = now()
     ran = quit_ = False
+    trail_at = now()
     while now() - start < limit:
         # A program may register its link scheme only when it starts a
         # browser sign-in, and Wine writes that to its file every 30 s.
@@ -3442,7 +3568,9 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
         if not pids:
             gone += 1
             # The program takes a while to show up, and may have quit.
-            if gone > (40 if not hidden and now() - start < 90 else 3):
+            # Once it ran, a gap is FL Studio starting itself again (after
+            # an unlock), so give it half a minute.
+            if gone > (20 if ran else 40 if now() - start < 90 else 3):
                 quit_ = ran
                 break
         else:
@@ -3460,6 +3588,14 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
                 try:
                     mark_shown(cfg, owners)
                 except OSError:
+                    pass
+            for c in titled_hidden(clients, exe):
+                show_window(c["address"])
+            if is_fl(exe) and now() - trail_at >= 60:
+                trail_at = now()
+                try:
+                    license_watch(cfg)
+                except Exception:  # noqa: BLE001 - a note for the report only
                     pass
             for c in (blank_windows(clients, pids, exe) if hide else []):
                 addr = c["address"]
@@ -3558,6 +3694,14 @@ def diagnose_text(cfg):
     lines += image_line_keys(cfg)
     lines += url_lines(cfg)
     shim = os.path.join(CACHE_DIR, "noshape.so")
+    netshim = os.path.join(CACHE_DIR, "netshim.so")
+    lines.append("ağ bağdaştırıcıları (Wine'ın gördüğü): %s; ek %s%s" % (
+        ", ".join(wine_adapters()) if not (cfg.get("options") or {}).get("keepAdapters") else "hepsi",
+        "kapalı" if (cfg.get("options") or {}).get("keepAdapters") else "hazır" if os.path.isfile(netshim)
+        else "henüz derlenmedi", ", Wine arka planı eksiz başlamış (sonraki açılışta yenilenir)"
+        if prefix_lacks_shim(cfg, netshim if os.path.isfile(netshim) else None) else ""))
+    lines.append("C: seri numarası: %s" % ("sabit" if os.path.exists(os.path.join(
+        cfg["prefix"], "drive_c", ".windows-serial")) else "Wine'ın verdiği"))
     lines.append("siyah kutu düzeltmesi: %s" % (
         "kapalı" if (cfg.get("options") or {}).get("keepShapes")
         else "hazır" if os.path.isfile(shim) else "henüz derlenmedi (C derleyicisi gerekir)"))
@@ -3744,10 +3888,12 @@ def license_state(cfg, net="/sys/class/net"):
     st["reg"] = len(regs)
     st["regHash"] = _digest(regs) if regs else "-"
     st["settings"] = settings
-    adapters = []
+    adapters, shim = [], not (cfg.get("options") or {}).get("keepAdapters")
     try:
         for n in sorted(os.listdir(net)):
-            if n == "lo":
+            # What Wine shows the program: without the virtual ones while
+            # the adapter shim is on.
+            if n == "lo" or (shim and n.startswith(VIRTUAL_IFACES)):
                 continue
             try:
                 with open(os.path.join(net, n, "address")) as f:
@@ -3790,6 +3936,16 @@ def license_log(cfg, when, state=None):
     except OSError:
         pass
     return line
+
+
+def license_watch(cfg):
+    """While FL Studio runs: a line only when its registration or what Wine
+    shows of the machine changed (a sign-in that wrote, or threw away)."""
+    st = license_state(cfg)
+    last = read_json(os.path.join(CACHE_DIR, "lisans", cfg["id"] + ".json"), {}) or {}
+    if last and all(str(last.get(k)) == str(st.get(k)) for k in ("reg", "regHash", "netHash", "drives")):
+        return None
+    return license_log(cfg, "çalışırken", st)
 
 
 def license_lines(cfg, n=12):

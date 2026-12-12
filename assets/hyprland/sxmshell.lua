@@ -323,6 +323,18 @@ try("window rule fl studio", function()
     })
 end)
 
+-- FL Studio's untitled windows are its web panels (FL Cloud, sounds,
+-- plugin pages), which Wine's Edge draws as an empty white window. They go
+-- straight to SxMcellar's hidden workspace when they open, so they never
+-- flash on screen; SxMcellar brings one back if it gets a title.
+try("window rule fl studio blank", function()
+    hl.window_rule({
+        name      = "sxmshell-fl-studio-blank",
+        match     = { class = "^([Ff][Ll](64)?\\.[Ee][Xx][Ee])$", title = "^$" },
+        workspace = "special:sxmcellar silent",
+    })
+end)
+
 if #problems > 0 then
     for _, p in ipairs(problems) do
         print("sxmshell: skipped " .. p)

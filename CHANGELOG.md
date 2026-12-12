@@ -318,6 +318,18 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- SxMcellar shows Windows programs the same machine at every start: Wine
+  no longer lists the network adapters Docker, virtual machines and VPNs
+  add and remove (an LD_PRELOAD shim, scripts/cellar/netshim.c), and
+  drive C: keeps one serial number. FL Studio's unlock can fall back to
+  its trial when these change. Wine's background is started again once,
+  when nothing is open, if it began before the shim. Off with "Same
+  machine at every start" in the cellar's settings.
+- FL Studio's untitled web panels (the white window) open straight on
+  SxMcellar's hidden workspace, so they no longer flash on screen at start
+  or on the plugin page; one that gets a title is brought back. The
+  watcher also waits half a minute through FL Studio starting itself again
+  after an unlock, and notes registration changes while it runs.
 - SxMcellar no longer stops a program that is still closing when it is
   started again: a run that had a window and lost it is given up to a
   minute to finish (FL Studio writes its settings, folders and unlock on

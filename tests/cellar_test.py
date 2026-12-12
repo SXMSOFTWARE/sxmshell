@@ -500,6 +500,30 @@ class Cellars(unittest.TestCase):
         self.assertIn("error", res)
 
 
+NET_PROBE = r"""#include <stdio.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+int main(void)
+{
+    struct if_nameindex *l = if_nameindex();
+    for (int i = 0; l && l[i].if_index; i++)
+        printf("i %s\n", l[i].if_name);
+    if_freenameindex(l);
+    for (int r = 0; r < 50; r++) {
+        struct ifaddrs *a = 0;
+        if (getifaddrs(&a))
+            return 1;
+        if (!r)
+            for (struct ifaddrs *x = a; x; x = x->ifa_next)
+                printf("a %s\n", x->ifa_name);
+        freeifaddrs(a);
+    }
+    return 0;
+}
+"""
+REAL_NET_LIB = cel.net_lib
+
+
 class Patched(unittest.TestCase):
     """Module functions with what they look at (processes, windows) swapped out."""
 
@@ -511,6 +535,7 @@ class Patched(unittest.TestCase):
         self.patch("CACHE_DIR", os.path.join(self.tmp, "cache"))
         self.patch("LOGS", os.path.join(self.tmp, "cache", "logs"))
         self.patch("settle_after_quit", lambda cfg, sleep=None: None)
+        self.patch("net_lib", lambda cfg, src=None: None)
 
     def tearDown(self):
         for k, v in self.saved.items():
@@ -572,7 +597,7 @@ class BlankWindows(Patched):
 
     def test_hides_after_it_stays_and_stops_when_the_program_quits(self):
         t = [0.0]
-        runs = [True] * 6 + [False] * 5
+        runs = [True] * 6 + [False] * 22
         hidden = []
         self.patch("load_cellar", lambda _c: {"id": "fl", "prefix": "/p"})
         self.patch("wine_processes", lambda cfg, apps_only=False: [{"pid": 7, "name": "FL64.exe"}] if runs.pop(0) else [])
@@ -588,7 +613,38 @@ class BlankWindows(Patched):
         res = cel.cmd_watch_blank({"cellar": "fl", "exe": "FL64.exe"}, sleep=sleep, now=lambda: t[0], limit=600)
         self.assertEqual(hidden, ["0x1"])
         self.assertEqual(res["hidden"], ["0x1"])
-        self.assertLess(t[0], 30)
+        # Gone for half a minute after it ran: quit, not starting itself again.
+        self.assertLess(t[0], 60)
+        self.assertEqual(runs, [False])
+
+    def test_waits_through_fl_starting_itself_again(self):
+        t = [0.0]
+        # Runs, gone for 15 s (FL Studio restarting after an unlock), runs again.
+        runs = [True] * 4 + [False] * 10 + [True] * 4 + [False] * 30
+        self.patch("load_cellar", lambda _c: {"id": "fl", "prefix": "/p", "options": {"showBlank": True}})
+        self.patch("wine_processes", lambda cfg, apps_only=False: [{"pid": 7, "name": "FL64.exe"}] if runs.pop(0) else [])
+        self.patch("hypr_clients", lambda: [])
+        self.patch("xsync", lambda: None)
+        self.patch("license_log", lambda cfg, when, state=None: None)
+        cel.cmd_watch_blank({"cellar": "fl", "exe": "FL64.exe"}, sleep=lambda d: t.__setitem__(0, t[0] + d),
+                            now=lambda: t[0], limit=600)
+        self.assertLess(len(runs), 30)  # it saw the second run
+
+    def test_a_hidden_window_that_gets_a_title_comes_back(self):
+        clients = [{"class": "fl64.exe", "title": "Fruity Limiter", "address": "0x2",
+                    "workspace": {"name": "special:sxmcellar"}},
+                   {"class": "fl64.exe", "title": "", "address": "0x3", "workspace": {"name": "special:sxmcellar"}},
+                   {"class": "fl64.exe", "title": "FL Studio", "address": "0x4", "workspace": {"name": "1"}},
+                   {"class": "kitty", "title": "x", "address": "0x5", "workspace": {"name": "special:sxmcellar"}}]
+        self.assertEqual([c["address"] for c in cel.titled_hidden(clients, "FL64.exe")], ["0x2"])
+        self.assertEqual(cel.BLANK_WORKSPACE, "special:sxmcellar")
+        calls = []
+        self.patch("_out", lambda cmd: calls.append(cmd) or ('{"id": 3}' if "activeworkspace" in cmd else "ok"))
+        self.patch("HOME", self.tmp)
+        os.environ.pop("XDG_CONFIG_HOME", None)
+        self.assertTrue(cel.show_window("0x2"))
+        self.assertEqual(calls[-1], ["hyprctl", "dispatch", "movetoworkspacesilent 3,address:0x2"])
+        self.assertFalse(cel.show_window("0x2; rm"))
 
     def test_no_watcher_off_hyprland(self):
         self.patch("which", lambda n: "/usr/bin/" + n)
@@ -905,6 +961,73 @@ class NoShape(Patched):
         self.assertEqual(seen[0].split()[0], "/c/noshape.so")
         self.assertNotEqual((seen[1] or "").split()[:1], ["/c/noshape.so"])
         self.assertNotEqual((seen[2] or "").split()[:1], ["/c/noshape.so"])
+        # The adapter shim goes with every Wine command, installers too.
+        self.patch("net_lib", lambda cfg, src=None: "/c/netshim.so")
+        seen.clear()
+        cfg["options"]["keepShapes"] = False
+        cel.launch(cfg, ["fl.exe"], self.tmp, "fl", env_extra={"LD_PRELOAD": "/x/mine.so"})
+        cel.launch(cfg, ["setup.exe"], self.tmp, "setup", wrap=False)
+        self.assertEqual(seen[0].split(), ["/c/noshape.so", "/c/netshim.so", "/x/mine.so"])
+        self.assertEqual(seen[1].split(), ["/c/netshim.so"])
+
+
+class NetShim(Patched):
+    """Wine sees only the computer's own network adapters."""
+
+    def test_builds_and_hides_virtual_interfaces(self):
+        cc = cel.which("cc") or cel.which("gcc")
+        if not cc:
+            self.skipTest("no C compiler")
+        self.patch("net_lib", REAL_NET_LIB)
+        out = cel.net_lib({"id": "fl", "options": {}})
+        self.assertTrue(out and os.path.isfile(out))
+        src = os.path.join(self.tmp, "t.c")
+        with open(src, "w") as f:
+            f.write(NET_PROBE)
+        exe = os.path.join(self.tmp, "t")
+        subprocess.run([cc, "-o", exe, src], check=True)
+        plain = subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split()
+        shown = subprocess.run([exe], capture_output=True, text=True, check=True,
+                               env=dict(os.environ, LD_PRELOAD=out)).stdout.split()
+        self.assertIn("lo", shown)
+        for n in set(plain[1::2]):
+            self.assertEqual(n in shown, not n.startswith(cel.VIRTUAL_IFACES), n)
+        self.assertIsNone(cel.net_lib({"id": "fl", "options": {"keepAdapters": True}}))
+
+    def test_what_wine_sees(self):
+        net = os.path.join(self.tmp, "net")
+        for n in ("lo", "enp42s0", "docker0", "br-0e1af083ac0c", "vethf54b85f", "wlan0", "tun0"):
+            os.makedirs(os.path.join(net, n))
+        self.assertEqual(cel.wine_adapters(net), ["enp42s0", "lo", "wlan0"])
+
+    def test_preloads_are_joined_once(self):
+        self.assertEqual(cel.preload_join("/a.so", "/b.so /a.so", ""), "/a.so /b.so")
+
+    def test_a_prefix_started_before_the_shim_is_known(self):
+        proc = os.path.join(self.tmp, "proc")
+        for pid, env in ((5, b"HOME=/h\0LD_PRELOAD=/c/netshim.so /c/noshape.so\0"), (6, b"HOME=/h\0")):
+            os.makedirs(os.path.join(proc, str(pid)))
+            with open(os.path.join(proc, str(pid), "environ"), "wb") as f:
+                f.write(env)
+        procs = [{"pid": 5, "name": "winedevice.exe", "system": True}]
+        self.patch("wine_processes", lambda cfg, apps_only=False: procs)
+        self.assertFalse(cel.prefix_lacks_shim({"id": "x"}, "/c/netshim.so", proc=proc))
+        procs.append({"pid": 6, "name": "services.exe", "system": True})
+        self.assertTrue(cel.prefix_lacks_shim({"id": "x"}, "/c/netshim.so", proc=proc))
+        self.assertFalse(cel.prefix_lacks_shim({"id": "x"}, None, proc=proc))
+
+    def test_drive_c_gets_a_serial_of_its_own_once(self):
+        pre = os.path.join(self.tmp, "prefix")
+        os.makedirs(os.path.join(pre, "drive_c"))
+        cfg = {"id": "fl", "created": 1, "prefix": pre}
+        self.assertTrue(cel.stable_serial(cfg))
+        path = os.path.join(pre, "drive_c", ".windows-serial")
+        with open(path) as f:
+            first = f.read()
+        self.assertRegex(first, r"^[0-9A-F]{1,8}\n$")
+        self.assertFalse(cel.stable_serial(cfg))
+        with open(path) as f:
+            self.assertEqual(f.read(), first)
 
 
 class VirtualDesktop(Patched):
@@ -1116,6 +1239,14 @@ class LicenseTrail(Patched):
         self.assertNotIn("OTHER-DATA", text)
         rows = cel.license_lines(self.cfg)
         self.assertEqual(len([r for r in rows if r.startswith("- ")]), 2)
+
+    def test_while_running_only_changes_are_noted(self):
+        orig = cel.license_state
+        self.patch("license_state", lambda cfg: orig(cfg, net=self.net))
+        self.assertIsNotNone(cel.license_watch(self.cfg))
+        self.assertIsNone(cel.license_watch(self.cfg))
+        self.write_user("SIGNED-IN-DATA")
+        self.assertIn("çalışırken", cel.license_watch(self.cfg))
 
     def test_only_fl_studio_is_followed(self):
         self.assertTrue(cel.is_fl("FL64.exe"))

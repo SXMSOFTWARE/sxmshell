@@ -229,6 +229,15 @@ Flickable {
                 }
             }
             SettingRow {
+                objectName: "cellarSameMachine"
+                label: I18n.t("Same machine at every start")
+                description: I18n.t("Programs see only this computer's own network adapters, not the ones Docker, virtual machines and VPNs add and remove, and drive C: keeps one serial number. A program that ties its unlock to the machine, like FL Studio, can fall back to its trial when these change.")
+                Switch {
+                    checked: !root.o.keepAdapters
+                    onClicked: Cellar.set("keepAdapters", checked)
+                }
+            }
+            SettingRow {
                 objectName: "cellarUrlHandlers"
                 label: I18n.t("Open sign-in links here")
                 description: I18n.t("Links the browser gets for this cellar's programs, like FL Studio's return from \"Sign in and unlock\", go to the program instead of a \"no app\" page.")

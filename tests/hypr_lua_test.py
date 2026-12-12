@@ -149,6 +149,17 @@ class Integration(unittest.TestCase):
         self.assertEqual(r["fullscreen_state"], "0 2")
         self.assertFalse(r.get("float") or r.get("fullscreen"))
 
+    def test_fl_studio_blank_panels_open_hidden(self):
+        rules = [r for r in run()["window_rules"] if r.get("name") == "sxmshell-fl-studio-blank"]
+        self.assertEqual(len(rules), 1)
+        r = rules[0]
+        self.assertEqual(r["match"], {"class": "^([Ff][Ll](64)?\\.[Ee][Xx][Ee])$", "title": "^$"})
+        # The same hidden workspace SxMcellar's watcher uses.
+        self.assertEqual(r["workspace"], "special:sxmcellar silent")
+        with open(os.path.join(ROOT, "assets", "hyprland", "sxmshell.conf")) as f:
+            self.assertIn("windowrulev2 = workspace special:sxmcellar silent, class:^([Ff][Ll](64)?\\.[Ee][Xx][Ee])$, "
+                          "title:^$", f.read())
+
     def test_rejected_layer_rules_do_not_stop_the_rest(self):
         log = run(layer_rule_fails=True)
         self.assertEqual(len(keys(log)), 60)

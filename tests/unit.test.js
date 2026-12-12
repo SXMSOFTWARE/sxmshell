@@ -3407,4 +3407,24 @@ test("config/defaults.json matches Config.qml and keeps your own things out", ()
     assert.ok(d.pages.dock && d.pages.dock.length > 0);
 });
 
+// ---- paint drips (core/Drip.js) -----------------------------------------------
+const DR = tryLoad("core/Drip.js");
+test("Drip.path: a closed, symmetric drip of cubics that pools, narrows and ends in a drop", () => {
+    const p = DR.path(20, 5, 12, 3);
+    assert.match(p, /^M [-\d. ]+( C [-\d. ]+)+ Z$/);
+    const nums = p.replace(/[MCZ]/g, " ").trim().split(/\s+/).map(Number);
+    assert.ok(nums.every(Number.isFinite));
+    const xs = nums.filter((_, i) => i % 2 === 0), ys = nums.filter((_, i) => i % 2 === 1);
+    // symmetric around cx
+    assert.ok(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - 20) < 0.02);
+    // starts and ends on the edge, wider there (the pool) than the stem
+    assert.strictEqual(ys[0], 0);
+    assert.ok(Math.max(...xs) - Math.min(...xs) > 5 * 2);
+    // the bottom is the drop: len + 2r
+    assert.ok(Math.abs(Math.max(...ys) - DR.height(5, 12, 3)) < 0.02);
+    // a drip that has not run yet is still a valid shape
+    assert.match(DR.path(10, 4, 0, 1.5), /Z$/);
+    assert.ok(DR.width(4, 2) > DR.width(2, 1));
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

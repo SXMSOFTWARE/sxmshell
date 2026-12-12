@@ -487,6 +487,14 @@ needs a run on Hyprland.
   line with them. When a row's buttons leave its label no room (long
   Turkish words), they move under the label. A unit test keeps the pages
   to these rules.
+- **SxM identity drips look like paint.** With the identity on Full, the red
+  drips were straight bars with a ball on the end and every notification in
+  the list had its own, over the titles. Now each drip pools along the edge,
+  narrows and ends in a teardrop with a wet shine, runs down when the panel
+  opens and now and then swells a little (both follow the motion settings);
+  they are shorter, so they hang in the panel's top padding. Notifications
+  drip only as popups, with smaller drips. The loading drip (Wi-Fi, apps
+  starting) uses the same shape.
 
 ### Changed
 

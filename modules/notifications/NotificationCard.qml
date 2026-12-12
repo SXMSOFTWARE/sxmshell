@@ -301,8 +301,12 @@ Rectangle {
         replyInput.text = "";
     }
 
+    // Popups only: in the history list every card dripping read as noise,
+    // and the panel around it has its own drips.
     DripEdge {
         seed: (root.notification?.id ?? 1) + 3
         minIntensity: "full"
+        small: true
+        visible: active && root.popup
     }
 }

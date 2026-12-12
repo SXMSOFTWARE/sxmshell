@@ -2729,6 +2729,37 @@ test("phone devices: reachable paired first, battery read", () => {
     assert.strictEqual(PH.batteryIcon(-1, false), "smartphone");
     assert.strictEqual(PH.batteryIcon(50, true), "battery_charging_full");
 });
+test("phone check: the first cause of a missing phone is named", () => {
+    const ok = "check\tcli\t1\ncheck\tdaemon\t1\ncheck\tudp\tkdeconnectd\ncheck\tfirewall\tnone\ncheck\taddress\t192.168.1.20\ncheck\tiface\twlan0\n";
+    const h = PH.parseCheck(ok);
+    assert.ok(h.known && h.cli && h.daemon);
+    assert.strictEqual(h.address, "192.168.1.20");
+    const phone = [{ id: "a", reachable: true, paired: true }];
+    // Nothing known yet: no message.
+    assert.strictEqual(PH.problem(PH.parseCheck(""), []), "");
+    assert.strictEqual(PH.problem(PH.parseCheck("check\tcli\t0\n"), []), "missing");
+    assert.strictEqual(PH.problem(PH.parseCheck(ok.replace("daemon\t1", "daemon\t0")), []), "nodaemon");
+    const busy = PH.parseCheck(ok.replace("udp\tkdeconnectd", "udp\tgjs"));
+    assert.strictEqual(PH.problem(busy, phone), "port");
+    assert.strictEqual(PH.portOwner(busy), "gjs");
+    assert.strictEqual(PH.portOwner(PH.parseCheck(ok.replace("udp\tkdeconnectd", "udp\tnone"))), "");
+    // ss missing: the port is not judged.
+    assert.strictEqual(PH.problem(PH.parseCheck(ok.replace("check\tudp\tkdeconnectd\n", "")), []), "network");
+    assert.strictEqual(PH.problem(h, []), "network");
+    assert.strictEqual(PH.problem(h, phone), "");
+    assert.strictEqual(PH.problem(PH.parseCheck(ok.replace("iface\twlan0", "iface\twg0-mullvad")), []), "vpn");
+    const fw = PH.parseCheck(ok.replace("firewall\tnone", "firewall\tufw"));
+    assert.strictEqual(PH.problem(fw, []), "firewall");
+    // A phone that gets through: the firewall lets it.
+    assert.strictEqual(PH.problem(fw, phone), "");
+    assert.ok(PH.firewallCommand("ufw").includes("1714:1764/udp"));
+    assert.ok(PH.firewallCommand("firewalld").includes("kdeconnect"));
+    assert.strictEqual(PH.firewallCommand("none"), "");
+    // Odd values are dropped, never shown or put in a command.
+    const odd = PH.parseCheck("check\tfirewall\trm -rf\ncheck\taddress\t1.2.3.4; reboot\n");
+    assert.strictEqual(odd.firewall, "none");
+    assert.strictEqual(odd.address, "");
+});
 
 // --- Hyprland extras: gestures, window rules, zoom ---------------------------
 const HX = load("core/HyprExtras.js");

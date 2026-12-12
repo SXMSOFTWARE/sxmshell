@@ -13,7 +13,10 @@ import qs.modules.settings.parts
 ColumnLayout {
     spacing: Theme.spacing.xl
 
-    Component.onCompleted: Phone.refresh()
+    Component.onCompleted: {
+        Phone.refresh();
+        Phone.check();
+    }
 
     Section {
         title: I18n.t("Phone")
@@ -21,11 +24,25 @@ ColumnLayout {
 
         SettingRow {
             label: I18n.t("Phone link")
-            description: !Phone.available ? I18n.t("KDE Connect is not running") : Phone.connected ? I18n.t("Connected to %1", [Phone.device.name]) : I18n.t("No phone connected")
+            description: Phone.problem === "nodaemon" || !Phone.available ? I18n.t("KDE Connect is not running") : Phone.problem === "firewall" ? I18n.t("No phone connected: the firewall may block it (details in the control center)") : Phone.problem === "vpn" ? I18n.t("No phone connected: a VPN carries this computer's connection") : Phone.connected ? I18n.t("Connected to %1", [Phone.device.name]) : I18n.t("No phone connected")
             Switch {
                 objectName: "phoneEnabled"
                 checked: Config.phone.enabled
                 onClicked: Config.phone.enabled = !Config.phone.enabled
+            }
+        }
+        SettingRow {
+            visible: Config.phone.enabled
+            label: I18n.t("Start KDE Connect with the shell")
+            description: I18n.t("Hyprland starts no background apps by itself, so the shell starts KDE Connect's service.")
+            Switch {
+                objectName: "phoneStartDaemon"
+                checked: Config.phone.startDaemon
+                onClicked: {
+                    Config.phone.startDaemon = !Config.phone.startDaemon;
+                    if (Config.phone.startDaemon)
+                        Phone.startDaemon();
+                }
             }
         }
         SettingRow {

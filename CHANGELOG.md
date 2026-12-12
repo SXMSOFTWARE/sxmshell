@@ -261,6 +261,13 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- The phone link starts KDE Connect's service with the shell (Hyprland runs
+  no XDG autostart, so nothing else did) and says why no phone shows up:
+  the service is off, port 1716 is held by another program, a VPN carries
+  the connection, or a firewall is on, with the command that opens ports
+  1714-1764 to copy (the shell never runs it). With nothing in the way it
+  gives this computer's address to add on the phone. `sxmshell-doctor`
+  checks the same. Settings → Phone → Start KDE Connect with the shell.
 - SxMcellar: FL Studio's big empty white window (its hidden application
   window, which closes FL when closed) is moved to a special workspace a
   moment after it appears, while the program runs (Hyprland; Settings →

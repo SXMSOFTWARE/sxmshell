@@ -45,3 +45,74 @@ function batteryIcon(charge, charging) {
         return "battery_" + Math.max(1, Math.min(6, Math.floor(charge / 15))) + "_bar";
     return "battery_alert";
 }
+
+// scripts/phone.sh check: "check <key> <value>" lines, read into what the
+// phone page needs to say why no phone shows up.
+function parseCheck(text) {
+    const h = { known: false, cli: false, daemon: false, udp: "", firewall: "none", address: "", iface: "" };
+    for (const line of String(text || "").split("\n")) {
+        const f = line.split("\t");
+        if (f[0] !== "check" || f.length < 3)
+            continue;
+        h.known = true;
+        const v = f[2].trim();
+        if (f[1] === "cli" || f[1] === "daemon")
+            h[f[1]] = v === "1";
+        else if (f[1] === "udp" || f[1] === "firewall" || f[1] === "address" || f[1] === "iface")
+            h[f[1]] = v;
+    }
+    if (!/^[0-9.]*$/.test(h.address))
+        h.address = "";
+    if (["none", "ufw", "firewalld", "nftables", "iptables"].indexOf(h.firewall) < 0)
+        h.firewall = "none";
+    return h;
+}
+
+// A VPN that carries the default route also carries KDE Connect's
+// broadcasts, away from the Wi-Fi the phone is on.
+function isVpn(iface) {
+    return /^(tun|tap|wg|ppp|tailscale|proton|mullvad|nordlynx|zt|cscotun|vpn)/i.test(String(iface || ""));
+}
+
+// Why no phone shows up, first cause first:
+//   "" (a phone is reachable, or nothing is known yet), "missing", "nodaemon",
+//   "port" (UDP 1716 held by another program or not open), "vpn", "firewall",
+//   "network" (all looks right here: the phone side or the Wi-Fi).
+function problem(h, devices) {
+    if (!h || !h.known)
+        return "";
+    if (!h.cli)
+        return "missing";
+    if (!h.daemon)
+        return "nodaemon";
+    if (h.udp !== "" && h.udp !== "kdeconnectd")
+        return "port";
+    if ((devices || []).some(d => d.reachable))
+        return "";
+    if (isVpn(h.iface))
+        return "vpn";
+    if (h.firewall !== "none")
+        return "firewall";
+    return "network";
+}
+
+// The program holding UDP 1716, when it is someone else ("" if unknown).
+function portOwner(h) {
+    return h && h.udp !== "none" && h.udp !== "?" && h.udp !== "kdeconnectd" ? h.udp : "";
+}
+
+// What opens KDE Connect's ports (1714-1764, TCP and UDP) in that firewall.
+// The shell never runs it: the user does, in a terminal, with sudo.
+function firewallCommand(name) {
+    switch (name) {
+    case "ufw":
+        return "sudo ufw allow 1714:1764/udp && sudo ufw allow 1714:1764/tcp";
+    case "firewalld":
+        return "sudo firewall-cmd --permanent --add-service=kdeconnect && sudo firewall-cmd --reload";
+    case "nftables":
+        return "sudo nft insert rule inet filter input udp dport 1714-1764 accept && sudo nft insert rule inet filter input tcp dport 1714-1764 accept";
+    case "iptables":
+        return "sudo iptables -I INPUT -p udp --dport 1714:1764 -j ACCEPT && sudo iptables -I INPUT -p tcp --dport 1714:1764 -j ACCEPT && sudo iptables-save -f /etc/iptables/iptables.rules";
+    }
+    return "";
+}

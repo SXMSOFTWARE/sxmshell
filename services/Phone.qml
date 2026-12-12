@@ -20,6 +20,11 @@ Singleton {
     readonly property bool connected: device !== null && device.reachable && device.paired
     readonly property string batteryIcon: device ? P.batteryIcon(device.charge, device.charging) : "smartphone"
     property string lastError: ""
+    // Why no phone shows up (core/Phone.js problem()), from phone.sh check.
+    property var health: P.parseCheck("")
+    readonly property string problem: P.problem(health, devices)
+    readonly property string portOwner: P.portOwner(health)
+    readonly property string fixCommand: problem === "firewall" ? P.firewallCommand(health.firewall) : ""
 
     function refresh() {
         if (!Config.phone.enabled)
@@ -59,6 +64,27 @@ Singleton {
     function lookAround() {
         Quickshell.execDetached(["sh", Paths.script("phone.sh"), "refresh"]);
         rescan.restart();
+        check();
+    }
+    // Looks over the daemon, its port, the firewall and the route. Run when
+    // a phone page opens and when asked, not on a clock.
+    function check() {
+        if (!Config.phone.enabled)
+            return;
+        checker.running = false;
+        checker.running = true;
+    }
+    // again: stop the running daemon first (it holds no port, or hangs).
+    function startDaemon(again) {
+        if (!Config.phone.enabled)
+            return;
+        starter.running = false;
+        starter.command = ["sh", Paths.script("phone.sh"), again ? "restart" : "start"];
+        starter.running = true;
+    }
+    function copyFixCommand() {
+        if (fixCommand !== "")
+            Quickshell.execDetached(["wl-copy", "--", fixCommand]);
     }
 
     // KDE Connect announces changes on D-Bus (a device comes or goes, its
@@ -97,14 +123,46 @@ Singleton {
     Connections {
         target: Config.phone
         function onEnabledChanged() {
-            root.refresh();
+            if (Config.phone.enabled && Config.phone.startDaemon)
+                root.startDaemon();
+            else
+                root.refresh();
         }
     }
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        if (Config.phone.enabled && Config.phone.startDaemon)
+            startDaemon();
+        else
+            refresh();
+    }
     Timer {
         id: rescan
         interval: 3000
-        onTriggered: root.refresh()
+        onTriggered: {
+            root.refresh();
+            if (root.health.known)
+                root.check();
+        }
+    }
+
+    Process {
+        id: starter
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // A fresh daemon needs a moment before it answers and binds its port.
+                if (text.trim() === "running")
+                    root.refresh();
+                else
+                    rescan.restart();
+            }
+        }
+    }
+    Process {
+        id: checker
+        command: ["sh", Paths.script("phone.sh"), "check"]
+        stdout: StdioCollector {
+            onStreamFinished: root.health = P.parseCheck(text)
+        }
     }
 
     Process {

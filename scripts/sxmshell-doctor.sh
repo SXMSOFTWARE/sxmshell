@@ -138,6 +138,34 @@ else
     line warn "bluetoothctl" "Bluetooth off (pacman -S bluez bluez-utils)"
 fi
 
+# Phone link: kdeconnectd must run and hold UDP 1716, and a firewall that is
+# on must let 1714-1764 through (phone.sh check reads all of this).
+phone_sh="$(dirname "$(readlink -f "$0")")/phone.sh"
+if have kdeconnect-cli && [ -r "$phone_sh" ]; then
+    pc=$(sh "$phone_sh" check 2>/dev/null)
+    pv() { printf '%s\n' "$pc" | awk -F '\t' -v k="$1" '$1 == "check" && $2 == k { print $3; exit }'; }
+    if [ "$(pv daemon)" = 1 ]; then
+        line ok "kdeconnectd" "running"
+        udp=$(pv udp)
+        case $udp in
+            kdeconnectd | "") ;;
+            none | "?") line warn "kdeconnect port" "UDP 1716 is not KDE Connect's: phones cannot find this computer (restart kdeconnectd)" ;;
+            *) line warn "kdeconnect port" "UDP 1716 is held by $udp: close it, then restart kdeconnectd" ;;
+        esac
+    else
+        line warn "kdeconnectd" "not running: the phone link is off (the shell starts it; or run /usr/lib/kdeconnectd)"
+    fi
+    # A firewall only matters while no phone gets through.
+    fw=$(pv firewall)
+    [ -n "$(kdeconnect-cli -a --id-only 2>/dev/null)" ] && fw=none
+    case $fw in
+        none | "") ;;
+        ufw) line warn "firewall" "ufw is on: KDE Connect needs 1714-1764 (sudo ufw allow 1714:1764/udp && sudo ufw allow 1714:1764/tcp)" ;;
+        firewalld) line warn "firewall" "firewalld is on without KDE Connect (sudo firewall-cmd --permanent --add-service=kdeconnect && sudo firewall-cmd --reload)" ;;
+        *) line warn "firewall" "$fw is on: KDE Connect needs TCP and UDP 1714-1764 open" ;;
+    esac
+fi
+
 # External monitors' brightness (DDC) needs the i2c-dev module.
 if have ddcutil; then
     if [ -e /dev/i2c-0 ] || ls /dev/i2c-* >/dev/null 2>&1; then

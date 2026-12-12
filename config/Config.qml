@@ -277,10 +277,13 @@ Singleton {
                 property bool reduceMotion: false
             }
 
-            // Phone link through KDE Connect (kdeconnectd must run; pair the
-            // phone in the KDE Connect app first).
+            // Phone link through KDE Connect (pair the phone in the KDE
+            // Connect app first).
             property JsonObject phone: JsonObject {
                 property bool enabled: true
+                // Start kdeconnectd with the shell: Hyprland runs no XDG
+                // autostart, so nothing else would.
+                property bool startDaemon: true
                 // The device shown ("" = the first one that is reachable).
                 property string device: ""
                 property int intervalSeconds: 30

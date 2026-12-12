@@ -16,9 +16,19 @@ Item {
 
     // Room the text wants beside the controls: its longest line, up to 200 px.
     readonly property real textWants: Math.min(200, Math.max(labelMetrics.advanceWidth, root.description !== "" ? descMetrics.advanceWidth : 0))
-    // Room it would get beside them.
-    readonly property real textRoom: width - 3 * Theme.spacing.lg - slot.width
-    readonly property bool stacked: slot.width > 0 && width > 0 && textRoom < textWants
+    // Set after layout settles rather than bound: as a binding it fed back
+    // through the page's height and width (binding loop on every row).
+    property bool stacked: false
+    function relayout() {
+        // Room the text would get beside the controls.
+        const room = width - 3 * Theme.spacing.lg - slot.width;
+        const s = slot.width > 0 && width > 0 && room < textWants;
+        if (s !== stacked)
+            stacked = s;
+    }
+    onWidthChanged: Qt.callLater(relayout)
+    onTextWantsChanged: Qt.callLater(relayout)
+    Component.onCompleted: relayout()
 
     // Screen readers: the row names the control inside it.
     Accessible.role: Accessible.Grouping
@@ -87,5 +97,6 @@ Item {
         anchors.verticalCenter: root.stacked ? undefined : parent.verticalCenter
         width: childrenRect.width
         height: childrenRect.height
+        onWidthChanged: Qt.callLater(root.relayout)
     }
 }

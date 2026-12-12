@@ -24,7 +24,15 @@ function nextInput(current) {
     return current === "pulse" ? "pipewire" : "pulse";
 }
 
-function config(bars, framerate, inp) {
+// How much cava smooths the levels (visualizer.smoothing): fast follows
+// every beat, silky glides.
+var SMOOTHING = { fast: 55, smooth: 77, silky: 88 };
+
+function noiseReduction(name) {
+    return SMOOTHING[name] || SMOOTHING.smooth;
+}
+
+function config(bars, framerate, inp, smoothing) {
     const i = inp || input("pipewire", "");
     return [
         "[general]",
@@ -41,7 +49,7 @@ function config(bars, framerate, inp) {
         "bar_delimiter = 59",
         "frame_delimiter = 10",
         "[smoothing]",
-        "noise_reduction = 77",
+        "noise_reduction = " + noiseReduction(smoothing),
         ""
     ].join("\n");
 }
@@ -58,6 +66,44 @@ function parseFrame(line, bars) {
 
 function silent(levels) {
     return levels.every(v => v < 0.02);
+}
+
+// When a song stops at once (a player closed, a stream gone), cava can keep
+// printing its last frame: its input stops but the bars it drew stay. A frame
+// that is not at rest and barely differs from the one before (every bar
+// within about 1%) counts as held; after STUCK_FRAMES of those (about half a
+// second at 30 fps) the bars are let fall instead. Music never holds that
+// still for so long.
+var STUCK_FRAMES = 15;
+
+// The largest change of any bar between two frames (0..1).
+function frameDelta(a, b) {
+    const n = Math.max((a || []).length, (b || []).length);
+    let d = 0;
+    for (let i = 0; i < n; i++)
+        d = Math.max(d, Math.abs((Number(a && a[i]) || 0) - (Number(b && b[i]) || 0)));
+    return d;
+}
+
+// How many frames in a row have been held, `next` counted.
+function heldCount(prev, next, held) {
+    if (!prev || !prev.length || silent(next) || frameDelta(prev, next) > 0.011)
+        return 0;
+    return (held || 0) + 1;
+}
+
+function stuck(held) {
+    return held >= STUCK_FRAMES;
+}
+
+// One step of the bars falling to rest: each a little lower, and those
+// almost down at 0.
+function decay(levels, k) {
+    const f = k > 0 && k < 1 ? k : 0.78;
+    return (levels || []).map(v => {
+        const x = (Number(v) || 0) * f;
+        return x < 0.02 ? 0 : x;
+    });
 }
 
 // n bars from however many cava gives: averages when shrinking, repeats
@@ -112,6 +158,19 @@ function barLayout(width, n, gap, maxW) {
 function fitCount(width, lo, hi, pitch) {
     const n = Math.round((width > 0 ? width : 0) / (pitch > 0 ? pitch : 13));
     return Math.max(lo, Math.min(hi, n));
+}
+
+// The colour of bar `i` of `n` for visualizer.colors: "" means the place's
+// own tint. Gradient goes from the theme's primary to its accent; rainbow
+// walks round the colour wheel (hue 0..300, so the ends do not meet).
+function barHue(mode, i, n) {
+    if (mode !== "rainbow")
+        return -1;
+    return n > 1 ? (i / (n - 1)) * 300 / 360 : 0;
+}
+
+function gradientAt(i, n) {
+    return n > 1 ? Math.max(0, Math.min(1, i / (n - 1))) : 0;
 }
 
 // Whether the bar's visualizer shows (and holds cava): bar.visualizer

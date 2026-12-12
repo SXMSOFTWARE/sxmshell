@@ -513,6 +513,95 @@ ColumnLayout {
     }
 
     Section {
+        objectName: "windowsSection"
+        title: I18n.t("Windows")
+        note: Config.theme.hyprlandColors ? I18n.t("Hyprland draws these. Windows programs (Wine, SxMcellar) stay opaque.") : I18n.t("Needs “Window borders in theme colours” on")
+
+        SettingRow {
+            label: I18n.t("Focused window")
+            description: I18n.t("Opacity of the window you work in")
+            NumberSlider {
+                objectName: "windowOpacity"
+                from: 0.5
+                to: 1
+                stepSize: 0.01
+                value: Config.theme.windowOpacity
+                format: v => Math.round(v * 100) + "%"
+                onMoved: Config.theme.windowOpacity = Math.round(value * 100) / 100
+            }
+        }
+        SettingRow {
+            label: I18n.t("Other windows")
+            description: I18n.t("Opacity of the windows behind it")
+            NumberSlider {
+                from: 0.3
+                to: 1
+                stepSize: 0.01
+                value: Config.theme.inactiveOpacity
+                format: v => Math.round(v * 100) + "%"
+                onMoved: Config.theme.inactiveOpacity = Math.round(value * 100) / 100
+            }
+        }
+        SettingRow {
+            label: I18n.t("Dim other windows")
+            description: I18n.t("Darkens the windows you are not using; 0 is off")
+            NumberSlider {
+                from: 0
+                to: 0.6
+                stepSize: 0.02
+                value: Config.theme.dimInactive
+                format: v => Math.round(v * 100) + "%"
+                onMoved: Config.theme.dimInactive = Math.round(value * 100) / 100
+            }
+        }
+        SettingRow {
+            label: I18n.t("Fullscreen stays opaque")
+            description: I18n.t("Videos and games in fullscreen are not see-through")
+            Switch {
+                checked: Config.theme.fullscreenOpaque
+                onClicked: Config.theme.fullscreenOpaque = !Config.theme.fullscreenOpaque
+            }
+        }
+        SettingRow {
+            label: I18n.t("Presets")
+            ControlRow {
+                TextButton {
+                    text: I18n.t("Opaque")
+                    onClicked: {
+                        Config.theme.windowOpacity = 1;
+                        Config.theme.inactiveOpacity = 1;
+                        Config.theme.dimInactive = 0;
+                    }
+                }
+                TextButton {
+                    text: I18n.t("Soft")
+                    onClicked: {
+                        Config.theme.windowOpacity = 0.96;
+                        Config.theme.inactiveOpacity = 0.88;
+                        Config.theme.dimInactive = 0;
+                    }
+                }
+                TextButton {
+                    text: I18n.t("Glassy")
+                    onClicked: {
+                        Config.theme.windowOpacity = 0.9;
+                        Config.theme.inactiveOpacity = 0.78;
+                        Config.theme.dimInactive = 0.1;
+                    }
+                }
+                TextButton {
+                    text: I18n.t("Focus")
+                    onClicked: {
+                        Config.theme.windowOpacity = 1;
+                        Config.theme.inactiveOpacity = 0.92;
+                        Config.theme.dimInactive = 0.3;
+                    }
+                }
+            }
+        }
+    }
+
+    Section {
         title: I18n.t("Motion and character")
 
         SettingRow {
@@ -538,12 +627,53 @@ ColumnLayout {
             }
         }
         SettingRow {
+            label: I18n.t("Popup style")
+            description: I18n.t("How panels, menus and popups come in")
+            Choice {
+                objectName: "popupStyle"
+                options: [{ id: "auto", label: I18n.t("Automatic") }, { id: "slide", label: I18n.t("Slide") }, { id: "zoom", label: I18n.t("Grow") }, { id: "fade", label: I18n.t("Fade") }]
+                value: Config.theme.popupStyle
+                onPicked: id => Config.theme.popupStyle = id
+            }
+        }
+        SettingRow {
             label: I18n.t("Window animations")
             description: Config.theme.hyprlandColors ? I18n.t("How Hyprland opens, closes and moves windows and workspaces") : I18n.t("Needs “Window borders in theme colours” on")
-            Choice {
-                options: [{ id: "smooth", label: I18n.t("Smooth") }, { id: "snappy", label: I18n.t("Snappy") }, { id: "bouncy", label: I18n.t("Bouncy") }, { id: "off", label: I18n.t("Off") }]
+            Dropdown {
+                objectName: "windowAnimations"
+                Layout.preferredWidth: 220
+                mono: false
+                readonly property var names: ({ smooth: I18n.t("Smooth"), snappy: I18n.t("Snappy"), bouncy: I18n.t("Bouncy"), slide: I18n.t("Slide"), fade: I18n.t("Fade"), zoom: I18n.t("Grow"), off: I18n.t("Off") })
+                options: ["smooth", "snappy", "bouncy", "slide", "fade", "zoom", "off"]
                 value: Config.theme.windowAnimations
-                onPicked: id => Config.theme.windowAnimations = id
+                label: v => names[v] ?? v
+                onPicked: v => Config.theme.windowAnimations = v
+            }
+        }
+        SettingRow {
+            visible: Config.theme.windowAnimations !== "off"
+            label: I18n.t("Workspace change")
+            description: I18n.t("How the next workspace comes in")
+            Dropdown {
+                Layout.preferredWidth: 220
+                mono: false
+                readonly property var names: ({ auto: I18n.t("As the animation"), slide: I18n.t("Slide"), vertical: I18n.t("Slide up and down"), fade: I18n.t("Fade"), slidefade: I18n.t("Slide and fade") })
+                options: ["auto", "slide", "vertical", "fade", "slidefade"]
+                value: Config.theme.workspaceAnimation
+                label: v => names[v] ?? v
+                onPicked: v => Config.theme.workspaceAnimation = v
+            }
+        }
+        SettingRow {
+            visible: Config.theme.windowAnimations !== "off"
+            label: I18n.t("Window animation speed")
+            NumberSlider {
+                from: 0.25
+                to: 3
+                stepSize: 0.05
+                value: Config.theme.windowAnimationSpeed
+                format: v => v.toFixed(2).replace(/0$/, "") + "x"
+                onMoved: Config.theme.windowAnimationSpeed = value
             }
         }
         SettingRow {

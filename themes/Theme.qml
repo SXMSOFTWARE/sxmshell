@@ -139,6 +139,8 @@ Singleton {
         readonly property int exit: Motion.exitMs(enter)
         // How far a popup slides in, in pixels.
         readonly property real travel: Motion.travel(motion, 18)
+        // auto | slide | zoom | fade (Settings -> Appearance -> Popup style).
+        readonly property string popupStyle: Config.theme.popupStyle
         // One ease-out curve for small things that move or resize.
         readonly property var curve: [0.22, 1, 0.36, 1, 1, 1]
         readonly property var standard: Motion.CURVES.standard

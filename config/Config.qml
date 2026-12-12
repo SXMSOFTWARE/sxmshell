@@ -66,6 +66,7 @@ Singleton {
     readonly property alias timer: adapter.timer
     readonly property alias shellUpdates: adapter.shellUpdates
     readonly property alias firstRun: adapter.firstRun
+    readonly property alias visualizer: adapter.visualizer
 
     function save() {
         saveLater.stop();
@@ -363,8 +364,26 @@ Singleton {
                 // sunrise, at the weather location) | wallpaper (dark for a
                 // dark wallpaper)
                 property string autoMode: "off"
-                // Hyprland window animations: smooth | snappy | bouncy | off
+                // Hyprland window animations: smooth | snappy | bouncy |
+                // slide | fade | zoom | off
                 property string windowAnimations: "smooth"
+                // How workspaces change: auto (the preset's) | slide |
+                // vertical | fade | slidefade
+                property string workspaceAnimation: "auto"
+                // Window animation speed in Hyprland: 2 = twice as fast.
+                property real windowAnimationSpeed: 1.0
+                // Window opacity in Hyprland (1 = opaque): the focused
+                // window, the others, and whether fullscreen ones stay
+                // opaque. Left to the Hyprland config while both are 1 and
+                // nothing is dimmed. Windows programs (Wine) stay opaque.
+                property real windowOpacity: 1.0
+                property real inactiveOpacity: 1.0
+                property bool fullscreenOpaque: true
+                // Darken windows that are not focused (0 = off, 0.6 max).
+                property real dimInactive: 0
+                // How panels and popups appear: auto (the motion profile's
+                // slide and scale) | slide | zoom | fade
+                property string popupStyle: "auto"
                 // Optional hex overrides ("" = use the preset).
                 property JsonObject colors: JsonObject {
                     property string primary: ""
@@ -442,6 +461,16 @@ Singleton {
                 property string visualizerLook: "mirror"
                 // Audio levels next to the track in Cat Island.
                 property bool islandVisualizer: true
+            }
+
+            // How every audio visualizer looks (bar, Cat Island, widgets).
+            property JsonObject visualizer: JsonObject {
+                // theme (each place's own colour) | accent | gradient | rainbow
+                property string colors: "theme"
+                // A small cap above each bar that falls slowly.
+                property bool peaks: false
+                // How cava smooths the levels: fast | smooth | silky
+                property string smoothing: "smooth"
             }
 
             // Settings -> Shortcuts (see core/Keybinds.js).

@@ -27,10 +27,12 @@ QtObject {
     property real progress: 0
     readonly property bool moving: anim.running
 
+    // Settings -> Appearance -> Popup style changes how far and how small.
+    readonly property var shape: Motion.popupShape(Theme.anim.popupStyle, travel, closedScale)
     readonly property real opacity: Motion.opacityAt(progress)
-    readonly property real scale: Motion.scaleAt(progress, closedScale)
-    readonly property real x: Motion.offsetAt(progress, from, travel).x
-    readonly property real y: Motion.offsetAt(progress, from, travel).y
+    readonly property real scale: Motion.scaleAt(progress, shape.scale)
+    readonly property real x: Motion.offsetAt(progress, from, shape.travel).x
+    readonly property real y: Motion.offsetAt(progress, from, shape.travel).y
 
     property NumberAnimation anim: NumberAnimation {
         target: root

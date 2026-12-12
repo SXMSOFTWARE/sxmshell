@@ -65,6 +65,26 @@ function exitCurve(p) {
     return CURVES.emphasizedAccel;
 }
 
+// How popups come in (theme.popupStyle): how far they slide and how small
+// they start. auto keeps what the popup asks for; slide goes further and
+// does not grow; zoom grows from smaller without sliding; fade only fades.
+var POPUP_STYLES = ["auto", "slide", "zoom", "fade"];
+
+function popupShape(style, travel, closedScale) {
+    const t = Number(travel) || 0;
+    const c = isFinite(Number(closedScale)) ? Number(closedScale) : 0.95;
+    switch (style) {
+    case "slide":
+        return { travel: Math.round(t * 1.8), scale: 1 };
+    case "zoom":
+        return { travel: 0, scale: Math.min(c, 0.85) };
+    case "fade":
+        return { travel: 0, scale: 1 };
+    default:
+        return { travel: t, scale: c };
+    }
+}
+
 // Popup appearance at progress t (0 closed, 1 open; may overshoot 1).
 function opacityAt(t) {
     return Math.max(0, Math.min(1, t * 1.6));

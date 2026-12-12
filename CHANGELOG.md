@@ -9,6 +9,20 @@ needs a run on Hyprland.
 
 ### Added
 
+- Window opacity (Settings → Appearance → Windows): the focused window
+  and the others each get their own opacity, other windows can be dimmed,
+  fullscreen windows stay opaque, and four presets (Opaque, Soft, Glassy,
+  Focus) set them at once. Hyprland draws it with the theme; until changed
+  it is left to the Hyprland config, and Windows programs (Wine, SxMcellar)
+  stay opaque.
+- More motion: three new window animations (Slide, Fade, Grow), how
+  workspaces change (slide, up and down, fade, slide and fade), a window
+  animation speed, and a popup style (Automatic, Slide, Grow, Fade) for
+  panels, menus and popups.
+- Visualizer look for every visualizer (Settings → Layout → Audio
+  visualizer): theme, accent, gradient or rainbow colours, peak caps that
+  wait and fall, and fast, smooth or silky smoothing.
+
 - Bug report (Settings → About → Bug report): one button collects the
   shell's, SxMcellar's, Hyprland's and the user journal's logs, the
   sxmshell-doctor checks and the settings into one file, hides passwords,
@@ -318,6 +332,10 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- Visualizers no longer stay at their last height when a song stops at
+  once: a frame from cava that holds still for half a second, cava
+  stopping, or no frames while nothing plays lets the bars fall to rest,
+  and cava starts again if it stays stuck while sound plays.
 - SxMcellar shows Windows programs the same machine at every start: Wine
   no longer lists the network adapters Docker, virtual machines and VPNs
   add and remove (an LD_PRELOAD shim, scripts/cellar/netshim.c), and

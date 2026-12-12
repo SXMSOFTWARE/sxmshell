@@ -324,6 +324,33 @@ ColumnLayout {
                 onClicked: Config.bar.islandVisualizer = !Config.bar.islandVisualizer
             }
         }
+        SettingRow {
+            objectName: "visualizerColors"
+            label: I18n.t("Colours")
+            description: I18n.t("For every visualizer: the bar, Cat Island and widgets")
+            Choice {
+                options: [{ id: "theme", label: I18n.t("Theme") }, { id: "accent", label: I18n.t("Accent") }, { id: "gradient", label: I18n.t("Gradient") }, { id: "rainbow", label: I18n.t("Rainbow") }]
+                value: Config.visualizer.colors
+                onPicked: id => Config.visualizer.colors = id
+            }
+        }
+        SettingRow {
+            label: I18n.t("Peaks")
+            description: I18n.t("A small cap above each bar that waits, then falls")
+            Switch {
+                checked: Config.visualizer.peaks
+                onClicked: Config.visualizer.peaks = !Config.visualizer.peaks
+            }
+        }
+        SettingRow {
+            label: I18n.t("Smoothing")
+            description: I18n.t("Fast follows every beat; silky glides")
+            Choice {
+                options: [{ id: "fast", label: I18n.t("Fast") }, { id: "smooth", label: I18n.t("Smooth") }, { id: "silky", label: I18n.t("Silky") }]
+                value: Config.visualizer.smoothing
+                onPicked: id => Config.visualizer.smoothing = id
+            }
+        }
     }
 
     Section {

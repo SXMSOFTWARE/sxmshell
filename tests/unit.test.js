@@ -1475,6 +1475,47 @@ test("Cava.silent: all bars at rest", () => {
     assert.strictEqual(CV.silent([0, 0.3]), false);
 });
 
+test("Cava.heldCount: a frame that does not move counts, music and rest do not", () => {
+    const a = [0.5, 0.3, 0.8];
+    assert.strictEqual(CV.heldCount([], a, 0), 0);
+    assert.strictEqual(CV.heldCount(a, [0.5, 0.31, 0.8], 3), 4);
+    assert.strictEqual(CV.heldCount(a, [0.5, 0.4, 0.8], 9), 0);
+    assert.strictEqual(CV.heldCount([0, 0, 0], [0, 0, 0], 20), 0);
+    let held = 0;
+    for (let i = 0; i < CV.STUCK_FRAMES; i++)
+        held = CV.heldCount(a, a, held);
+    assert.strictEqual(CV.stuck(held), true);
+    assert.strictEqual(CV.stuck(CV.STUCK_FRAMES - 1), false);
+});
+
+test("Cava.decay: bars fall and reach exactly 0", () => {
+    let l = [1, 0.5, 0.02];
+    l = CV.decay(l, 0.5);
+    assert.deepStrictEqual(plain(l), [0.5, 0.25, 0]);
+    for (let i = 0; i < 40; i++)
+        l = CV.decay(l, 0.78);
+    assert.ok(CV.silent(l));
+    assert.deepStrictEqual(plain(l), [0, 0, 0]);
+    assert.strictEqual(CV.frameDelta([0, 0.5], [0.25, 0.5]), 0.25);
+});
+
+test("Cava.config: smoothing picks cava's noise reduction", () => {
+    const c = (s) => CV.config(48, 30, CV.input("pulse", "x"), s);
+    assert.ok(c().includes("noise_reduction = 77"));
+    assert.ok(c("fast").includes("noise_reduction = 55"));
+    assert.ok(c("silky").includes("noise_reduction = 88"));
+    assert.ok(c("0; rm").includes("noise_reduction = 77"));
+});
+
+test("Cava.barHue/gradientAt: colours along the bars", () => {
+    assert.strictEqual(CV.barHue("theme", 3, 10), -1);
+    assert.strictEqual(CV.barHue("rainbow", 0, 10), 0);
+    assert.ok(Math.abs(CV.barHue("rainbow", 9, 10) - 300 / 360) < 1e-9);
+    assert.strictEqual(CV.gradientAt(0, 5), 0);
+    assert.strictEqual(CV.gradientAt(4, 5), 1);
+    assert.strictEqual(CV.gradientAt(0, 1), 0);
+});
+
 test("Cava.resample: n bars from the service's 48", () => {
     assert.deepStrictEqual(plain(CV.resample([0, 1, 0.5, 0.5], 2)), [0.5, 0.5]);
     assert.deepStrictEqual(plain(CV.resample([0.2, 0.4], 4)), [0.2, 0.2, 0.4, 0.4]);
@@ -1927,6 +1968,48 @@ test("Hypr.themeLua/themeKeywords: animations on with a preset, off for game mod
     // Without the field nothing about animations is written.
     assert.ok(HY.themeLua(t).indexOf("animations") < 0);
 });
+test("Hypr.animationPreset: new presets, workspace style and speed", () => {
+    for (const id of ["slide", "fade", "zoom"]) {
+        const p = HY.animationPreset(id);
+        assert.ok(p && p.curves[0].name === "sxm_" + id, id);
+    }
+    assert.deepStrictEqual(plain(HY.animationPresets()), ["smooth", "snappy", "bouncy", "slide", "fade", "zoom", "off"]);
+    const ws = l => HY.animationPreset("smooth", l).animations.find(a => a.leaf === "workspaces").style;
+    assert.strictEqual(ws("vertical"), "slidevert");
+    assert.strictEqual(ws("fade"), "fade");
+    assert.strictEqual(ws("auto"), "slide");
+    const fast = HY.animationPreset("smooth", "auto", 2).animations.find(a => a.leaf === "windows");
+    assert.strictEqual(fast.speed, 2.5);
+    assert.strictEqual(HY.animationSpeed(4, 100), 1);
+    assert.strictEqual(HY.animationSpeed(1, 4), 0.5);
+    assert.strictEqual(HY.animationSpeed(5, "x"), 5);
+});
+
+test("Hypr.windowLook: opacity and dimming, kept in range, or nothing", () => {
+    assert.strictEqual(HY.windowLook(null), null);
+    const w = HY.windowLook({ active: 0.9, inactive: 0.05, fullscreen: true, dim: 3 });
+    assert.deepStrictEqual(plain(w), { active: 0.9, inactive: 0.1, fullscreen: 1, dim: 1, seeThrough: true });
+    assert.strictEqual(HY.windowLook({ active: 0.85, inactive: 1, fullscreen: false }).fullscreen, 0.85);
+    assert.strictEqual(HY.windowLook({ active: 1, inactive: 1, dim: 0 }).seeThrough, false);
+});
+
+test("Hypr.themeLua/themeKeywords: window opacity, dimming and opaque Windows programs", () => {
+    const t = { active: ["#dc143c"], inactive: "#3a2a2e", rounding: 12 };
+    assert.ok(!HY.themeLua(t).includes("opacity"));
+    const see = Object.assign({ windows: { active: 0.9, inactive: 0.75, fullscreen: true, dim: 0.2 } }, t);
+    const lua = HY.themeLua(see);
+    assert.ok(lua.includes("active_opacity = 0.9, inactive_opacity = 0.75, fullscreen_opacity = 1, dim_inactive = true, dim_strength = 0.2"), lua);
+    assert.ok(lua.includes('match = { class = "^(.*\\\\.[Ee][Xx][Ee])$" }, opacity = "1.0 override 1.0 override"'), lua);
+    const k = HY.themeKeywords(see);
+    assert.ok(k.includes("keyword decoration:inactive_opacity 0.75"), k);
+    assert.ok(k.includes("keyword decoration:dim_inactive 1"), k);
+    assert.ok(k.includes("windowrulev2 opacity 1.0 override 1.0 override,class:^(.*\\.[Ee][Xx][Ee])$"), k);
+    // Back to opaque: the values are written once more, without the rule.
+    const back = HY.themeLua(Object.assign({ windows: { active: 1, inactive: 1, fullscreen: true, dim: 0 } }, t));
+    assert.ok(back.includes("active_opacity = 1, inactive_opacity = 1") && back.includes("dim_inactive = false"), back);
+    assert.ok(!back.includes("sxmshell-wine-opaque"), back);
+});
+
 test("Hypr.themeKeywords gives the same theme as hyprctl keywords", () => {
     const k = HY.themeKeywords({ active: ["#dc143c", "#ff2d55"], inactive: "#3a2a2e", rounding: 12 });
     assert.strictEqual(k, "keyword general:col.active_border rgba(dc143cee) rgba(ff2d55ee) 45deg ; keyword general:col.inactive_border rgba(3a2a2eaa) ; keyword decoration:rounding 12");
@@ -3124,6 +3207,14 @@ test("Keybinds.caps and guide: keycaps, groups, search", () => {
 // ---- Motion (core/Motion.js) ------------------------------------------------
 const MO = tryLoad("core/Motion.js");
 test("Motion.js loads", () => assert.ok(!MO.__error, MO.__error));
+test("Motion.popupShape: popup style sets the slide and the starting size", () => {
+    assert.deepStrictEqual(plain(MO.popupShape("auto", 18, 0.95)), { travel: 18, scale: 0.95 });
+    assert.deepStrictEqual(plain(MO.popupShape("slide", 18, 0.95)), { travel: 32, scale: 1 });
+    assert.deepStrictEqual(plain(MO.popupShape("zoom", 18, 0.95)), { travel: 0, scale: 0.85 });
+    assert.deepStrictEqual(plain(MO.popupShape("zoom", 18, 0.6)), { travel: 0, scale: 0.6 });
+    assert.deepStrictEqual(plain(MO.popupShape("fade", 18, 0.95)), { travel: 0, scale: 1 });
+    assert.deepStrictEqual(plain(MO.popupShape("nope", 10, 0.9)), { travel: 10, scale: 0.9 });
+});
 test("Motion.effective: reduce motion turns it off, power saving keeps it calm", () => {
     assert.strictEqual(MO.effective("lively", false, false), "lively");
     assert.strictEqual(MO.effective("lively", true, false), "off");

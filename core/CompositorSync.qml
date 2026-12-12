@@ -24,8 +24,13 @@ Scope {
             inactive: hex(Theme.colors.outlineVariant),
             rounding: Theme.shape.large,
             // Off for game mode and the "off" preset.
-            animations: { enabled: Config.theme.windowAnimations !== "off" && !GameMode.active && !Config.accessibility.reduceMotion, preset: Config.theme.windowAnimations }
+            animations: { enabled: Config.theme.windowAnimations !== "off" && !GameMode.active && !Config.accessibility.reduceMotion, preset: Config.theme.windowAnimations, workspaces: Config.theme.workspaceAnimation, speed: Config.theme.windowAnimationSpeed }
         };
+        // Window opacity and dimming: left to the Hyprland config until
+        // changed here; changed back, the opaque values are written once
+        // more (a classic config keeps keywords until it reloads).
+        if (windowLookChanged || windowLookSet)
+            t.windows = { active: Config.theme.windowOpacity, inactive: Config.theme.inactiveOpacity, fullscreen: Config.theme.fullscreenOpaque, dim: GameMode.active ? 0 : Config.theme.dimInactive };
         if (Config.theme.applyCompositorBlur) {
             const g = Theme.material.blur;
             t.blur = g ? {
@@ -44,6 +49,10 @@ Scope {
         }
         return t;
     }
+    readonly property bool windowLookChanged: Config.theme.windowOpacity < 1 || Config.theme.inactiveOpacity < 1 || Config.theme.dimInactive > 0
+    property bool windowLookSet: false
+    onWindowLookChangedChanged: if (windowLookChanged)
+        windowLookSet = true
     readonly property bool hyprReady: Config.ready && Compositor.isHyprland && Compositor.probed && Config.theme.hyprlandColors
     onHyprThemeChanged: if (hyprReady)
         hyprWrite.restart()

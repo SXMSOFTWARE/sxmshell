@@ -18,7 +18,7 @@ Item {
     property var label: v => v
     signal picked(string value)
 
-    width: 220
+    implicitWidth: 220
     implicitHeight: 32
     height: 32
 

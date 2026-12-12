@@ -196,5 +196,7 @@ Scope {
         GpuDriver.check();
         Phone.refresh();
         ShellUpdate.start();
+        // A copy of config.json once a day (Settings -> About -> Backups).
+        ConfigBackups.start();
     }
 }

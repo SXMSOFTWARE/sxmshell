@@ -1394,6 +1394,13 @@ test("Widgets.js loads", () => assert.ok(!WG.__error, WG.__error));
         // Below the first, the other screen's widget does not count.
         assert.deepStrictEqual([b.x, b.y], [1568, 312]);
     });
+    test("Widgets: a manifest can start new instances bare; a bad style is an error", () => {
+        const bare = Object.assign({}, good, { style: "bare" });
+        assert.deepStrictEqual(plain(WG.validate(bare)), []);
+        assert.strictEqual(WG.newInstance(bare, [], "DP-1", 1920, 1080).style, "bare");
+        assert.strictEqual(WG.newInstance(Object.assign({}, good, { style: "card" }), [], "DP-1", 1920, 1080).style, undefined);
+        assert.deepStrictEqual(plain(WG.validate(Object.assign({}, good, { style: "neon" }))), ["style must be card, glass or bare"]);
+    });
     test("Widgets.freeSpot: next column when the right one is full", () => {
         const taken = [0, 1, 2, 3].map(i => ({ x: 1568, y: 96 + 216 * i, width: 304, height: 200 }));
         assert.deepStrictEqual(plain(WG.freeSpot(taken, 304, 200, 1920, 1080)), { x: 1248, y: 96 });
@@ -3236,6 +3243,266 @@ test("NetConnect.masked hides passwords; enqueue keeps one rescan and the newest
     q = NC.enqueue(q, { kind: "run" });
     q = NC.enqueue(q, { kind: "connect", ssid: "B" });
     assert.deepStrictEqual([...q.map(a => a.kind + (a.ssid || ""))], ["rescan", "connectB", "run"]);
+});
+
+// ---- daily config.json copies (core/ConfigBackups.js) ------------------------
+const BK = tryLoad("core/ConfigBackups.js");
+test("ConfigBackups: names sort by time and parse back, other files ignored", () => {
+    const d = new Date(2026, 11, 12, 9, 3, 5);
+    assert.strictEqual(BK.name(d), "config-20261212-090305.json");
+    const list = BK.parse(["notes.txt", "config-20261210-180000.json", BK.name(d), "config-2026121-1.json", "config.json.bak", ""].join("\n"));
+    assert.deepStrictEqual([...list.map(b => b.name)], ["config-20261212-090305.json", "config-20261210-180000.json"]);
+    assert.strictEqual(list[0].day, "20261212");
+    assert.ok(BK.safeName("config-20261212-090305.json"));
+    assert.ok(!BK.safeName("../config-20261212-090305.json"));
+    assert.ok(!BK.safeName("config-20261212-090305.json/../../x"));
+});
+test("ConfigBackups: one copy a day, the newest ten kept", () => {
+    const list = BK.parse(["config-20261212-090305.json", "config-20261211-090305.json"].join("\n"));
+    assert.strictEqual(BK.needsDaily(list, new Date(2026, 11, 12, 23, 0, 0)), false);
+    assert.strictEqual(BK.needsDaily(list, new Date(2026, 11, 13, 0, 1, 0)), true);
+    assert.strictEqual(BK.needsDaily([], new Date()), true);
+    const many = BK.parse(Array.from({ length: 13 }, (_, i) => `config-202612${String(i + 1).padStart(2, "0")}-120000.json`).join("\n"));
+    assert.deepStrictEqual([...BK.toPrune(many, 10)], ["config-20261203-120000.json", "config-20261202-120000.json", "config-20261201-120000.json"]);
+    assert.deepStrictEqual([...BK.toPrune(many.slice(0, 4), 10)], []);
+});
+test("ConfigBackups: labels say today, yesterday or the date", () => {
+    const now = new Date(2026, 11, 12, 10, 0, 0);
+    const b = n => BK.parse(n)[0];
+    assert.strictEqual(BK.label(b("config-20261212-090305.json"), now), "Today 09:03");
+    assert.strictEqual(BK.label(b("config-20261211-213000.json"), now), "Yesterday 21:30");
+    assert.strictEqual(BK.label(b("config-20261201-080000.json"), now), "01.12.2026 08:00");
+    assert.strictEqual(BK.label(b("config-20261212-090305.json"), now, s => s === "Today %1" ? "Bugün %1" : s), "Bugün 09:03");
+    // New Year: yesterday crosses the year.
+    assert.strictEqual(BK.label(b("config-20261231-230000.json"), new Date(2027, 0, 1, 1, 0, 0)), "Yesterday 23:00");
+});
+test("ConfigBackups: the backup script copies, prunes to the newest and lists", () => {
+    const os = require("os");
+    const cp = require("child_process");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sxm-bk-"));
+    const cfg = path.join(dir, "config.json");
+    fs.writeFileSync(cfg, '{"theme":{}}');
+    const bk = path.join(dir, "backups");
+    fs.mkdirSync(bk);
+    for (let i = 1; i <= 4; i++)
+        fs.writeFileSync(path.join(bk, `config-2026120${i}-120000.json`), "{}");
+    fs.writeFileSync(path.join(bk, "keep-me.txt"), "x");
+    const c = BK.backupCommand(cfg, bk, "config-20261212-090000.json", 3);
+    const out = cp.execFileSync(c[0], c.slice(1), { encoding: "utf8" });
+    assert.deepStrictEqual([...BK.parse(out).map(b => b.name)], ["config-20261212-090000.json", "config-20261204-120000.json", "config-20261203-120000.json"]);
+    assert.strictEqual(fs.readFileSync(path.join(bk, "config-20261212-090000.json"), "utf8"), '{"theme":{}}');
+    assert.ok(fs.existsSync(path.join(bk, "keep-me.txt")));
+    // An empty config.json is not copied over the history.
+    fs.writeFileSync(cfg, "");
+    const c2 = BK.backupCommand(cfg, bk, "config-20261212-100000.json", 3);
+    assert.throws(() => cp.execFileSync(c2[0], c2.slice(1), { stdio: "pipe" }));
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("ConfigBackups: the Settings window's copy tells changed from same", () => {
+    const os = require("os");
+    const cp = require("child_process");
+    const run = c => cp.execFileSync(c[0], c.slice(1), { encoding: "utf8" }).trim();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sxm-sess-"));
+    const cfg = path.join(dir, "config.json");
+    const bk = path.join(dir, "backups");
+    fs.writeFileSync(cfg, '{"a":1}');
+    run(BK.sessionCommand(cfg, bk));
+    assert.ok(fs.existsSync(path.join(bk, BK.sessionName())));
+    assert.strictEqual(run(BK.changedCommand(cfg, bk)), "same");
+    fs.writeFileSync(cfg, '{"a":2}');
+    assert.strictEqual(run(BK.changedCommand(cfg, bk)), "changed");
+    // Never listed or pruned with the daily copies.
+    assert.deepStrictEqual([...BK.parse(fs.readdirSync(bk).join("\n"))], []);
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// Settings layout rules (the alignment fixes of the shell-polish branch):
+// a plain Row of controls hangs a switch or label from the top, a control
+// loose in a Section's card sits against its edge, and a Dropdown's `width`
+// is ignored inside a RowLayout.
+function qmlBlocks(lines) {
+    // [{ type, indent, start, end, parent }] from the 4-space qmlformat layout.
+    const out = [];
+    const stack = [];
+    lines.forEach((l, i) => {
+        const m = /^(\s*)([A-Z]\w*) \{\s*$/.exec(l);
+        const close = /^(\s*)\}\s*$/.exec(l);
+        if (m) {
+            const b = { type: m[2], indent: m[1].length, start: i, end: -1, parent: stack[stack.length - 1] ?? null };
+            out.push(b);
+            stack.push(b);
+        } else if (close && stack.length && stack[stack.length - 1].indent === close[1].length) {
+            stack.pop().end = i;
+        }
+    });
+    return out;
+}
+test("Settings pages: control rows centre, nothing loose in a card, Dropdown sizes in layouts", () => {
+    const dir = path.join(__dirname, "..", "modules", "settings", "pages");
+    const problems = [];
+    for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".qml"))) {
+        const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n");
+        const blocks = qmlBlocks(lines);
+        for (const b of blocks) {
+            const where = `${f}:${b.start + 1}`;
+            const own = lines.slice(b.start + 1, b.end).filter(l => l.length - l.trimStart().length === b.indent + 4);
+            const kids = blocks.filter(k => k.parent === b);
+            // A Row of one Repeater (swatches, all one size) is fine.
+            if (b.type === "Row" && b.parent?.type === "SettingRow" && !(kids.length === 1 && kids[0].type === "Repeater"))
+                problems.push(`${where} Row in a SettingRow: use ControlRow`);
+            const inCard = b.parent?.type === "Section" || (b.parent?.type === "Repeater" && b.parent.parent?.type === "Section");
+            // Full-width lines that place themselves (x: on the row edge) are fine.
+            if (inCard && ["TextButton", "Row", "RowLayout"].includes(b.type) && !own.some(l => /^\s*x:/.test(l)))
+                problems.push(`${where} ${b.type} loose in a Section: use SectionActions`);
+            // Two or more controls straight in a SettingRow lie on top of each other.
+            if (b.type === "SettingRow" && kids.filter(k => !["Repeater", "TextMetrics"].includes(k.type)).length > 1)
+                problems.push(`${where} several controls in a SettingRow: wrap them in a ControlRow`);
+            const inLayout = ["RowLayout", "ControlRow", "ColumnLayout"].includes(b.parent?.type);
+            if (inLayout && b.type === "Dropdown") {
+                if (own.some(l => /^\s*width:/.test(l)))
+                    problems.push(`${where} Dropdown width in a layout: use Layout.preferredWidth`);
+            }
+        }
+    }
+    assert.deepStrictEqual(problems, []);
+});
+
+test("SettingRow places text and controls without anchors that switch", () => {
+    // Swapping top/verticalCenter (or left/right) anchors on a re-stack held
+    // both for a moment and overwrote the size: rows of negative height.
+    const src = fs.readFileSync(path.join(__dirname, "..", "modules", "settings", "parts", "SettingRow.qml"), "utf8");
+    assert.ok(!/anchors\.\w+:\s*root\.stacked/.test(src), "an anchor depends on stacked");
+});
+
+// ---- "Reset this page" (core/ConfigReset.js, config/defaults.json) -----------
+const RS = tryLoad("core/ConfigReset.js");
+test("ConfigReset: puts back only the page's changed settings, never objects", () => {
+    const defaults = {
+        values: { dock: { size: 48, autoHide: false, pinned: [] }, theme: { colors: { accent: "", primary: "" } } },
+        objects: ["dock", "theme", "theme.colors"],
+        pages: { dock: ["dock.size", "dock.autoHide", "dock"], appearance: ["theme.colors.accent", "theme.colors.primary"] },
+    };
+    const config = { dock: { size: 60, autoHide: false, pinned: ["kitty"] }, theme: { colors: { accent: "#dc143c", primary: "" } } };
+    const dockObj = config.dock;
+    assert.deepStrictEqual([...RS.changed(config, defaults, "dock")], ["dock.size", "dock"]);
+    assert.deepStrictEqual([...RS.apply(config, defaults, "dock")], ["dock.size"]);
+    assert.strictEqual(config.dock, dockObj, "the object itself is never replaced");
+    assert.strictEqual(config.dock.size, 48);
+    assert.deepStrictEqual([...config.dock.pinned], ["kitty"], "pinned apps stay");
+    assert.deepStrictEqual([...RS.apply(config, defaults, "appearance")], ["theme.colors.accent"]);
+    assert.strictEqual(config.theme.colors.accent, "");
+    assert.deepStrictEqual([...RS.apply(config, defaults, "nope")], []);
+    assert.deepStrictEqual([...RS.changed(config, defaults, "dock")], ["dock"]);
+});
+test("ConfigReset: lists are copied, missing keys skipped, bad files rejected", () => {
+    const defaults = { values: { a: { list: [1, 2] } }, objects: ["a"], pages: { p: ["a.list", "a.gone", "b.x"] } };
+    const config = { a: { list: [3] } };
+    assert.deepStrictEqual([...RS.apply(config, defaults, "p")], ["a.list"]);
+    config.a.list.push(9);
+    assert.deepStrictEqual([...defaults.values.a.list], [1, 2], "the defaults are not shared");
+    assert.strictEqual(RS.parse("{"), null);
+    assert.strictEqual(RS.parse('{"values":{}}'), null);
+    assert.ok(RS.parse(JSON.stringify(defaults)));
+    assert.deepStrictEqual([...RS.keysFor(null, "p")], []);
+});
+test("config/defaults.json matches Config.qml and keeps your own things out", () => {
+    const cp = require("child_process");
+    const r = cp.spawnSync("python3", ["scripts/dev/config-defaults.py", "--check"], { cwd: path.join(__dirname, ".."), encoding: "utf8" });
+    if (r.error && r.error.code === "ENOENT")
+        return;
+    assert.strictEqual(r.status, 0, "run scripts/dev/config-defaults.py: " + (r.stdout || "") + (r.stderr || ""));
+    const d = RS.parse(fs.readFileSync(path.join(__dirname, "..", "config", "defaults.json"), "utf8"));
+    assert.ok(d);
+    const all = [].concat(...Object.values(d.pages));
+    for (const own of ["dock.pinned", "windowRules.list", "keybinds.keys", "wallpaper.current", "gestures.list", "phone.device", "launcher.favorites"])
+        assert.ok(all.indexOf(own) < 0, own + " must not be reset");
+    for (const page of ["keys", "widgets", "about", "account"])
+        assert.ok(!d.pages[page], page + " has no page reset");
+    for (const key of all)
+        assert.ok(RS.lookup(d.values, key.split(".")).found, key + " has a default");
+    assert.ok(d.pages.dock && d.pages.dock.length > 0);
+});
+
+// ---- paint drips (core/Drip.js) -----------------------------------------------
+const DR = tryLoad("core/Drip.js");
+test("Drip.path: a closed, symmetric drip of cubics that pools, narrows and ends in a drop", () => {
+    const p = DR.path(20, 5, 12, 3);
+    assert.match(p, /^M [-\d. ]+( C [-\d. ]+)+ Z$/);
+    const nums = p.replace(/[MCZ]/g, " ").trim().split(/\s+/).map(Number);
+    assert.ok(nums.every(Number.isFinite));
+    const xs = nums.filter((_, i) => i % 2 === 0), ys = nums.filter((_, i) => i % 2 === 1);
+    // symmetric around cx
+    assert.ok(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - 20) < 0.02);
+    // starts and ends on the edge, wider there (the pool) than the stem
+    assert.strictEqual(ys[0], 0);
+    assert.ok(Math.max(...xs) - Math.min(...xs) > 5 * 2);
+    // the bottom is the drop: len + 2r
+    assert.ok(Math.abs(Math.max(...ys) - DR.height(5, 12, 3)) < 0.02);
+    // a drip that has not run yet is still a valid shape
+    assert.match(DR.path(10, 4, 0, 1.5), /Z$/);
+    assert.ok(DR.width(4, 2) > DR.width(2, 1));
+});
+
+test("Cava.barLayout: whole pixels, capped bar width, gaps take the rest", () => {
+    const l = CV.barLayout(400, 32, 0.3);
+    assert.strictEqual(l.length, 32);
+    for (const b of l) {
+        assert.strictEqual(b.x, Math.round(b.x));
+        assert.ok(b.w >= 1 && b.w === Math.round(b.w));
+    }
+    assert.ok(l[31].x + l[31].w <= 400 && l[31].x + l[31].w >= 399);
+    for (let i = 1; i < l.length; i++)
+        assert.ok(l[i].x >= l[i - 1].x + l[i - 1].w, "bars overlap");
+    const wide = CV.barLayout(1200, 16, 0.3, 12);
+    assert.ok(wide.every(b => b.w <= 13 && b.w >= 11));
+    assert.ok(wide[15].x + wide[15].w >= 1199, "spread across the whole width");
+    assert.deepStrictEqual([...CV.barLayout(0, 8, 0.3)], []);
+    assert.strictEqual(CV.barLayout(10, 20, 0.3).length, 20);
+    assert.strictEqual(CV.fitCount(240, 8, 48, 13), 18);
+    assert.strictEqual(CV.fitCount(5000, 8, 48, 13), 48);
+    assert.strictEqual(CV.fitCount(0, 8, 48, 13), 8);
+});
+
+// ---- the cat widget (core/CatPet.js, modules/widgets/cat) ---------------------
+const PET = tryLoad("core/CatPet.js");
+test("CatPet.mood: petting first, then loading, pointer, night, Do Not Disturb, battery, music, unread", () => {
+    const base = { petted: false, loading: false, hovered: false, sleepAtNight: true, hour: 14, dnd: false, batteryPct: -1, charging: false, playing: false, unread: 0 };
+    const m = o => PET.mood(Object.assign({}, base, o));
+    assert.strictEqual(m({}), "idle");
+    assert.strictEqual(m({ petted: true, loading: true, hour: 2 }), "happy");
+    assert.strictEqual(m({ loading: true, hovered: true }), "alert");
+    assert.strictEqual(m({ hovered: true, hour: 2 }), "curious");
+    assert.strictEqual(m({ hour: 23 }), "sleepy");
+    assert.strictEqual(m({ hour: 6 }), "sleepy");
+    assert.strictEqual(m({ hour: 7 }), "idle");
+    assert.strictEqual(m({ hour: 2, sleepAtNight: false }), "idle");
+    assert.strictEqual(m({ dnd: true, playing: true }), "sleepy");
+    assert.strictEqual(m({ batteryPct: 9 }), "tired");
+    assert.strictEqual(m({ batteryPct: 9, charging: true }), "idle");
+    assert.strictEqual(m({ playing: true, unread: 3 }), "happy");
+    assert.strictEqual(m({ unread: 3 }), "alert");
+});
+test("CatPet.say, size and timing", () => {
+    const t = s => ({ "Meow!": "Miyav!", "%1 notifications": "%1 bildirim" })[s] || s;
+    assert.strictEqual(PET.say(1, { unread: 0 }), "Mrr?");
+    assert.strictEqual(PET.say(2, { unread: 0 }), "Purr");
+    assert.strictEqual(PET.say(5, { unread: 4 }, t), "Miyav!");
+    assert.strictEqual(PET.say(3, { unread: 4 }, t), "4 bildirim");
+    assert.strictEqual(PET.say(1, { unread: 1 }), "1 notification");
+    assert.strictEqual(PET.say(1, { sleeping: true, unread: 2 }), "Zzz…");
+    assert.strictEqual(PET.size(180, 200, 100 / 120), 144);
+    assert.strictEqual(PET.size(100, 400, 100 / 120), 103);
+    assert.strictEqual(PET.size(0, 0, 1), 16);
+    assert.ok(PET.nextMove(0) >= 2000 && PET.nextMove(1) <= 8000);
+});
+test("cat widget: manifest is valid, starts bare, and its settings have Turkish labels", () => {
+    const m = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "modules", "widgets", "cat", "manifest.json"), "utf8"));
+    assert.deepStrictEqual(plain(WG.validate(m, "9.9.9")), []);
+    assert.strictEqual(m.style, "bare");
+    const tr = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "i18n", "tr.json"), "utf8"));
+    for (const s of m.settings)
+        assert.ok(tr[s.label], "no Turkish for " + s.label);
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

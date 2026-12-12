@@ -12,6 +12,7 @@ import qs.themes
 import Quickshell.Io
 import "../../core/SettingsSearch.js" as SS
 import "../../core/SettingsPages.js" as SP
+import "../../core/ConfigReset.js" as RS
 
 // SxMsettings: one window for everything in config.json.
 // Changes apply immediately; Config writes them to disk.
@@ -87,10 +88,77 @@ OverlayWindow {
     scrimOpacity: 0.3
     onDismissed: ShellState.settingsOpen = false
 
-    onOpenChanged: if (open) {
-        panel.forceActiveFocus();
-        if (searchIndex.length === 0)
-            indexer.running = true;
+    onOpenChanged: {
+        undoArmed = false;
+        resetArmed = false;
+        if (open) {
+            panel.forceActiveFocus();
+            if (searchIndex.length === 0)
+                indexer.running = true;
+            ConfigBackups.openSession();
+        }
+    }
+
+    // Undo changes: the settings as they were when the window opened
+    // (ConfigBackups). The first press (or Ctrl+Z) arms it, the second
+    // puts them back.
+    property bool undoArmed: false
+    function undo() {
+        if (!ConfigBackups.sessionChanged)
+            return;
+        resetArmed = false;
+        if (undoArmed) {
+            undoArmed = false;
+            ConfigBackups.undoSession();
+        } else {
+            undoArmed = true;
+            disarm.restart();
+        }
+    }
+    Timer {
+        id: disarm
+        interval: 4000
+        onTriggered: {
+            root.undoArmed = false;
+            root.resetArmed = false;
+        }
+    }
+
+    // Reset this page: the settings the page shows go back to the shell's
+    // defaults (config/defaults.json, ConfigReset.js). Your own things (pinned
+    // apps, rules, wallpapers, shortcuts) are never part of it. Shown only when
+    // something on the page differs from the defaults; two presses, like Undo,
+    // and Undo changes can put the page back afterwards.
+    property var defaults: null
+    property bool resetArmed: false
+    readonly property var resetKeys: defaults ? RS.changed(Config, defaults, current.id) : []
+    function resetPage() {
+        if (resetKeys.length === 0)
+            return;
+        undoArmed = false;
+        if (resetArmed) {
+            resetArmed = false;
+            ConfigBackups.backup();
+            RS.apply(Config, defaults, current.id);
+        } else {
+            resetArmed = true;
+            disarm.restart();
+        }
+    }
+    onCurrentChanged: resetArmed = false
+    FileView {
+        path: Paths.shellDir + "/config/defaults.json"
+        onLoaded: {
+            root.defaults = RS.parse(text());
+            if (!root.defaults)
+                console.warn("[sxmshell] config/defaults.json is unreadable; Reset page is off");
+        }
+    }
+    Timer {
+        running: root.open && ConfigBackups.sessionReady
+        interval: 1500
+        repeat: true
+        onTriggered: ConfigBackups.checkSession()
     }
 
     Elevation {
@@ -140,6 +208,11 @@ OverlayWindow {
                 return;
             if (event.key === Qt.Key_F) {
                 search.focusInput();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Z) {
+                root.undo();
                 event.accepted = true;
                 return;
             }
@@ -335,6 +408,23 @@ OverlayWindow {
                         text: root.current.label
                         font.pixelSize: Theme.font.headline
                         font.weight: Font.Medium
+                    }
+                    TextButton {
+                        objectName: "settingsReset"
+                        visible: root.resetKeys.length > 0 && root.query.trim() === ""
+                        icon: "restart_alt"
+                        primary: root.resetArmed
+                        text: root.resetArmed ? I18n.t("Again to reset") : I18n.t("Reset page")
+                        Accessible.description: I18n.t("Puts this page's settings back to the defaults")
+                        onClicked: root.resetPage()
+                    }
+                    TextButton {
+                        objectName: "settingsUndo"
+                        visible: ConfigBackups.sessionChanged
+                        icon: "undo"
+                        primary: root.undoArmed
+                        text: root.undoArmed ? I18n.t("Again to undo") : I18n.t("Undo changes")
+                        onClicked: root.undo()
                     }
                     IconButton {
                         icon: "close"

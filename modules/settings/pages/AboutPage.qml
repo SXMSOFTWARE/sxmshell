@@ -9,11 +9,14 @@ import qs.core
 import qs.services
 import qs.themes
 import qs.modules.settings.parts
+import "../../../core/ConfigBackups.js" as BK
 
 ColumnLayout {
     id: root
 
     property string revision: ""
+    // A backup's Restore button pressed once (pressed again, it restores).
+    property string armedBackup: ""
 
     spacing: Theme.spacing.xl
 
@@ -143,14 +146,120 @@ ColumnLayout {
     }
 
     Section {
+        objectName: "aboutReport"
+        title: I18n.t("Bug report")
+        note: I18n.t("Puts the shell's, SxMcellar's and the system's logs in one file and copies it, so you can paste it to whoever helps you. Passwords, tokens, addresses and your user name are hidden. Nothing is uploaded.")
+
+        SettingRow {
+            label: I18n.t("Report with logs")
+            description: report.running ? I18n.t("Collecting logs…") : report.failed ? I18n.t("Could not write the report") : report.path === "" ? I18n.t("Takes a few seconds") : report.copied ? I18n.t("Copied, %1 KB. Saved in %2", [Math.max(1, Math.round(report.size / 1024)), report.shortPath]) : I18n.t("Saved in %1, %2 KB", [report.shortPath, Math.max(1, Math.round(report.size / 1024))])
+            ControlRow {
+                TextButton {
+                    objectName: "reportCreate"
+                    icon: "bug_report"
+                    text: report.path === "" ? I18n.t("Create report") : I18n.t("Create again")
+                    busy: report.running
+                    onClicked: report.make()
+                }
+                TextButton {
+                    objectName: "reportCopy"
+                    visible: report.path !== "" && !report.running
+                    text: I18n.t("Copy again")
+                    onClicked: report.copy()
+                }
+                TextButton {
+                    visible: report.path !== "" && !report.running
+                    text: I18n.t("Open folder")
+                    onClicked: Quickshell.execDetached(["xdg-open", report.path.substring(0, report.path.lastIndexOf("/"))])
+                }
+            }
+        }
+    }
+
+    // Runs scripts/sxm-report.py; its last lines say where the file went.
+    QtObject {
+        id: report
+
+        property bool running: proc.running
+        property bool failed: false
+        property string path: ""
+        property int size: 0
+        property bool copied: false
+        property bool gotFile: false
+        readonly property string shortPath: path.replace(Quickshell.env("HOME") || "\u0000", "~")
+
+        function make() {
+            if (proc.running)
+                return;
+            failed = false;
+            gotFile = false;
+            proc.running = true;
+        }
+        function copy() {
+            if (path === "")
+                return;
+            reportFile.path = "";
+            reportFile.path = path;
+        }
+        function finished(text) {
+            let saved = null, wlCopied = false;
+            for (const line of text.split("\n")) {
+                const f = line.split("\t");
+                if (f[0] === "saved" && f.length >= 3)
+                    saved = f;
+                else if (f[0] === "copied")
+                    wlCopied = f[1] === "1";
+            }
+            if (!saved) {
+                failed = true;
+                return;
+            }
+            gotFile = true;
+            path = saved[1];
+            size = parseInt(saved[2]) || 0;
+            copied = wlCopied;
+            // Without wl-copy the shell copies it itself.
+            if (!wlCopied)
+                copy();
+        }
+    }
+
+    Process {
+        id: proc
+        command: ["python3", Paths.shellDir + "/scripts/sxm-report.py"]
+        stdout: StdioCollector {
+            onStreamFinished: report.finished(text)
+        }
+        // python3 missing: the process only stops, with no output.
+        onRunningChanged: if (!running)
+            reportCheck.restart()
+    }
+
+    Timer {
+        id: reportCheck
+        interval: 1500
+        onTriggered: if (!report.running && !report.gotFile)
+            report.failed = true
+    }
+
+    FileView {
+        id: reportFile
+        blockLoading: false
+        printErrors: false
+        onLoaded: {
+            Quickshell.clipboardText = text();
+            report.copied = true;
+        }
+    }
+
+    Section {
         title: I18n.t("Shell updates")
         note: I18n.t("New versions come from the shell's git checkout. Only a clean fast-forward is applied: your own changes are never thrown away.")
 
         SettingRow {
             label: I18n.t("Look for updates")
             description: ShellUpdate.checking ? I18n.t("Looking…") : ShellUpdate.applied !== "" ? I18n.t("Updated (%1)", [ShellUpdate.applied]) : ShellUpdate.state === "available" ? I18n.t("%1 new changes", [ShellUpdate.result.behind]) : ShellUpdate.state === "local-changes" ? I18n.t("An update is there, but files were changed here; update with git yourself") : ShellUpdate.state === "diverged" ? I18n.t("This copy has its own commits; update with git yourself") : ShellUpdate.state === "error" ? I18n.t(ShellUpdate.result.error) : ShellUpdate.checkedAt > 0 ? I18n.t("Up to date") : I18n.t("Not checked yet")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     objectName: "shellUpdateCheck"
                     text: I18n.t("Check now")
@@ -171,7 +280,11 @@ ColumnLayout {
             model: ShellUpdate.available ? ShellUpdate.result.log.slice(0, 8) : []
             StyledText {
                 required property string modelData
-                Layout.fillWidth: true
+                required property int index
+                width: parent ? parent.width : 0
+                leftPadding: Theme.spacing.lg
+                rightPadding: Theme.spacing.lg
+                bottomPadding: index === 7 || index === ShellUpdate.result.log.length - 1 ? Theme.spacing.md : 2
                 text: "· " + modelData
                 elide: Text.ElideRight
                 color: Theme.colors.onSurfaceVariant
@@ -230,8 +343,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Configuration")
             description: Config.path
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 TextButton {
                     text: I18n.t("Copy path")
                     onClicked: Quickshell.clipboardText = Config.path
@@ -256,6 +368,48 @@ ColumnLayout {
             TextButton {
                 text: I18n.t("Reload")
                 onClicked: Quickshell.reload(false)
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Settings backups")
+        note: I18n.t("A copy of config.json is kept once a day, the last %1, in %2. Restoring one copies the settings in use first, so it can be undone the same way.", [ConfigBackups.keep, ConfigBackups.dir.replace(Paths.home, "~")])
+
+        SettingRow {
+            objectName: "backupNow"
+            label: I18n.t("Copies")
+            description: ConfigBackups.status === "restored" ? I18n.t("Restored") : ConfigBackups.status === "failed" ? I18n.t("Could not copy the file") : ConfigBackups.list.length === 0 ? I18n.t("None yet") : I18n.t("%1 copies, the newest %2", [ConfigBackups.list.length, BK.label(ConfigBackups.list[0], new Date(), s => I18n.t(s))])
+            TextButton {
+                text: I18n.t("Back up now")
+                icon: "backup"
+                busy: ConfigBackups.busy
+                onClicked: ConfigBackups.backup()
+            }
+        }
+        Repeater {
+            model: ConfigBackups.list.slice(0, 5)
+
+            SettingRow {
+                id: copy
+                required property var modelData
+                objectName: "backup:" + modelData.name
+                label: BK.label(modelData, new Date(), s => I18n.t(s))
+                description: modelData.name
+                TextButton {
+                    // Twice: the first press arms it, like Delete elsewhere.
+                    primary: root.armedBackup === copy.modelData.name
+                    busy: ConfigBackups.busy
+                    text: root.armedBackup === copy.modelData.name ? I18n.t("Again to restore") : I18n.t("Restore")
+                    onClicked: {
+                        if (root.armedBackup === copy.modelData.name) {
+                            root.armedBackup = "";
+                            ConfigBackups.restore(copy.modelData.name);
+                        } else {
+                            root.armedBackup = copy.modelData.name;
+                        }
+                    }
+                }
             }
         }
     }

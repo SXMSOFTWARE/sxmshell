@@ -2,19 +2,60 @@
   "id": "org.sxmshell.visualizer",
   "name": "Visualizer",
   "description": "Audio levels from cava as bars, a mirrored band or dots",
-  "version": "0.1.0",
-  "authors": ["SxMshell contributors"],
+  "version": "0.2.0",
+  "authors": [
+    "SxMshell contributors"
+  ],
   "icon": "graphic_eq",
   "kind": "native",
   "entry": "VisualizerWidget.qml",
   "sxmshell": ">=0.1.0",
-  "dependencies": { "services": ["Cava"], "binaries": ["cava"] },
+  "dependencies": {
+    "services": [
+      "Cava"
+    ],
+    "binaries": [
+      "cava"
+    ]
+  },
   "permissions": [],
   "lockScreen": true,
-  "size": { "defaultWidth": 400, "defaultHeight": 136, "resizable": true },
+  "size": {
+    "defaultWidth": 400,
+    "defaultHeight": 136,
+    "resizable": true
+  },
   "settings": [
-    { "key": "look", "label": "Look", "type": "enum", "options": ["bars", "mirror", "dots"], "default": "bars" },
-    { "key": "bars", "label": "Bars", "type": "number", "min": 8, "max": 48, "default": 32 },
-    { "key": "accent", "label": "Accent color", "type": "boolean", "default": false }
+    {
+      "key": "look",
+      "label": "Look",
+      "type": "enum",
+      "options": [
+        "bars",
+        "mirror",
+        "dots"
+      ],
+      "default": "bars"
+    },
+    {
+      "key": "fit",
+      "label": "Bars follow the size",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "bars",
+      "label": "Bars when not following the size",
+      "type": "number",
+      "min": 8,
+      "max": 48,
+      "default": 32
+    },
+    {
+      "key": "accent",
+      "label": "Accent color",
+      "type": "boolean",
+      "default": false
+    }
   ]
 }

@@ -30,10 +30,8 @@ ColumnLayout {
                 required property var modelData
                 objectName: "shortcutRow-" + modelData.id
                 label: I18n.t(modelData.label)
-                Row {
-                    spacing: Theme.spacing.sm
+                ControlRow {
                     IconButton {
-                        anchors.verticalCenter: parent.verticalCenter
                         visible: bind.modelData.keys !== bind.modelData.defaultKeys
                         size: Theme.size.controlSm
                         icon: "undo"
@@ -41,7 +39,6 @@ ColumnLayout {
                         onClicked: Shortcuts.reset(bind.modelData.id)
                     }
                     IconButton {
-                        anchors.verticalCenter: parent.verticalCenter
                         visible: bind.modelData.keys !== ""
                         size: Theme.size.controlSm
                         icon: "block"
@@ -49,7 +46,6 @@ ColumnLayout {
                         onClicked: Shortcuts.setKeys(bind.modelData.id, "")
                     }
                     KeyRecorder {
-                        anchors.verticalCenter: parent.verticalCenter
                         keys: bind.modelData.keys
                         onRecorded: k => Shortcuts.setKeys(bind.modelData.id, k)
                     }
@@ -75,15 +71,12 @@ ColumnLayout {
                 id: extra
                 required property var modelData
                 label: I18n.t(modelData.label) + ": " + modelData.arg
-                Row {
-                    spacing: Theme.spacing.sm
+                ControlRow {
                     KeyRecorder {
-                        anchors.verticalCenter: parent.verticalCenter
                         keys: extra.modelData.keys
                         enabled: false
                     }
                     IconButton {
-                        anchors.verticalCenter: parent.verticalCenter
                         size: Theme.size.controlSm
                         icon: "delete"
                         tooltip: I18n.t("Remove")

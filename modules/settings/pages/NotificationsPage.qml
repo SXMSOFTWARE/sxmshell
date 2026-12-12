@@ -129,8 +129,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Length")
             description: Focus.active ? I18n.t("Running: %1 left", [Focus.label]) : ""
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 NumberSlider {
                     from: 5
                     to: 120

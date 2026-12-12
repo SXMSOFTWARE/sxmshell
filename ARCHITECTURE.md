@@ -102,6 +102,9 @@ backlight, an NVIDIA GPU or even some Quickshell modules.
    to `services/Health.qml`, which Settings → About → Health lists together
    with `scripts/sxmshell-doctor.sh --plain` (one `level<TAB>check<TAB>detail`
    line per check, parsed by `core/Doctor.js`).
+   Its Bug report button runs `scripts/sxm-report.py`, which puts those
+   checks and the shell, SxMcellar, Hyprland and journal logs in one file
+   with secrets and personal names masked, and copies it; nothing is sent.
 9. **config.json** is checked as read (`core/ConfigCheck.js`). A broken file
    is copied to `config.json.broken-<time>` and replaced by `config.json.bak`
    (copied after every good read, 30 s after the last change), or, if there

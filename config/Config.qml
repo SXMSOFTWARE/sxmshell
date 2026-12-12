@@ -73,6 +73,26 @@ Singleton {
             file.writeAdapter();
     }
 
+    // A daily copy put back (services/ConfigBackups.qml): nothing still
+    // waiting is written over it, then the file is read again.
+    signal restoreFinished(bool ok)
+    function restoreFrom(copy) {
+        if (restorer.running || _recovering)
+            return;
+        saveLater.stop();
+        backupLater.stop();
+        restorer.command = ["cp", "-f", copy, root.path];
+        restorer.running = true;
+    }
+    Process {
+        id: restorer
+        onExited: code => {
+            if (code === 0)
+                file.reload();
+            root.restoreFinished(code === 0);
+        }
+    }
+
     Timer {
         id: saveLater
         interval: 300

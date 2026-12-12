@@ -64,6 +64,8 @@ function validate(m, shellVersion) {
         if (!("default" in s))
             errors.push("setting " + s.key + ": no default");
     }
+    if (m.style !== undefined && ["card", "glass", "bare"].indexOf(m.style) < 0) // STYLES, declared below
+        errors.push("style must be card, glass or bare");
     return errors;
 }
 
@@ -106,6 +108,9 @@ function freeSpot(taken, w, h, screenW, screenH) {
     return { x: 48, y: top };
 }
 
+// Card styles (see chrome() below).
+const STYLES = ["card", "glass", "bare"];
+
 function newInstance(m, existing, screen, screenW, screenH) {
     let n = 0;
     for (const i of existing) {
@@ -117,7 +122,7 @@ function newInstance(m, existing, screen, screenW, screenH) {
     const sw = screenW || 1920, sh = screenH || 1080;
     const p = place({ x: 0, y: 0, width: size.defaultWidth || 240, height: size.defaultHeight || 160 }, sw, sh);
     const spot = freeSpot(existing.filter(i => i.screen === screen), p.width, p.height, sw, sh);
-    return {
+    const inst = {
         id: "w" + (n + 1),
         widget: m.id,
         screen: screen,
@@ -127,6 +132,11 @@ function newInstance(m, existing, screen, screenW, screenH) {
         height: p.height,
         settings: {}
     };
+    // A widget can ask for a card style to start with ("style": "bare" for
+    // the cat, which needs no card); Customize can change it later.
+    if (STYLES.indexOf(m.style) >= 0 && m.style !== "card")
+        inst.style = m.style;
+    return inst;
 }
 
 function nextId(existing) {
@@ -209,7 +219,6 @@ function parseCatalog(out, shellVersion) {
 // How an instance's card is drawn: card (solid), glass (see-through,
 // blurred by Hyprland where its layerrule is set) or bare (just the
 // widget). opacity scales the fill, 0.2 to 1.
-const STYLES = ["card", "glass", "bare"];
 
 function styleOf(inst) {
     const style = STYLES.indexOf(inst && inst.style) >= 0 ? inst.style : "card";

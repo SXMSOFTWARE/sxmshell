@@ -128,8 +128,7 @@ ColumnLayout {
 
         SettingRow {
             label: I18n.t("Folder")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 Field {
                     implicitWidth: 220
                     mono: true
@@ -299,8 +298,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Wallpaper")
             description: I18n.t("Material colors from the current wallpaper, with matugen")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 Field {
                     implicitWidth: 220
                     mono: true
@@ -326,8 +324,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("base16 scheme")
             description: I18n.t("A .yaml file from tinted-theming")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 Field {
                     id: schemePath
                     implicitWidth: 220
@@ -349,8 +346,7 @@ ColumnLayout {
         SettingRow {
             objectName: "themeFiles"
             label: I18n.t("Save this look")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 Field {
                     id: themeName
                     implicitWidth: 180
@@ -366,8 +362,7 @@ ColumnLayout {
         SettingRow {
             label: I18n.t("Open a theme file")
             description: ThemeImport.canUndo ? I18n.t("Applied; Undo goes back to the look before") : I18n.t("Bad values in it are skipped")
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 Field {
                     id: themePath
                     implicitWidth: 220
@@ -419,10 +414,9 @@ ColumnLayout {
             objectName: "cursorRow"
             label: I18n.t("Cursor")
             description: Config.theme.cursor === "auto" ? I18n.t("Bibata: black on a dark theme, white on a light one") : ""
-            Row {
-                spacing: Theme.spacing.sm
+            ControlRow {
                 Dropdown {
-                    width: 220
+                    Layout.preferredWidth: 220
                     mono: false
                     options: ["auto"].concat(Cursors.themes)
                     value: Config.theme.cursor

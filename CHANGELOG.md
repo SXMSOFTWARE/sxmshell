@@ -9,6 +9,12 @@ needs a run on Hyprland.
 
 ### Added
 
+- Bug report (Settings → About → Bug report): one button collects the
+  shell's, SxMcellar's, Hyprland's and the user journal's logs, the
+  sxmshell-doctor checks and the settings into one file, hides passwords,
+  tokens, e-mail/IP/MAC addresses, Wi-Fi names, the user and computer
+  names, and copies it. Nothing is uploaded. `scripts/sxm-report.py` does
+  the same from a terminal.
 - Shell updates install by themselves: when a clean fast-forward is
   waiting, it is pulled, the shell reloads and a notification lists what
   changed (Settings → About → Install by itself; looks every 3 hours by
@@ -258,6 +264,31 @@ needs a run on Hyprland.
   on by default), so the graphics card is the game's.
 - Privacy indicator: a camera used through PipeWire (browsers, portals)
   now counts too.
+- **Settings backups** (Settings → About → Settings backups): a copy of
+  `config.json` once a day, the last 10, in `~/.config/sxmshell/backups`,
+  plus **Back up now**. **Restore** (pressed twice) puts a copy back and
+  copies the settings in use first, so a restore can be undone the same
+  way.
+- **Undo changes** in the Settings window: once a setting changed since
+  the window opened, a button next to the page title (or Ctrl+Z) puts
+  everything back as it was when it opened. Pressed twice, so a stray
+  click undoes nothing.
+- **SxM Cat widget**: the SxM cat as a desktop pet (Widgets → add → SxM
+  Cat). It breathes, blinks and twitches an ear now and then, watches the
+  pointer, purrs and hops when you click it (a meow every few clicks, or
+  how many notifications wait), naps at night and on Do Not Disturb, gets
+  tired on a low battery and bobs its head while music plays. Settings:
+  a name, speech bubbles, the unread count in its eye, sleeping at night,
+  accent color. It starts without a card (widget manifests can now ask
+  for a starting style), and every move stops when animations are off or
+  in game mode.
+- **Reset page** in the Settings window: when anything on the page differs
+  from the shell's defaults, a button next to the title puts the page's
+  settings back (pressed twice; Undo changes takes it back). Your own
+  things are never part of it: pinned apps, favourites, window rules,
+  gestures, shortcuts, wallpapers, widgets and the phone you paired. The
+  defaults come from `config/defaults.json`, written from `Config.qml` by
+  `scripts/dev/config-defaults.py` (a test fails when it is out of date).
 
 ### Fixed
 
@@ -464,6 +495,31 @@ needs a run on Hyprland.
 - A live wallpaper stop or switch that came right after a start could
   miss the new player and leave it running, because the player had not
   replaced the launching shell yet. `live-wallpaper.sh` now waits for it.
+- **Settings: buttons line up.** Buttons, fields, switches and labels side
+  by side in a row now sit on one centre line (a plain row hung the
+  smaller ones from the top). Buttons and messages that sat loose against
+  a card's edge (Zoom out completely, Check again, Find my phone, Add a
+  gesture, Add a rule, the update log, the disk messages) are padded like
+  the rows. Gesture and window-rule lines start on the labels' edge, their
+  dropdowns keep their width and the Floating / Pinned chips sit on one
+  line with them. When a row's buttons leave its label no room (long
+  Turkish words), they move under the label. A unit test keeps the pages
+  to these rules.
+- **SxM identity drips look like paint.** With the identity on Full, the red
+  drips were straight bars with a ball on the end and every notification in
+  the list had its own, over the titles. Now each drip pools along the edge,
+  narrows and ends in a teardrop with a wet shine, runs down when the panel
+  opens and now and then swells a little (both follow the motion settings);
+  they are shorter, so they hang in the panel's top padding. Notifications
+  drip only as popups, with smaller drips. The loading drip (Wi-Fi, apps
+  starting) uses the same shape.
+- **Visualizer widget stays sharp when resized.** Making it bigger stretched
+  its bars, quiet bars turned into big squares and dots grew huge. Now a
+  wider widget gets more bars of the same size (new setting **Bars follow
+  the size**, on by default; turn it off to set the number yourself), bars
+  sit on whole pixels so their edges stay crisp, and quiet bars and dots
+  keep a small size. The bar and Cat Island visualizers get the sharper
+  drawing too.
 
 ### Changed
 

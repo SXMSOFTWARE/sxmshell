@@ -6,8 +6,8 @@ import qs.core
 // identity "full": ink reveal on the launcher, drips on cards.
 QtObject {
     property bool checked: false
-    property int grabAt: 1400
-    property int finishAt: 1500
+    property int grabAt: 2000
+    property int finishAt: 2100
 
     property Timer openLauncher: Timer {
         interval: 600

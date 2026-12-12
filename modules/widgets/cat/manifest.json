@@ -1,0 +1,23 @@
+{
+  "id": "org.sxmshell.cat",
+  "name": "SxM Cat",
+  "description": "The SxM cat as a desktop pet: it blinks, watches the pointer, purrs when you click it, naps at night and bobs along to music",
+  "version": "0.1.0",
+  "authors": ["SxMshell contributors"],
+  "icon": "pets",
+  "kind": "native",
+  "entry": "CatWidget.qml",
+  "sxmshell": ">=0.1.0",
+  "dependencies": { "services": ["Notifications", "Media", "CatMoments", "Power", "Time"] },
+  "permissions": [],
+  "lockScreen": false,
+  "style": "bare",
+  "size": { "defaultWidth": 180, "defaultHeight": 200, "resizable": true },
+  "settings": [
+    { "key": "name", "label": "Name", "type": "string", "default": "" },
+    { "key": "bubbles", "label": "Speech bubbles", "type": "boolean", "default": true },
+    { "key": "showUnread", "label": "Unread count in its eye", "type": "boolean", "default": true },
+    { "key": "sleepAtNight", "label": "Sleeps at night", "type": "boolean", "default": true },
+    { "key": "accent", "label": "Accent color", "type": "boolean", "default": false }
+  ]
+}

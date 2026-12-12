@@ -12,8 +12,8 @@ QtObject {
     id: root
 
     property bool checked: false
-    property int grabAt: 4600
-    property int finishAt: 4800
+    property int grabAt: 4900
+    property int finishAt: 5600
 
     function scans() {
         return StubDesktop.started.filter(c => c.indexOf("pgrep -x gamescope") >= 0).length;

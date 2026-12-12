@@ -2,6 +2,8 @@ import QtQuick
 import qs.themes
 
 // Compact on/off setting without a detail page: icon over a short label.
+// `inline` puts the icon beside the label on a 32 px control, to sit on one
+// line with buttons, fields and dropdowns.
 Rectangle {
     id: root
 
@@ -9,6 +11,7 @@ Rectangle {
     property string label: ""
     property string tooltip: ""
     property bool active: false
+    property bool inline: false
 
     signal toggled
 
@@ -26,7 +29,8 @@ Rectangle {
     Accessible.onPressAction: root.toggled()
     FocusRing {}
 
-    implicitHeight: 56
+    implicitHeight: inline ? 32 : 56
+    implicitWidth: inline ? side.implicitWidth + 2 * Theme.spacing.md : 0
     radius: Theme.shape.medium
     scale: layer.pressScale
     Behavior on scale {
@@ -43,6 +47,8 @@ Rectangle {
     }
 
     Column {
+        id: stack
+        visible: !root.inline
         anchors.centerIn: parent
         spacing: Theme.spacing.xs
 
@@ -56,6 +62,27 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.label
             font.pixelSize: Theme.font.small
+            color: root.active ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
+        }
+    }
+
+    Row {
+        id: side
+        visible: root.inline
+        anchors.centerIn: parent
+        spacing: Theme.spacing.sm
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.icon !== ""
+            icon: root.icon
+            size: 16
+            color: root.active ? Theme.colors.accent : Theme.colors.onSurfaceVariant
+        }
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.label
+            font.pixelSize: Theme.font.label
             color: root.active ? Theme.colors.onSurface : Theme.colors.onSurfaceVariant
         }
     }

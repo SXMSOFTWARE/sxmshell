@@ -1776,10 +1776,30 @@ def cmd_run(a):
     if prepared:
         cfg = load_cellar(cfg["id"])
     webview2_compat(cfg)
+    x11_compat(cfg)
     p, log = launch(cfg, argv, cwd, label, env_extra)
     watch_blank(cfg, exe)
     return {"pid": p.pid, "log": log, "label": label, "exe": exe, "prepared": prepared, "restarted": restarted}
 
+
+
+def x11_compat(cfg):
+    """On Hyprland, Wine draws its windows' title bars and borders itself
+    (winecfg: let the window manager decorate windows, off). Hyprland draws
+    none, and with Wine waiting for a frame from it, Windows programs put
+    their contents a title bar's height off: clicks landed a row away.
+    Set once, when the cellar has no choice of its own."""
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return False
+    user = load_hive(os.path.join(cfg["prefix"], "user.reg"))
+    if user.value("Software\\Wine\\X11 Driver", "Decorated") is not None:
+        return False
+    try:
+        apply_reg(cfg, [{"key": "HKEY_CURRENT_USER\\Software\\Wine\\X11 Driver",
+                         "values": [{"name": "Decorated", "type": "REG_SZ", "data": "N"}]}])
+    except Fail:
+        return False
+    return True
 
 
 def webview2_compat(cfg):
@@ -2943,6 +2963,15 @@ class XSync:
         x.XFree.argtypes = [ctypes.c_void_p]
         x.XFlush.argtypes = [ctypes.c_void_p]
         x.XSetErrorHandler.restype = ctypes.c_void_p
+        x.XInternAtom.restype = ctypes.c_ulong
+        x.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+        x.XGetAtomName.restype = ctypes.c_void_p
+        x.XGetAtomName.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        x.XFetchName.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_void_p)]
+        x.XGetWindowProperty.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_long, ctypes.c_long, ctypes.c_int,
+            ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_int),
+            ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_void_p)]
         # A window can go away between two calls: an X error must not end us.
         self._on_error = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)(lambda d, e: 0)
         x.XSetErrorHandler(self._on_error)
@@ -3004,6 +3033,53 @@ class XSync:
             if not x.XGetWindowAttributes(self.dpy, w, c.byref(a)) or a.override_redirect or a.map_state != 2:
                 continue
             out[w] = (a.x, a.y, a.width, a.height, a.border_width)
+        return out
+
+    def prop32(self, xid, name):
+        """A 32-bit list property (CARDINAL, ATOM...) as Python ints, or None."""
+        c, x = self.c, self.x
+        atom = x.XInternAtom(self.dpy, name.encode(), 1)
+        if not atom:
+            return None
+        typ, fmt, n, after, data = c.c_ulong(), c.c_int(), c.c_ulong(), c.c_ulong(), c.c_void_p()
+        if x.XGetWindowProperty(self.dpy, xid, atom, 0, 64, 0, 0, c.byref(typ), c.byref(fmt), c.byref(n),
+                                c.byref(after), c.byref(data)) != 0 or not data.value:
+            return None
+        try:
+            if fmt.value != 32:
+                return None
+            # Xlib hands 32-bit items back as longs.
+            return list(c.cast(data, c.POINTER(c.c_ulong))[:n.value])
+        finally:
+            x.XFree(data)
+
+    def atom_name(self, atom):
+        ptr = self.x.XGetAtomName(self.dpy, atom)
+        if not ptr:
+            return str(atom)
+        try:
+            return self.c.string_at(ptr).decode("utf-8", "replace")
+        finally:
+            self.x.XFree(ptr)
+
+    def name(self, xid):
+        ptr = self.c.c_void_p()
+        if not self.x.XFetchName(self.dpy, xid, self.c.byref(ptr)) or not ptr.value:
+            return ""
+        try:
+            return self.c.string_at(ptr.value).decode("utf-8", "replace")
+        finally:
+            self.x.XFree(ptr)
+
+    def describe(self):
+        """For the diagnostics: each shown .exe window with its X place,
+        title, frame extents and state."""
+        out = []
+        for xid, geo in sorted(self.windows().items()):
+            ext = self.prop32(xid, "_NET_FRAME_EXTENTS")
+            state = [self.atom_name(a).replace("_NET_WM_STATE_", "").lower()
+                     for a in (self.prop32(xid, "_NET_WM_STATE") or [])]
+            out.append({"xid": xid, "geo": geo, "title": self.name(xid), "extents": ext, "state": state})
         return out
 
     def notify(self, xid, geo):
@@ -3270,30 +3346,21 @@ def diagnose_text(cfg):
     return "\n".join(lines) + "\n"
 
 
-def x_windows(limit=20):
-    """The same windows as X (XWayland) sees them: size and place there next
-    to Hyprland's, to tell a size mismatch from a misplaced pointer."""
-    if not which("xwininfo") or not os.environ.get("DISPLAY"):
-        return ["## X pencereleri: xwininfo yok (xorg-xwininfo)", ""]
-    root = _out(["xwininfo", "-root"]) or ""
-    w = re.search(r"Width:\s*(\d+)", root)
-    h = re.search(r"Height:\s*(\d+)", root)
-    out = ["## X pencereleri (kök %sx%s)" % (w.group(1) if w else "?", h.group(1) if h else "?")]
-    rows = [l.strip() for l in (_out(["xwininfo", "-root", "-children"]) or "").splitlines()
-            if re.search(r'\.exe"\)', l, re.I)]
-    for l in rows[:limit]:
-        m = re.match(r'(0x[0-9a-f]+) (".*?"|\(has no name\)): \((.*?)\)\s+(\d+x\d+[+-]\d+[+-]\d+)', l, re.I)
-        if not m:
-            continue
-        xid, name, cls, geo = m.groups()
-        hints = _out(["xprop", "-id", xid, "WM_NORMAL_HINTS", "_NET_WM_STATE"]) if which("xprop") else ""
-        size = re.findall(r"program specified (minimum|maximum) size: (\d+ by \d+)", hints or "")
-        state = re.search(r"_NET_WM_STATE\(ATOM\) = (.*)", hints or "")
-        out.append("- %s %s | X boyut %s%s%s" % (
-            _short(cls.split('" "')[0].strip('"'), 30), _short(name.strip('"'), 40), geo,
-            "".join(" | %s %s" % ("en az" if k == "minimum" else "en çok", v) for k, v in size),
-            " | " + state.group(1).replace("_NET_WM_STATE_", "").lower() if state else ""))
-    if len(out) == 1:
+def x_windows(limit=20, xs=None):
+    """The same windows as X (XWayland) sees them: place and size there,
+    frame extents and state, next to Hyprland's."""
+    xs = xs or xsync()
+    if not xs:
+        return ["## X pencereleri: X'e bağlanılamadı (DISPLAY %s)" % (os.environ.get("DISPLAY") or "yok"), ""]
+    rows = xs.describe()
+    out = ["## X pencereleri (%d)" % len(rows)]
+    for r in rows[:limit]:
+        x, y, w, h, _b = r["geo"]
+        out.append("- 0x%x %s | X %dx%d+%d+%d | çerçeve %s | %s" % (
+            r["xid"], _short(r["title"], 40) or "(adsız)", w, h, x, y,
+            ",".join(str(v) for v in r["extents"]) if r["extents"] else "yok",
+            " ".join(r["state"]) or "-"))
+    if not rows:
         out.append("- yok")
     return out + [""]
 

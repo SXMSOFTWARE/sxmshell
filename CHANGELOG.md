@@ -33,9 +33,13 @@ needs a run on Hyprland.
 - SxMcellar diagnostics list the cellar's Image-Line registry keys by
   name and value count (never their contents), to see whether FL Studio's
   registration file or sign-in wrote anything. They also show each Wine
-  window as X (XWayland) sees it, its size limits and maximized state,
+  window as X (XWayland) sees it, its frame extents and window state,
   beside Hyprland's place and size, to tell a size mismatch from a
-  misplaced pointer.
+  misplaced pointer. No `xwininfo` needed.
+- SxMcellar on Hyprland: Wine draws its windows without asking for a
+  window manager frame (`X11 Driver` → `Decorated` = `N`, set once per
+  cellar unless you set it yourself). Hyprland draws no title bar, so Wine
+  had kept the contents a title bar's height away from where clicks land.
 - SxMcellar: **Copy diagnostics** (the bug button on a cellar) puts the
   cellar's Wine windows (place, size, screen), the screens and their
   scale, the sound server, WineASIO and the last log's errors in one text

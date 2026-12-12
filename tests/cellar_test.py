@@ -638,6 +638,7 @@ class WindowSync(Patched):
         xs = cel.xsync()
         if xs:
             self.assertIsInstance(xs.windows(), dict)
+            self.assertIsInstance(xs.describe(), list)
 
 
 class ImageLineKeys(Patched):
@@ -656,24 +657,41 @@ class ImageLineKeys(Patched):
 
 
 class XWindows(Patched):
-    def test_x_geometry_hints_and_state(self):
-        tree = ('     0x600003 "FL Studio 2026": ("fl64.exe" "fl64.exe")  931x924+22+62  +22+62\n'
-                '     0x800001 "xterm": ("xterm" "XTerm")  10x10+0+0  +0+0\n')
+    def test_x_place_frame_and_state(self):
+        class FakeX:
+            def describe(self):
+                return [{"xid": 0x1200006, "geo": (2327, 62, 931, 924, 0), "title": "FL Studio 2026",
+                         "extents": [0, 0, 23, 0], "state": ["maximized_vert"]},
+                        {"xid": 0x1200007, "geo": (0, 0, 800, 800, 0), "title": "", "extents": None, "state": []}]
+        lines = cel.x_windows(xs=FakeX())
+        self.assertEqual(lines[0], "## X pencereleri (2)")
+        self.assertEqual(lines[1], "- 0x1200006 FL Studio 2026 | X 931x924+2327+62 | çerçeve 0,0,23,0 | maximized_vert")
+        self.assertEqual(lines[2], "- 0x1200007 (adsız) | X 800x800+0+0 | çerçeve yok | -")
 
-        def out(cmd, timeout=5):
-            if cmd == ["xwininfo", "-root"]:
-                return "  Width: 3280\n  Height: 1080\n"
-            if cmd[:3] == ["xwininfo", "-root", "-children"]:
-                return tree
-            return ("\t\tprogram specified minimum size: 400 by 300\n"
-                    "_NET_WM_STATE(ATOM) = _NET_WM_STATE_MAXIMIZED_VERT\n")
-        self.patch("_out", out)
-        self.patch("which", lambda n: "/usr/bin/" + n)
-        os.environ["DISPLAY"] = os.environ.get("DISPLAY") or ":99"
-        lines = cel.x_windows()
-        self.assertEqual(lines[0], "## X pencereleri (kök 3280x1080)")
-        self.assertEqual(len([l for l in lines if l.startswith("- ")]), 1)
-        self.assertIn("X boyut 931x924+22+62 | en az 400 by 300 | maximized_vert", lines[1])
+    def test_without_x(self):
+        self.patch("xsync", lambda: None)
+        self.assertIn("bağlanılamadı", cel.x_windows()[0])
+
+
+class X11Decorations(WebView2):
+    def test_sets_decorated_off_once_on_hyprland(self):
+        calls = []
+        self.patch("apply_reg", lambda cfg, entries, wait=True: calls.append(entries))
+        os.environ["HYPRLAND_INSTANCE_SIGNATURE"] = "x"
+        try:
+            self.assertTrue(cel.x11_compat(self.prefix()))
+            self.assertEqual(calls[0][0]["key"], "HKEY_CURRENT_USER\\Software\\Wine\\X11 Driver")
+            self.assertEqual(calls[0][0]["values"][0], {"name": "Decorated", "type": "REG_SZ", "data": "N"})
+            shutil.rmtree(os.path.join(self.tmp, "prefix"))
+            pre = self.prefix()
+            with open(os.path.join(pre["prefix"], "user.reg"), "a") as f:
+                f.write('\n[Software\\\\Wine\\\\X11 Driver] 1\n"Decorated"="Y"\n')
+            self.assertFalse(cel.x11_compat(pre))
+        finally:
+            os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+        shutil.rmtree(os.path.join(self.tmp, "prefix"))
+        self.assertFalse(cel.x11_compat(self.prefix()))
+        self.assertEqual(len(calls), 1)
 
 
 class VirtualDesktop(Patched):

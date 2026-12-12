@@ -9,11 +9,14 @@ import qs.core
 import qs.services
 import qs.themes
 import qs.modules.settings.parts
+import "../../../core/ConfigBackups.js" as BK
 
 ColumnLayout {
     id: root
 
     property string revision: ""
+    // A backup's Restore button pressed once (pressed again, it restores).
+    property string armedBackup: ""
 
     spacing: Theme.spacing.xl
 
@@ -258,6 +261,48 @@ ColumnLayout {
             TextButton {
                 text: I18n.t("Reload")
                 onClicked: Quickshell.reload(false)
+            }
+        }
+    }
+
+    Section {
+        title: I18n.t("Settings backups")
+        note: I18n.t("A copy of config.json is kept once a day, the last %1, in %2. Restoring one copies the settings in use first, so it can be undone the same way.", [ConfigBackups.keep, ConfigBackups.dir.replace(Paths.home, "~")])
+
+        SettingRow {
+            objectName: "backupNow"
+            label: I18n.t("Copies")
+            description: ConfigBackups.status === "restored" ? I18n.t("Restored") : ConfigBackups.status === "failed" ? I18n.t("Could not copy the file") : ConfigBackups.list.length === 0 ? I18n.t("None yet") : I18n.t("%1 copies, the newest %2", [ConfigBackups.list.length, BK.label(ConfigBackups.list[0], new Date(), s => I18n.t(s))])
+            TextButton {
+                text: I18n.t("Back up now")
+                icon: "backup"
+                busy: ConfigBackups.busy
+                onClicked: ConfigBackups.backup()
+            }
+        }
+        Repeater {
+            model: ConfigBackups.list.slice(0, 5)
+
+            SettingRow {
+                id: copy
+                required property var modelData
+                objectName: "backup:" + modelData.name
+                label: BK.label(modelData, new Date(), s => I18n.t(s))
+                description: modelData.name
+                TextButton {
+                    // Twice: the first press arms it, like Delete elsewhere.
+                    primary: root.armedBackup === copy.modelData.name
+                    busy: ConfigBackups.busy
+                    text: root.armedBackup === copy.modelData.name ? I18n.t("Again to restore") : I18n.t("Restore")
+                    onClicked: {
+                        if (root.armedBackup === copy.modelData.name) {
+                            root.armedBackup = "";
+                            ConfigBackups.restore(copy.modelData.name);
+                        } else {
+                            root.armedBackup = copy.modelData.name;
+                        }
+                    }
+                }
             }
         }
     }

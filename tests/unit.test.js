@@ -3238,6 +3238,60 @@ test("NetConnect.masked hides passwords; enqueue keeps one rescan and the newest
     assert.deepStrictEqual([...q.map(a => a.kind + (a.ssid || ""))], ["rescan", "connectB", "run"]);
 });
 
+// ---- daily config.json copies (core/ConfigBackups.js) ------------------------
+const BK = tryLoad("core/ConfigBackups.js");
+test("ConfigBackups: names sort by time and parse back, other files ignored", () => {
+    const d = new Date(2026, 11, 12, 9, 3, 5);
+    assert.strictEqual(BK.name(d), "config-20261212-090305.json");
+    const list = BK.parse(["notes.txt", "config-20261210-180000.json", BK.name(d), "config-2026121-1.json", "config.json.bak", ""].join("\n"));
+    assert.deepStrictEqual([...list.map(b => b.name)], ["config-20261212-090305.json", "config-20261210-180000.json"]);
+    assert.strictEqual(list[0].day, "20261212");
+    assert.ok(BK.safeName("config-20261212-090305.json"));
+    assert.ok(!BK.safeName("../config-20261212-090305.json"));
+    assert.ok(!BK.safeName("config-20261212-090305.json/../../x"));
+});
+test("ConfigBackups: one copy a day, the newest ten kept", () => {
+    const list = BK.parse(["config-20261212-090305.json", "config-20261211-090305.json"].join("\n"));
+    assert.strictEqual(BK.needsDaily(list, new Date(2026, 11, 12, 23, 0, 0)), false);
+    assert.strictEqual(BK.needsDaily(list, new Date(2026, 11, 13, 0, 1, 0)), true);
+    assert.strictEqual(BK.needsDaily([], new Date()), true);
+    const many = BK.parse(Array.from({ length: 13 }, (_, i) => `config-202612${String(i + 1).padStart(2, "0")}-120000.json`).join("\n"));
+    assert.deepStrictEqual([...BK.toPrune(many, 10)], ["config-20261203-120000.json", "config-20261202-120000.json", "config-20261201-120000.json"]);
+    assert.deepStrictEqual([...BK.toPrune(many.slice(0, 4), 10)], []);
+});
+test("ConfigBackups: labels say today, yesterday or the date", () => {
+    const now = new Date(2026, 11, 12, 10, 0, 0);
+    const b = n => BK.parse(n)[0];
+    assert.strictEqual(BK.label(b("config-20261212-090305.json"), now), "Today 09:03");
+    assert.strictEqual(BK.label(b("config-20261211-213000.json"), now), "Yesterday 21:30");
+    assert.strictEqual(BK.label(b("config-20261201-080000.json"), now), "01.12.2026 08:00");
+    assert.strictEqual(BK.label(b("config-20261212-090305.json"), now, s => s === "Today %1" ? "Bugün %1" : s), "Bugün 09:03");
+    // New Year: yesterday crosses the year.
+    assert.strictEqual(BK.label(b("config-20261231-230000.json"), new Date(2027, 0, 1, 1, 0, 0)), "Yesterday 23:00");
+});
+test("ConfigBackups: the backup script copies, prunes to the newest and lists", () => {
+    const os = require("os");
+    const cp = require("child_process");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sxm-bk-"));
+    const cfg = path.join(dir, "config.json");
+    fs.writeFileSync(cfg, '{"theme":{}}');
+    const bk = path.join(dir, "backups");
+    fs.mkdirSync(bk);
+    for (let i = 1; i <= 4; i++)
+        fs.writeFileSync(path.join(bk, `config-2026120${i}-120000.json`), "{}");
+    fs.writeFileSync(path.join(bk, "keep-me.txt"), "x");
+    const c = BK.backupCommand(cfg, bk, "config-20261212-090000.json", 3);
+    const out = cp.execFileSync(c[0], c.slice(1), { encoding: "utf8" });
+    assert.deepStrictEqual([...BK.parse(out).map(b => b.name)], ["config-20261212-090000.json", "config-20261204-120000.json", "config-20261203-120000.json"]);
+    assert.strictEqual(fs.readFileSync(path.join(bk, "config-20261212-090000.json"), "utf8"), '{"theme":{}}');
+    assert.ok(fs.existsSync(path.join(bk, "keep-me.txt")));
+    // An empty config.json is not copied over the history.
+    fs.writeFileSync(cfg, "");
+    const c2 = BK.backupCommand(cfg, bk, "config-20261212-100000.json", 3);
+    assert.throws(() => cp.execFileSync(c2[0], c2.slice(1), { stdio: "pipe" }));
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
 // Settings layout rules (the alignment fixes of the shell-polish branch):
 // a plain Row of controls hangs a switch or label from the top, a control
 // loose in a Section's card sits against its edge, and a Dropdown's `width`

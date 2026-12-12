@@ -258,6 +258,11 @@ needs a run on Hyprland.
   on by default), so the graphics card is the game's.
 - Privacy indicator: a camera used through PipeWire (browsers, portals)
   now counts too.
+- **Settings backups** (Settings → About → Settings backups): a copy of
+  `config.json` once a day, the last 10, in `~/.config/sxmshell/backups`,
+  plus **Back up now**. **Restore** (pressed twice) puts a copy back and
+  copies the settings in use first, so a restore can be undone the same
+  way.
 
 ### Fixed
 

@@ -76,6 +76,21 @@ function listCommand(dir) {
     return ["sh", "-c", "ls -1 \"$1\" 2>/dev/null; true", "sh", dir];
 }
 
+// The settings as they were when the Settings window opened, for "Undo
+// changes" there. Not a daily copy: never listed or pruned.
+function sessionName() {
+    return "session-open.json";
+}
+
+function sessionCommand(config, dir) {
+    return ["sh", "-c", "mkdir -p \"$2\" && [ -s \"$1\" ] && cp -f \"$1\" \"$2/$3\"", "sh", config, dir, sessionName()];
+}
+
+// Prints "changed" once config.json differs from the copy made on opening.
+function changedCommand(config, dir) {
+    return ["sh", "-c", "cmp -s \"$1\" \"$2/$3\" && echo same || echo changed", "sh", config, dir, sessionName()];
+}
+
 // A name from the list, never a path: restoring reads only from the folder.
 function safeName(n) {
     return PATTERN.test(String(n || ""));

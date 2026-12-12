@@ -3292,6 +3292,24 @@ test("ConfigBackups: the backup script copies, prunes to the newest and lists", 
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test("ConfigBackups: the Settings window's copy tells changed from same", () => {
+    const os = require("os");
+    const cp = require("child_process");
+    const run = c => cp.execFileSync(c[0], c.slice(1), { encoding: "utf8" }).trim();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sxm-sess-"));
+    const cfg = path.join(dir, "config.json");
+    const bk = path.join(dir, "backups");
+    fs.writeFileSync(cfg, '{"a":1}');
+    run(BK.sessionCommand(cfg, bk));
+    assert.ok(fs.existsSync(path.join(bk, BK.sessionName())));
+    assert.strictEqual(run(BK.changedCommand(cfg, bk)), "same");
+    fs.writeFileSync(cfg, '{"a":2}');
+    assert.strictEqual(run(BK.changedCommand(cfg, bk)), "changed");
+    // Never listed or pruned with the daily copies.
+    assert.deepStrictEqual([...BK.parse(fs.readdirSync(bk).join("\n"))], []);
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
 // Settings layout rules (the alignment fixes of the shell-polish branch):
 // a plain Row of controls hangs a switch or label from the top, a control
 // loose in a Section's card sits against its edge, and a Dropdown's `width`

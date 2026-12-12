@@ -263,6 +263,10 @@ needs a run on Hyprland.
   plus **Back up now**. **Restore** (pressed twice) puts a copy back and
   copies the settings in use first, so a restore can be undone the same
   way.
+- **Undo changes** in the Settings window: once a setting changed since
+  the window opened, a button next to the page title (or Ctrl+Z) puts
+  everything back as it was when it opened. Pressed twice, so a stray
+  click undoes nothing.
 
 ### Fixed
 

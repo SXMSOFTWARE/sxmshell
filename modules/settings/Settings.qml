@@ -87,10 +87,41 @@ OverlayWindow {
     scrimOpacity: 0.3
     onDismissed: ShellState.settingsOpen = false
 
-    onOpenChanged: if (open) {
-        panel.forceActiveFocus();
-        if (searchIndex.length === 0)
-            indexer.running = true;
+    onOpenChanged: {
+        undoArmed = false;
+        if (open) {
+            panel.forceActiveFocus();
+            if (searchIndex.length === 0)
+                indexer.running = true;
+            ConfigBackups.openSession();
+        }
+    }
+
+    // Undo changes: the settings as they were when the window opened
+    // (ConfigBackups). The first press (or Ctrl+Z) arms it, the second
+    // puts them back.
+    property bool undoArmed: false
+    function undo() {
+        if (!ConfigBackups.sessionChanged)
+            return;
+        if (undoArmed) {
+            undoArmed = false;
+            ConfigBackups.undoSession();
+        } else {
+            undoArmed = true;
+            disarm.restart();
+        }
+    }
+    Timer {
+        id: disarm
+        interval: 4000
+        onTriggered: root.undoArmed = false
+    }
+    Timer {
+        running: root.open && ConfigBackups.sessionReady
+        interval: 1500
+        repeat: true
+        onTriggered: ConfigBackups.checkSession()
     }
 
     Elevation {
@@ -140,6 +171,11 @@ OverlayWindow {
                 return;
             if (event.key === Qt.Key_F) {
                 search.focusInput();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Z) {
+                root.undo();
                 event.accepted = true;
                 return;
             }
@@ -335,6 +371,14 @@ OverlayWindow {
                         text: root.current.label
                         font.pixelSize: Theme.font.headline
                         font.weight: Font.Medium
+                    }
+                    TextButton {
+                        objectName: "settingsUndo"
+                        visible: ConfigBackups.sessionChanged
+                        icon: "undo"
+                        primary: root.undoArmed
+                        text: root.undoArmed ? I18n.t("Again to undo") : I18n.t("Undo changes")
+                        onClicked: root.undo()
                     }
                     IconButton {
                         icon: "close"

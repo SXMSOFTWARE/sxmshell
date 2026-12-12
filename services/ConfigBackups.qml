@@ -22,6 +22,10 @@ Singleton {
     property string status: ""
     property bool started: false
     property string pendingRestore: ""
+    // Settings window: the copy made when it opened, and whether the
+    // settings changed since.
+    property bool sessionReady: false
+    property bool sessionChanged: false
 
     function start() {
         if (started)
@@ -44,6 +48,42 @@ Singleton {
             return;
         pendingRestore = name;
         backup();
+    }
+
+    // The Settings window opened: remember the settings as they are.
+    function openSession() {
+        if (!Config.ready || sessioner.running)
+            return;
+        sessionReady = false;
+        sessionChanged = false;
+        sessioner.command = BK.sessionCommand(Config.path, dir);
+        sessioner.running = true;
+    }
+    function checkSession() {
+        if (sessionReady && !comparer.running && !restoringSession) {
+            comparer.command = BK.changedCommand(Config.path, dir);
+            comparer.running = true;
+        }
+    }
+    // Put back the settings from when the window opened.
+    property bool restoringSession: false
+    function undoSession() {
+        if (!sessionReady || busy)
+            return;
+        restoringSession = true;
+        Config.restoreFrom(dir + "/" + BK.sessionName());
+    }
+
+    Process {
+        id: sessioner
+        onExited: code => root.sessionReady = code === 0
+    }
+    Process {
+        id: comparer
+        stdout: StdioCollector {
+            onStreamFinished: if (!root.restoringSession)
+                root.sessionChanged = text.trim() === "changed"
+        }
     }
 
     function daily() {
@@ -96,6 +136,12 @@ Singleton {
     Connections {
         target: Config
         function onRestoreFinished(ok) {
+            if (root.restoringSession) {
+                root.restoringSession = false;
+                if (ok)
+                    root.sessionChanged = false;
+                return;
+            }
             root.status = ok ? "restored" : "failed";
         }
         function onReadyChanged() {

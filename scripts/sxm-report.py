@@ -168,6 +168,10 @@ def section_system():
         "Hyprland:    " + (run(["hyprctl", "version"]).strip().splitlines() or ["?"])[0] if have("hyprctl") else "Hyprland:    not found",
         "Language:    " + os.environ.get("LANG", "?"),
     ]
+    lines.append("cava:        " + ((run(["cava", "-v"]).strip().splitlines() or ["?"])[0] if have("cava") else "not found"))
+    if have("pactl"):
+        lines.append("Audio out:   " + run(["pactl", "get-default-sink"]).strip())
+        lines.append("Audio:       " + " ".join(l.split(":", 1)[1].strip() for l in run(["pactl", "info"]).splitlines() if l.startswith("Server Name")))
     if have("lspci"):
         gpus = [l.split(": ", 1)[-1] for l in run(["lspci"]).splitlines() if re.search(r"VGA|3D|Display", l)]
         lines.append("GPU:         " + ("; ".join(gpus) or "?"))

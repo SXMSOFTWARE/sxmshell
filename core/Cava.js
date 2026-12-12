@@ -8,14 +8,31 @@ function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
 }
 
-function config(bars, framerate) {
+// Where cava listens. "pulse" with the default output's monitor names the
+// exact device (works through pipewire-pulse); "pipewire" with source auto
+// leaves the choice to the session manager, which on some setups links cava
+// to a microphone or to nothing, so the bars never move.
+function input(method, sinkName) {
+    const name = String(sinkName || "").replace(/[^\w.:@+-]/g, "");
+    if (method === "pulse")
+        return { method: "pulse", source: name ? name + ".monitor" : "auto" };
+    return { method: "pipewire", source: "auto" };
+}
+
+// The input to try after `current` stopped working.
+function nextInput(current) {
+    return current === "pulse" ? "pipewire" : "pulse";
+}
+
+function config(bars, framerate, inp) {
+    const i = inp || input("pipewire", "");
     return [
         "[general]",
         "bars = " + clamp(bars, 4, 128),
         "framerate = " + clamp(framerate, 10, 60),
         "[input]",
-        "method = pipewire",
-        "source = auto",
+        "method = " + (i.method === "pulse" ? "pulse" : "pipewire"),
+        "source = " + (String(i.source || "auto").replace(/[^\w.:@+-]/g, "") || "auto"),
         "[output]",
         "method = raw",
         "raw_target = /dev/stdout",

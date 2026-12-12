@@ -292,6 +292,10 @@ needs a run on Hyprland.
 
 ### Fixed
 
+- Visualizers that stayed flat while sound played: cava now listens to the
+  default output's monitor through pipewire-pulse first and PipeWire's own
+  capture second, switches when sound plays but no levels come in, starts
+  again if it stops, and follows a new default output (headphones, HDMI).
 - The phone link starts KDE Connect's service with the shell (Hyprland runs
   no XDG autostart, so nothing else did) and says why no phone shows up:
   the service is off, port 1716 is held by another program, a VPN carries

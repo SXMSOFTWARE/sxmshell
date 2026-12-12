@@ -1453,6 +1453,18 @@ test("Cava.config: bars and framerate kept in range", () => {
     assert.ok(CV.config(1000, 500).indexOf("framerate = 60") >= 0);
     assert.ok(CV.config(0, 0).indexOf("bars = 4") >= 0);
 });
+test("Cava.input: the default output's monitor through pulse, or PipeWire's own pick", () => {
+    assert.deepStrictEqual({ ...CV.input("pulse", "alsa_output.pci-0000_2b_00.1.hdmi-stereo-extra1") }, { method: "pulse", source: "alsa_output.pci-0000_2b_00.1.hdmi-stereo-extra1.monitor" });
+    assert.deepStrictEqual({ ...CV.input("pulse", "") }, { method: "pulse", source: "auto" });
+    assert.deepStrictEqual({ ...CV.input("pipewire", "x") }, { method: "pipewire", source: "auto" });
+    // A device name never breaks out of its config line.
+    assert.strictEqual(CV.input("pulse", "a\nmethod = fifo").source, "amethodfifo.monitor");
+    assert.strictEqual(CV.nextInput("pulse"), "pipewire");
+    assert.strictEqual(CV.nextInput("pipewire"), "pulse");
+    const c = CV.config(48, 30, CV.input("pulse", "hdmi"));
+    assert.ok(c.indexOf("method = pulse\nsource = hdmi.monitor") >= 0, c);
+    assert.ok(CV.config(48, 30).indexOf("method = pipewire\nsource = auto") >= 0);
+});
 test("Cava.parseFrame: a line of levels to 0..1", () => {
     assert.deepStrictEqual(plain(CV.parseFrame("0;50;100;", 3)), [0, 0.5, 1]);
     assert.deepStrictEqual(plain(CV.parseFrame("20;", 3)), [0.2, 0, 0]);

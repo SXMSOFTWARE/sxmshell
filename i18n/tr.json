@@ -180,6 +180,8 @@
     "Bar": "Çubuk",
     "Bare": "Çıplak",
     "Bars": "Çubuk sayısı",
+    "Bars follow the size": "Çubuklar boyuta uysun",
+    "Bars when not following the size": "Boyuta uymazken çubuk sayısı",
     "Battery": "Pil",
     "Battery %1%": "Pil %%1",
     "Battery critical: %1%": "Pil kritik: %%1",

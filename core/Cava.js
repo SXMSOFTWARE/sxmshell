@@ -62,6 +62,41 @@ function resample(levels, n) {
     return out;
 }
 
+// Where each of `n` bars goes across `width`: [{ x, w }] on whole pixels,
+// so the edges stay sharp at any size (a Row with fractional widths blurs
+// them). `gap` is the share of a bar's width left between bars; bars wider
+// than `maxW` stay at maxW and the rest of the room goes into the gaps.
+function barLayout(width, n, gap, maxW) {
+    const out = [];
+    if (!(width > 0) || !(n > 0))
+        return out;
+    let s = Math.max(1, Math.round(width / n * (gap ?? 0.3)));
+    let w = (width - s * (n - 1)) / n;
+    const cap = maxW > 0 ? maxW : Infinity;
+    if (w > cap) {
+        w = cap;
+        s = n > 1 ? (width - w * n) / (n - 1) : 0;
+    }
+    if (w < 1) {
+        w = 1;
+        s = n > 1 ? Math.max(0, (width - n) / (n - 1)) : 0;
+    }
+    for (let i = 0; i < n; i++) {
+        const x = Math.round(i * (w + s));
+        const r = Math.round(i * (w + s) + w);
+        out.push({ x: x, w: Math.max(1, r - x) });
+    }
+    return out;
+}
+
+// How many bars fit `width` at about `pitch` px each (bar + gap), within
+// [lo, hi]: the visualizer widget keeps its bars the same size when you
+// resize it, adding bars instead of stretching them.
+function fitCount(width, lo, hi, pitch) {
+    const n = Math.round((width > 0 ? width : 0) / (pitch > 0 ? pitch : 13));
+    return Math.max(lo, Math.min(hi, n));
+}
+
 // Whether the bar's visualizer shows (and holds cava): bar.visualizer
 // "always", or while something plays ("playing", and "off" when a layout
 // lists the section itself).

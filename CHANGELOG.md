@@ -495,6 +495,13 @@ needs a run on Hyprland.
   they are shorter, so they hang in the panel's top padding. Notifications
   drip only as popups, with smaller drips. The loading drip (Wi-Fi, apps
   starting) uses the same shape.
+- **Visualizer widget stays sharp when resized.** Making it bigger stretched
+  its bars, quiet bars turned into big squares and dots grew huge. Now a
+  wider widget gets more bars of the same size (new setting **Bars follow
+  the size**, on by default; turn it off to set the number yourself), bars
+  sit on whole pixels so their edges stay crisp, and quiet bars and dots
+  keep a small size. The bar and Cat Island visualizers get the sharper
+  drawing too.
 
 ### Changed
 

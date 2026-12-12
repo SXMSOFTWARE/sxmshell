@@ -3427,4 +3427,24 @@ test("Drip.path: a closed, symmetric drip of cubics that pools, narrows and ends
     assert.ok(DR.width(4, 2) > DR.width(2, 1));
 });
 
+test("Cava.barLayout: whole pixels, capped bar width, gaps take the rest", () => {
+    const l = CV.barLayout(400, 32, 0.3);
+    assert.strictEqual(l.length, 32);
+    for (const b of l) {
+        assert.strictEqual(b.x, Math.round(b.x));
+        assert.ok(b.w >= 1 && b.w === Math.round(b.w));
+    }
+    assert.ok(l[31].x + l[31].w <= 400 && l[31].x + l[31].w >= 399);
+    for (let i = 1; i < l.length; i++)
+        assert.ok(l[i].x >= l[i - 1].x + l[i - 1].w, "bars overlap");
+    const wide = CV.barLayout(1200, 16, 0.3, 12);
+    assert.ok(wide.every(b => b.w <= 13 && b.w >= 11));
+    assert.ok(wide[15].x + wide[15].w >= 1199, "spread across the whole width");
+    assert.deepStrictEqual([...CV.barLayout(0, 8, 0.3)], []);
+    assert.strictEqual(CV.barLayout(10, 20, 0.3).length, 20);
+    assert.strictEqual(CV.fitCount(240, 8, 48, 13), 18);
+    assert.strictEqual(CV.fitCount(5000, 8, 48, 13), 48);
+    assert.strictEqual(CV.fitCount(0, 8, 48, 13), 8);
+});
+
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

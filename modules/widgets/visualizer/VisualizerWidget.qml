@@ -3,14 +3,18 @@ import qs.components
 import qs.core
 import qs.services
 import qs.themes
+import "../../../core/Cava.js" as C
 
 // Audio levels from cava. Looks: bars (from the bottom), mirror (from the
-// middle, both ways), dots (one dot per bar at its level).
+// middle, both ways), dots (one dot per bar at its level). With "Bars follow
+// the size" (on by default) resizing the widget adds or removes bars, so
+// each bar keeps its size; with it off the set number of bars spreads out.
 Item {
     id: root
 
-    property var settings: ({ look: "bars", bars: 32, accent: false })
-    readonly property int count: Math.max(8, Math.min(48, Number(settings.bars) || 32))
+    property var settings: ({ look: "bars", fit: true, bars: 32, accent: false })
+    readonly property bool fit: settings.fit !== false
+    readonly property int count: fit ? C.fitCount(spectrum.width, 8, Cava.bars, 13) : Math.max(8, Math.min(48, Number(settings.bars) || 32))
     readonly property color tint: settings.accent ? Theme.colors.accent : Theme.colors.onSurface
 
     implicitWidth: 400
@@ -33,6 +37,7 @@ Item {
     Component.onDestruction: hold(false)
 
     Spectrum {
+        id: spectrum
         anchors.fill: parent
         anchors.margins: Theme.spacing.lg
         visible: Cava.available
@@ -40,6 +45,8 @@ Item {
         count: root.count
         look: root.settings.look ?? "bars"
         tint: root.tint
+        // Slim bars on a wide widget; the extra room goes into the gaps.
+        maxBarWidth: root.fit ? 12 : 24
     }
 
     StyledText {

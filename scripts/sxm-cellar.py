@@ -1676,7 +1676,7 @@ def cmd_kill(a):
 
 # ==================================================================== run
 
-def launch(cfg, argv, cwd, label, env_extra=None, wrap=True):
+def launch(cfg, argv, cwd, label, env_extra=None, wrap=True, shown=None):
     """Start a Wine command in the background, output in a log file."""
     runner = find_runner(cfg.get("runner"))
     env = wine_env(cfg, runner, env_extra)
@@ -1696,8 +1696,9 @@ def launch(cfg, argv, cwd, label, env_extra=None, wrap=True):
     os.makedirs(LOGS, exist_ok=True)
     log_path = log_path_for(cfg, label)
     log = open(log_path, "w", encoding="utf-8")
+    head = cmd if shown is None else cmd[:len(cmd) - len(argv)] + list(shown)
     log.write("# %s\n# %s\n# WINEPREFIX=%s WINEDEBUG=%s\n\n" % (time.strftime("%Y-%m-%d %H:%M:%S"),
-              " ".join(cmd), cfg["prefix"], env.get("WINEDEBUG", "")))
+              " ".join(head), cfg["prefix"], env.get("WINEDEBUG", "")))
     log.flush()
     cmd = clean_cmd(cmd)
     cwd = no_nul(cwd)
@@ -2076,6 +2077,51 @@ OWN_SCHEMES = {"http", "https", "ftp", "ftps", "file", "mailto", "news", "nntp",
 SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]{1,40}$")
 
 
+SECRET_KEY = r"[\w.-]*(?:token|secret|passw(?:or)?d|auth\w*|session\w*|ticket|cookie|bearer|signature|nonce|jwt|credential\w*|assertion|code|key)"
+
+
+def hide_secrets(text, schemes=()):
+    """Sign-in links and their tokens out of a log or a report: a link of a
+    program's own scheme keeps only its scheme (FL Studio's sign-in comes
+    back as flstudio:...token=...), web links lose their query, and any
+    token=, code=, key= ... value is hidden."""
+    s = str(text)
+    names = {x.lower() for x in schemes if SCHEME_RE.match(str(x).lower())} | {"flstudio"}
+    for sc in sorted(names):
+        s = re.sub(r"(?i)(?<![\w+.-])(" + re.escape(sc) + r"):(?!<gizli>)[^\s\"'<>]+", r"\1:<gizli>", s)
+    s = re.sub(r"(?i)\b(https?://[^\s?#\"'<>]+)[?#][^\s\"'<>]*", r"\1?<gizli>", s)
+    s = re.sub(r"(?i)(\"" + SECRET_KEY + r"\"\s*:\s*)\"[^\"]*\"", r'\1"<gizli>"', s)
+    # Not NAME=value environment lines (XDG_SESSION_TYPE=...).
+    s = re.sub(r"(?i)(?<![\w.-])(?!(?-i:[A-Z0-9_]+)=)(" + SECRET_KEY + r")=(?!<gizli>)[^\s&;,\"'<>]+", r"\1=<gizli>", s)
+    s = re.sub(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*", "<gizli>", s)
+    return s
+
+
+def scrub_url_logs(cfg):
+    """Rewrite this cellar's link logs (wine start <link>) with the link's
+    token hidden; older ones carry it."""
+    prefix = "%s-url-" % cfg.get("id", "")
+    try:
+        names = [n for n in os.listdir(LOGS) if n.startswith(prefix) and n.endswith(".log")]
+    except OSError:
+        return
+    try:
+        schemes = list(url_protocols(cfg))
+    except OSError:
+        schemes = []
+    for n in names:
+        path = os.path.join(LOGS, n)
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+            clean = hide_secrets(text, schemes + [n[len(prefix):-4]])
+            if clean != text:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(clean)
+        except OSError:
+            pass
+
+
 def url_protocols(cfg):
     """Link schemes the cellar's programs registered as Windows does it: a
     class key with a "URL Protocol" value and an open command. A program
@@ -2100,6 +2146,17 @@ def url_protocols(cfg):
                 continue
             found[scheme] = command
     return found
+
+
+def url_dde(cfg, scheme):
+    """Whether the scheme's open command talks to the running program over
+    DDE (shell\\open\\ddeexec) instead of starting it with the link."""
+    for hive_name in ("user.reg", "system.reg"):
+        h = load_hive(os.path.join(cfg["prefix"], hive_name))
+        for name in h.subkeys("Software\\Classes"):
+            if name.lower() == scheme and h.get("Software\\Classes\\%s\\shell\\open\\ddeexec" % name):
+                return True
+    return False
 
 
 def url_handler_path(cid, scheme):
@@ -2180,10 +2237,17 @@ def cmd_open_url(a):
     url = no_nul(str(a.get("url") or "")).strip()
     scheme = url.split(":", 1)[0].lower() if ":" in url else ""
     if len(url) > 8192 or any(c in url for c in "\r\n\t") or not SCHEME_RE.match(scheme):
-        raise Fail("That isn't a link this cellar opens", url[:200])
+        # Never the link itself: a sign-in link carries its token.
+        raise Fail("That isn't a link this cellar opens", (scheme or "?") + ":")
     if scheme not in url_protocols(cfg):
         raise Fail("No program in this cellar opens %s: links" % scheme)
-    p, log = launch(cfg, ["start", url], HOME, "url-" + scheme, wrap=False)
+    scrub_url_logs(cfg)
+    try:
+        license_log(cfg, "giriş bağlantısı geldi (%s, FL açık: %s)" % (scheme, "evet" if any(
+            is_fl(q["name"]) for q in wine_processes(cfg, apps_only=True)) else "hayır"))
+    except Exception:  # noqa: BLE001 - a note for the report only
+        pass
+    p, log = launch(cfg, ["start", url], HOME, "url-" + scheme, wrap=False, shown=["start", scheme + ":<gizli>"])
     return {"pid": p.pid, "log": log, "scheme": scheme}
 
 
@@ -3340,6 +3404,90 @@ def hide_window(address):
     return bool(_out(["hyprctl", "dispatch", text]))
 
 
+class HyprEvents:
+    """Hyprland's event socket: which windows of a program just opened
+    untitled, so a blank panel is put away the moment it maps instead of
+    at the next look (a white flash). Without the socket, the watcher's
+    regular look still finds them."""
+
+    def __init__(self, path):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(2)
+        self.sock.connect(path)
+        self.sock.setblocking(False)
+        self.buf = b""
+
+    def wait(self, timeout, exe):
+        """Wait up to timeout seconds; the addresses of the program's windows
+        that opened with no title, as soon as there is one."""
+        import select
+        end = time.monotonic() + timeout
+        found = set()
+        while not found:
+            left = end - time.monotonic()
+            if left <= 0:
+                break
+            try:
+                ready, _w, _x = select.select([self.sock], [], [], left)
+            except (OSError, ValueError):
+                time.sleep(max(0, left))
+                break
+            if not ready:
+                break
+            try:
+                chunk = self.sock.recv(65536)
+            except (BlockingIOError, InterruptedError):
+                continue
+            except OSError:
+                chunk = b""
+            if not chunk:
+                # Hyprland went away: plain waiting from here.
+                self.close()
+                time.sleep(max(0, end - time.monotonic()))
+                break
+            self.buf += chunk
+            *lines, self.buf = self.buf.split(b"\n")
+            found |= opened_untitled(lines, exe)
+        return found
+
+    def alive(self):
+        return self.sock.fileno() >= 0
+
+    def close(self):
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def opened_untitled(lines, exe):
+    """openwindow>>ADDRESS,WORKSPACE,CLASS,TITLE lines for exe with no title."""
+    out = set()
+    for raw in lines:
+        line = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+        if not line.startswith("openwindow>>"):
+            continue
+        parts = line[len("openwindow>>"):].split(",", 3)
+        if len(parts) == 4 and parts[2].lower() == (exe or "").lower() and not parts[3].strip() \
+                and re.match(r"^(0x)?[0-9a-fA-F]+$", parts[0]):
+            out.add(parts[0] if parts[0].startswith("0x") else "0x" + parts[0])
+    return out
+
+
+def hypr_events():
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+    if not sig or "/" in sig:
+        return None
+    for base in (os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid(), "/tmp"):
+        path = os.path.join(base, "hypr", sig, ".socket2.sock")
+        if os.path.exists(path):
+            try:
+                return HyprEvents(path)
+            except OSError:
+                return None
+    return None
+
+
 class XSync:
     """Tells Wine where its windows really are on XWayland.
 
@@ -3555,6 +3703,8 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
     links_at = now()
     ran = quit_ = False
     trail_at = now()
+    events = hypr_events() if hide else None
+    fresh = set()
     while now() - start < limit:
         # A program may register its link scheme only when it starts a
         # browser sign-in, and Wine writes that to its file every 30 s.
@@ -3562,6 +3712,7 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
             links_at = now()
             try:
                 sync_url_handlers(load_cellar(cfg["id"]))
+                scrub_url_logs(cfg)
             except Exception:  # noqa: BLE001 - a link entry must not stop the watcher
                 pass
         pids = {p["pid"] for p in wine_processes(cfg, apps_only=True) if p["name"].lower() == exe}
@@ -3599,11 +3750,22 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
                     pass
             for c in (blank_windows(clients, pids, exe) if hide else []):
                 addr = c["address"]
-                first = seen.setdefault(addr, t)
+                # One that opened untitled (the event socket saw it map)
+                # goes at once; one that only lost its title waits a moment.
+                first = seen.setdefault(addr, t - BLANK_AFTER if addr in fresh else t)
                 if t - first >= BLANK_AFTER and hide_window(addr):
                     hidden.append(addr)
                     seen.pop(addr, None)
-        sleep(1.5)
+        if events and events.alive():
+            new = events.wait(1.5, exe)
+            fresh |= new
+            if new:
+                # Wine sets a window's size just after it maps.
+                sleep(0.05)
+        else:
+            sleep(1.5)
+    if events:
+        events.close()
     if quit_ and is_fl(exe):
         try:
             settle_after_quit(cfg, sleep)
@@ -3821,7 +3983,11 @@ def diagnose_text(cfg):
                                                 ln, re.I)]
         for ln in (keep[-40:] or tail[-25:]):
             lines.append(_short(_home(ln), 200))
-    return "\n".join(lines) + "\n"
+    try:
+        schemes = list(url_protocols(cfg))
+    except OSError:
+        schemes = []
+    return hide_secrets("\n".join(lines) + "\n", schemes)
 
 
 def x_windows(limit=20, xs=None):
@@ -3911,11 +4077,47 @@ def license_state(cfg, net="/sys/class/net"):
     except OSError:
         st["drives"] = "yok"
     st["host"] = _digest([socket.gethostname()])
+    names = license_files(cfg)
+    st["files"] = len(names)
+    st["filesHash"] = _digest(names) if names else "-"
     return st
 
 
+def license_files(cfg, limit=3000):
+    """Image-Line's files in the cellar's user and program data, by name and
+    size only: a sign-in that keeps the account's unlock in a file (not the
+    registry) shows up here."""
+    drive = os.path.join(cfg["prefix"], "drive_c")
+    roots = [os.path.join(drive, "ProgramData", "Image-Line")]
+    try:
+        users = [u for u in os.listdir(os.path.join(drive, "users")) if u.lower() != "public"]
+    except OSError:
+        users = []
+    for u in users:
+        for sub in (("AppData", "Roaming"), ("AppData", "Local"), ("Application Data",), ("Local Settings",)):
+            roots.append(os.path.join(drive, "users", u, *sub, "Image-Line"))
+    out = []
+    for root in roots:
+        if os.path.islink(root) or not os.path.isdir(root):
+            continue
+        for d, dirs, files in os.walk(root):
+            # Caches and logs change all the time and say nothing.
+            dirs[:] = [x for x in dirs if x.lower() not in ("cache", "caches", "logs", "temp", "tmp", "ebwebview")]
+            for f in files:
+                path = os.path.join(d, f)
+                try:
+                    size = os.path.getsize(path)
+                except OSError:
+                    continue
+                out.append((os.path.relpath(path, drive).lower(), size))
+                if len(out) >= limit:
+                    return out
+    return out
+
+
 LICENSE_FIELDS = (("reg", "kayıt"), ("regHash", "kayıt izi"), ("settings", "ayar"), ("net", "ağ"),
-                  ("netHash", "ağ izi"), ("drives", "sürücüler"), ("machine", "makine"), ("host", "ad"))
+                  ("netHash", "ağ izi"), ("drives", "sürücüler"), ("machine", "makine"), ("host", "ad"),
+                  ("files", "dosya"), ("filesHash", "dosya izi"))
 
 
 def license_log(cfg, when, state=None):
@@ -3924,9 +4126,11 @@ def license_log(cfg, when, state=None):
     path = os.path.join(CACHE_DIR, "lisans", cfg["id"] + ".json")
     last = read_json(path, {}) or {}
     changed = [label for key, label in LICENSE_FIELDS if last and str(last.get(key)) != str(st.get(key))]
-    line = "%s %s | kayıt %s değer #%s | ayar %s değer | ağ %s #%s | sürücüler %s | makine #%s | ad #%s%s" % (
-        time.strftime("%m-%d %H:%M:%S"), when, st["reg"], st["regHash"], st["settings"], st["net"], st["netHash"],
-        st["drives"], st.get("machine", "-"), st["host"], " | değişti: " + ", ".join(changed) if changed else "")
+    changed = [c for c in changed if not (c.startswith("dosya") and last.get("files") is None)]
+    line = "%s %s | kayıt %s değer #%s | ayar %s değer | dosya %s #%s | ağ %s #%s | sürücüler %s | makine #%s | ad #%s%s" % (
+        time.strftime("%m-%d %H:%M:%S"), when, st["reg"], st["regHash"], st["settings"], st.get("files", "-"),
+        st.get("filesHash", "-"), st["net"], st["netHash"], st["drives"], st.get("machine", "-"), st["host"],
+        " | değişti: " + ", ".join(changed) if changed else "")
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         write_json(path, st)
@@ -3961,20 +4165,23 @@ def license_lines(cfg, n=12):
 def url_lines(cfg):
     """The link schemes the cellar has and whether the browser hands them over."""
     try:
-        schemes = sorted(url_protocols(cfg))
+        schemes = url_protocols(cfg)
     except OSError:
-        schemes = []
+        schemes = {}
     out = []
-    for sc in schemes:
+    for sc in sorted(schemes):
         here = os.path.isfile(url_handler_path(cfg["id"], sc))
         default = _out(["xdg-mime", "query", "default", "x-scheme-handler/" + sc]).strip()
         out.append("  %s: %s%s" % (sc, "bağlı" if here else "bağlı değil",
                                    ", varsayılan " + default if default else ""))
+        out.append("    açan komut: %s%s" % (_short(_home(schemes[sc]), 160),
+                                             ", DDE ile" if url_dde(cfg, sc) else ""))
     return ["Bağlantı şemaları (tarayıcıdan dönüş):"] + (out or ["  yok"])
 
 
 def cmd_diagnose(a):
     cfg = load_cellar(a.get("cellar"))
+    scrub_url_logs(cfg)
     text = diagnose_text(cfg)
     os.makedirs(CACHE_DIR, exist_ok=True)
     path = os.path.join(CACHE_DIR, "tani-%s.txt" % cfg["id"])

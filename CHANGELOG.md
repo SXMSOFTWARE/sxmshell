@@ -325,11 +325,22 @@ needs a run on Hyprland.
   its trial when these change. Wine's background is started again once,
   when nothing is open, if it began before the shim. Off with "Same
   machine at every start" in the cellar's settings.
-- FL Studio's untitled web panels (the white window) open straight on
-  SxMcellar's hidden workspace, so they no longer flash on screen at start
-  or on the plugin page; one that gets a title is brought back. The
-  watcher also waits half a minute through FL Studio starting itself again
-  after an unlock, and notes registration changes while it runs.
+- FL Studio's dropdown menus show again: the Hyprland rule that sent every
+  untitled FL Studio window to SxMcellar's hidden workspace also caught
+  the menus, and is gone. The big untitled panels (the white window) are
+  put away instead the moment they open, from Hyprland's event socket,
+  rather than after a few seconds; one that gets a title is brought back.
+  The watcher also waits half a minute through FL Studio starting itself
+  again after an unlock, and notes registration changes while it runs.
+- SxMcellar's diagnostics, its logs and the bug report no longer show the
+  token of a browser sign-in: a program's own link (FL Studio's
+  `flstudio:` sign-in) is written with its scheme only, web links lose
+  their query, and token=, code= and similar values are hidden. Link logs
+  written before are cleaned on the next diagnostics, link or run.
+- The unlock trail in the diagnostics also counts Image-Line's files in
+  the cellar's user and program data (names and sizes only) and notes when
+  a sign-in link arrives and whether FL Studio was open; the link scheme
+  lines show the command that opens the link.
 - SxMcellar no longer stops a program that is still closing when it is
   started again: a run that had a window and lost it is given up to a
   minute to finish (FL Studio writes its settings, folders and unlock on

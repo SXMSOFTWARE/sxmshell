@@ -536,6 +536,7 @@ class Patched(unittest.TestCase):
         self.patch("LOGS", os.path.join(self.tmp, "cache", "logs"))
         self.patch("settle_after_quit", lambda cfg, sleep=None: None)
         self.patch("net_lib", lambda cfg, src=None: None)
+        self.patch("hypr_events", lambda: None)
 
     def tearDown(self):
         for k, v in self.saved.items():
@@ -645,6 +646,70 @@ class BlankWindows(Patched):
         self.assertTrue(cel.show_window("0x2"))
         self.assertEqual(calls[-1], ["hyprctl", "dispatch", "movetoworkspacesilent 3,address:0x2"])
         self.assertFalse(cel.show_window("0x2; rm"))
+
+    def test_event_socket_names_untitled_windows_of_the_program(self):
+        lines = [b"openwindow>>5e1a,1,FL64.exe,", b"openwindow>>5e1b,1,FL64.exe,FL Studio 2026",
+                 b"openwindow>>5e1c,1,kitty,", b"windowtitlev2>>5e1a,x", b"openwindow>>zz;rm,1,FL64.exe,",
+                 "openwindow>>0x77,2,fl64.exe, "]
+        self.assertEqual(cel.opened_untitled(lines, "FL64.exe"), {"0x5e1a", "0x77"})
+
+    def test_event_socket_reads_lines_as_they_come(self):
+        import socket as so
+        import threading
+        path = os.path.join(self.tmp, "s.sock")
+        srv = so.socket(so.AF_UNIX, so.SOCK_STREAM)
+        srv.bind(path)
+        srv.listen(1)
+
+        def serve():
+            c, _ = srv.accept()
+            c.sendall(b"activewindow>>kitty,x\nopenwindow>>5e1a,1,FL64.e")
+            time.sleep(0.1)
+            c.sendall(b"xe,\n")
+            time.sleep(0.3)
+            c.close()
+        th = threading.Thread(target=serve)
+        th.start()
+        ev = cel.HyprEvents(path)
+        self.assertEqual(ev.wait(3, "FL64.exe"), {"0x5e1a"})
+        self.assertTrue(ev.alive())
+        self.assertEqual(ev.wait(1, "FL64.exe"), set())  # closed: plain waiting from here
+        self.assertFalse(ev.alive())
+        th.join()
+        srv.close()
+
+    def test_a_panel_that_opened_untitled_goes_at_once(self):
+        t = [0.0]
+        runs = [True] * 3 + [False] * 30
+        hidden = []
+        self.patch("load_cellar", lambda _c: {"id": "fl", "prefix": "/p"})
+        self.patch("wine_processes", lambda cfg, apps_only=False: [{"pid": 7, "name": "FL64.exe"}] if runs.pop(0) else [])
+        looks = [[], [self.win("0x1")], [self.win("0x1", ws="special:sxmcellar"), self.win("0x2")]]
+        self.patch("hypr_clients", lambda: looks.pop(0) if looks else [])
+        self.patch("hide_window", lambda a: hidden.append((a, t[0])) or True)
+        self.patch("xsync", lambda: None)
+
+        class Events:
+            opened = [{"0x1"}, set()]
+            closed = False
+
+            def alive(self):
+                return True
+
+            def wait(self, timeout, exe):
+                t[0] += 0.1
+                return self.opened.pop(0) if self.opened else (t.__setitem__(0, t[0] + timeout) or set())
+
+            def close(self):
+                Events.closed = True
+        self.patch("hypr_events", lambda: Events())
+        cel.cmd_watch_blank({"cellar": "fl", "exe": "FL64.exe"}, sleep=lambda d: t.__setitem__(0, t[0] + d),
+                            now=lambda: t[0], limit=600)
+        # The one the socket saw open goes on the next look; one only
+        # seen by looking waits as before (and here the program quit first).
+        self.assertEqual([a for a, _ in hidden], ["0x1"])
+        self.assertLess(hidden[0][1], 0.5)
+        self.assertTrue(Events.closed)
 
     def test_no_watcher_off_hyprland(self):
         self.patch("which", lambda n: "/usr/bin/" + n)
@@ -828,14 +893,81 @@ class UrlHandlers(Patched):
     def test_open_url_starts_registered_link_only(self):
         started = []
         self.patch("load_cellar", lambda cid: self.cfg)
-        self.patch("launch", lambda cfg, argv, cwd, label, env_extra=None, wrap=True: (
-            started.append((argv, label, wrap)) or (type("P", (), {"pid": 7})(), "/log")))
+        self.patch("launch", lambda cfg, argv, cwd, label, env_extra=None, wrap=True, shown=None: (
+            started.append((argv, label, wrap, shown)) or (type("P", (), {"pid": 7})(), "/log")))
+        self.patch("wine_processes", lambda cfg, apps_only=False: [{"pid": 3, "name": "FL64.exe"}])
         r = cel.cmd_open_url({"cellar": "fl", "url": "flstudio://unlock?t=1"})
         self.assertEqual(r["scheme"], "flstudio")
-        self.assertEqual(started, [(["start", "flstudio://unlock?t=1"], "url-flstudio", False)])
+        # The link goes to Wine; the log names only its scheme.
+        self.assertEqual(started, [(["start", "flstudio://unlock?t=1"], "url-flstudio", False,
+                                    ["start", "flstudio:<gizli>"])])
+        with open(os.path.join(cel.LOGS, "lisans-fl.log")) as f:
+            trail = f.read()
+        self.assertIn("giriş bağlantısı geldi (flstudio, FL açık: evet)", trail)
+        self.assertNotIn("unlock", trail)
         for bad in ("https://example.com", "other://x", "flstudio://a\nb", "nolink"):
-            with self.assertRaises(cel.Fail):
-                cel.cmd_open_url({"cellar": "fl", "url": bad})
+            with self.assertRaises(cel.Fail) as e:
+                cel.cmd_open_url({"cellar": "fl", "url": bad + "?longtermtoken=SeCrEt"})
+            self.assertNotIn("SeCrEt", str(e.exception) + str(getattr(e.exception, "detail", "")))
+
+    def test_launch_log_header_shows_what_it_is_told(self):
+        self.patch("find_runner", lambda r: {"wine": "/usr/bin/wine", "wineserver": "/ws", "bin": "/b"})
+        self.patch("save_cellar", lambda cfg: None)
+        self.patch("wine_env", lambda cfg, runner=None, extra=None: {})
+
+        class P:
+            pid = 9
+
+            def __init__(self, *a, **k):
+                pass
+        self.patch("subprocess", type("S", (), {"Popen": P, "DEVNULL": None, "STDOUT": None}))
+        _p, log = cel.launch(self.cfg, ["start", "flstudio:longtermtoken=SeCrEt"], self.tmp, "url-flstudio",
+                             wrap=False, shown=["start", "flstudio:<gizli>"])
+        with open(log) as f:
+            head = f.read()
+        self.assertIn("/usr/bin/wine start flstudio:<gizli>", head)
+        self.assertNotIn("SeCrEt", head)
+
+    def test_old_link_logs_lose_the_token(self):
+        os.makedirs(cel.LOGS)
+        path = os.path.join(cel.LOGS, "fl-url-flstudio.log")
+        with open(path, "w") as f:
+            f.write("# /usr/bin/wine start flstudio:longtermtoken=SeCrEt.x-1&u=2\nerr: something\n")
+        other = os.path.join(cel.LOGS, "fl-fl64.exe.log")
+        with open(other, "w") as f:
+            f.write("plain\n")
+        cel.scrub_url_logs(self.cfg)
+        text = open(path).read()
+        self.assertNotIn("SeCrEt", text)
+        self.assertIn("start flstudio:<gizli>", text)
+        self.assertIn("err: something", text)
+        self.assertEqual(open(other).read(), "plain\n")
+
+    def test_hide_secrets(self):
+        text = ("wine start flstudio:longtermtoken=SeCrEt&x=1\nXDG_SESSION_TYPE=wayland\n"
+                "https://accounts.example.com/cb?code=SeCrEt done\n\"refresh_token\": \"SeCrEt\"\n"
+                "myapp://cb/SeCrEt and refresh_token=SeCrEt\nX11 Driver: Decorated=N, Managed=Y\n")
+        out = cel.hide_secrets(text, ["myapp"])
+        self.assertNotIn("SeCrEt", out)
+        for kept in ("XDG_SESSION_TYPE=wayland", "https://accounts.example.com/cb?<gizli> done",
+                     "Decorated=N, Managed=Y", "flstudio:<gizli>", "myapp:<gizli>"):
+            self.assertIn(kept, out)
+
+    def test_diagnostics_hide_the_link_of_the_last_log(self):
+        os.makedirs(cel.LOGS)
+        with open(os.path.join(cel.LOGS, "fl-url-flstudio.log"), "w") as f:
+            f.write("# /usr/bin/wine start flstudio:longtermtoken=SeCrEt\nerr:shell: failed flstudio:longtermtoken=SeCrEt\n")
+        self.patch("find_runner", lambda r: {"id": "x", "version": "wine-9"})
+        self.patch("read_settings", lambda cfg: {"winver": "win10", "audio": "", "dpi": 96})
+        self.patch("wine_processes", lambda cfg, apps_only=False: [])
+        self.patch("scan_wine_procs", lambda: [])
+        self.patch("x_windows", lambda: [])
+        self.patch("window_pids", lambda: {})
+        self.patch("find_wineasio", lambda: "")
+        text = cel.diagnose_text(self.cfg)
+        self.assertNotIn("SeCrEt", text)
+        self.assertIn("flstudio:<gizli>", text)
+        self.assertIn('açan komut: "C:\\Program Files\\Image-Line\\FL Studio\\FL64.exe" "%1"', text)
 
     def test_command_line_form(self):
         seen = []
@@ -1218,6 +1350,25 @@ class LicenseTrail(Patched):
             f.write('WINE REGISTRY Version 2\n\n'
                     '[Software\\\\Image-Line\\\\Registrations] 1\n"FL Studio"="%s"\n\n'
                     '[Software\\\\Image-Line\\\\FL Studio 21\\\\General] 1\n"a"="1"\n"b"="2"\n' % data)
+
+    def test_image_line_files_by_name_and_size_only(self):
+        cfg = {"id": "fl", "prefix": self.prefix, "options": {}}
+        roam = os.path.join(self.prefix, "drive_c", "users", "enes", "AppData", "Roaming", "Image-Line")
+        os.makedirs(os.path.join(roam, "FL Studio", "Cache"))
+        with open(os.path.join(roam, "FL Studio", "account.dat"), "w") as f:
+            f.write("SeCrEt")
+        with open(os.path.join(roam, "FL Studio", "Cache", "x.bin"), "w") as f:
+            f.write("changes all the time")
+        files = cel.license_files(cfg)
+        self.assertEqual(files, [("users/enes/appdata/roaming/image-line/fl studio/account.dat", 6)])
+        before = cel.license_log(cfg, "açılış")
+        self.assertIn("dosya 1 #", before)
+        with open(os.path.join(roam, "license.bin"), "w") as f:
+            f.write("x")
+        after = cel.license_log(cfg, "giriş bağlantısı geldi")
+        self.assertIn("değişti: dosya, dosya izi", after)
+        with open(os.path.join(self.tmp, "logs", "lisans-fl.log")) as f:
+            self.assertNotIn("SeCrEt", f.read())
 
     def test_the_state_counts_and_fingerprints_without_the_values(self):
         st = cel.license_state(self.cfg, net=self.net)

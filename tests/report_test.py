@@ -46,6 +46,21 @@ class Mask(unittest.TestCase):
         self.assertNotIn("a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8", out)
         self.assertIn("https://api.example.org/v1/x", out)
 
+    def test_sign_in_links_keep_only_their_scheme(self):
+        # FL Studio's browser sign-in comes back as a flstudio: link with
+        # the account's token in it.
+        for line in ["# /usr/bin/wine start flstudio:longtermtoken=Tk.9aZ-x_7&u=1",
+                     "sxm-cellar.py open-url fl flstudio:longtermtoken=Tk.9aZ-x_7",
+                     "got flstudio:longtermtoken=Tk.9aZ-x_7 from the browser",
+                     "refresh_token=Tk.9aZ-x_7 longtermtoken=Tk.9aZ-x_7",
+                     "id eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2ln"]:
+            out = m(line)
+            self.assertNotIn("Tk.9aZ", out, line)
+            self.assertNotIn("eyJzdWIi", out, line)
+        self.assertIn("flstudio:<hidden>", m("wine start flstudio:longtermtoken=Tk.9aZ"))
+        line = "0024:err:module:import_dll Library MSVCP140.dll not found, status c0000135"
+        self.assertEqual(m(line), line)
+
     def test_wifi_name(self):
         self.assertNotIn("EvimWifi", m("connected to SSID 'EvimWifi'"))
 

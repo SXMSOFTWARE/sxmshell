@@ -42,6 +42,15 @@ _RULES = [
     # "password": "x"   password=x   token: x   Authorization: Bearer x
     (re.compile(r'(?i)("?' + SECRET_KEYS + r'"?\s*[:=]\s*)"[^"]*"'), r'\1"<hidden>"'),
     (re.compile(r'(?i)\b(' + SECRET_KEYS + r')(\s*[:=]\s*)(?!<hidden>)[^\s,;&"\'}]+'), r'\1\2<hidden>'),
+    # longtermtoken=x  refresh_token=x  access-code=x
+    (re.compile(r'(?i)(?<![\w.-])([\w.-]*(?:token|secret|code|ticket|nonce|signature|assertion))=(?!<hidden>)'
+                r'[^\s,;&"\'}<>]+'), r'\1=<hidden>'),
+    # A program's own link (FL Studio's sign-in comes back as flstudio:...):
+    # only its scheme stays.
+    (re.compile(r'(?i)\b(start|open-url\s+\S+)(\s+)([a-z][a-z0-9+.-]{1,40}):(?!<hidden>)[^\s"\']+'),
+     r'\1\2\3:<hidden>'),
+    (re.compile(r'(?i)(?<![\w+.-])(flstudio):(?!<hidden>)[^\s"\'<>]+'), r'\1:<hidden>'),
+    (re.compile(r'\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*'), '<hidden>'),
     # URLs: keep the address, hide the query (keys, sessions)
     (re.compile(r'(https?://[^\s?#"\']+)\?[^\s"\']*'), r'\1?<hidden>'),
     (re.compile(r'(?i)\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b'), '<email>'),

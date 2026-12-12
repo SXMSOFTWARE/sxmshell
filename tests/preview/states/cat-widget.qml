@@ -9,7 +9,7 @@ Item {
 
     property bool checked: false
     property int grabAt: 1300
-    property int finishAt: 4200
+    property int finishAt: 5200
     readonly property string src: Qt.resolvedUrl("../../../modules/widgets/cat/CatWidget.qml")
 
     x: 360

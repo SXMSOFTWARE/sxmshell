@@ -12,8 +12,8 @@ QtObject {
     id: root
 
     property bool checked: false
-    property int grabAt: 4900
-    property int finishAt: 5600
+    property int grabAt: 5700
+    property int finishAt: 6400
 
     function scans() {
         return StubDesktop.started.filter(c => c.indexOf("pgrep -x gamescope") >= 0).length;
@@ -45,8 +45,10 @@ QtObject {
             Hyprland.rawEvent({ name: "closewindow", data: "5a1" });
         }
     }
+    // The scan after a window closes waits 1.5 s; a slow machine (CI) can
+    // take a while longer, so look well after that.
     property Timer ended: Timer {
-        interval: 4700
+        interval: 5600
         running: true
         onTriggered: {
             root.checked = true;

@@ -7,6 +7,32 @@ needs a run on Hyprland.
 
 ## Unreleased
 
+### Security
+
+- A third-party widget could skip the approval: its `manifest.json` could
+  add a line of its own that the widget scan read as a built-in widget.
+  Lines starting with `#` are now dropped from manifests, and "built-in"
+  counts only inside the shell's own widget folder.
+- Approving a widget now covers a checksum of its files: changed code
+  under the same version asks again (earlier approvals ask once more).
+  Widgets with symbolic links are refused.
+- Shell updates: `http://` and `git://` addresses are refused; "Install by
+  itself" only for `github.com/SXMSOFTWARE/sxmshell` (any other address
+  waits for a click and Settings names it); fetched objects are checked;
+  with `~/.config/sxmshell/allowed_signers` only commits signed by those
+  keys install (SECURITY.md).
+- Bug report: also hides `access_token`/`GITHUB_TOKEN`-style names, known
+  token shapes (GitHub, GitLab, AWS, Google, Slack, OpenAI/Anthropic,
+  Stripe, JSON web tokens), private key blocks and passwords in addresses;
+  the report folder is private (0700) and the file is created private.
+- Notifications: no picture in a notification's text is loaded, also when
+  the tag is hidden inside another (`<<img>img src=…>`).
+- CI: actions pinned to commits, no stored git credentials, the release's
+  write permission only in the job that makes the draft, Dependabot for
+  the actions; `scripts/lint.sh` fails on anything shaped like a key or
+  password (`scripts/dev/secret-scan.py`, `--history` for every commit).
+- SECURITY.md: how to report a problem and what the shell does.
+
 ### Added
 
 - Bug report (Settings → About → Bug report): one button collects the

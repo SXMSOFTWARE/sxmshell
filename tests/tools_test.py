@@ -337,6 +337,66 @@ class SelfUpdate(unittest.TestCase):
         self.git(self.clone, "checkout", "-qb", "mine")
         self.assertEqual(self.run_update("check").strip(), "error no upstream branch")
 
+    def test_a_folder_is_not_the_official_address(self):
+        out = self.run_update("check")
+        self.assertIn("official 0", out)
+        self.assertIn("signed off", out)
+
+    def test_an_unencrypted_address_is_refused(self):
+        for url in ("http://github.com/SXMSOFTWARE/sxmshell.git", "git://github.com/SXMSOFTWARE/sxmshell.git"):
+            self.git(self.clone, "remote", "set-url", "origin", url)
+            out = self.run_update("check")
+            self.assertTrue(out.startswith("error the update address is not encrypted"), out)
+            self.assertEqual(self.run_update("apply").split(" ")[0], "error")
+            self.assertFalse(os.path.exists(os.path.join(self.clone, "new.txt")))
+
+    def test_the_official_address_and_no_token_shown(self):
+        # "where" goes nowhere: these addresses are not reached here.
+        script = os.path.join(self.clone, "scripts", "self-update.sh")
+        for url, official in (("https://github.com/SXMSOFTWARE/sxmshell.git", "1"), ("git@github.com:SXMSOFTWARE/sxmshell", "1"),
+                              ("https://github.com/someone/sxmshell.git", "0"), ("https://github.com/SXMSOFTWARE/sxmshell-evil", "0")):
+            self.git(self.clone, "remote", "set-url", "origin", url)
+            env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null")
+            r = subprocess.run(["sh", script, "where"], capture_output=True, text=True, env=env, timeout=30)
+            self.assertIn("official " + official, r.stdout, url)
+        self.git(self.clone, "remote", "set-url", "origin", "https://user:ghp_notarealtoken@github.com/SXMSOFTWARE/sxmshell.git")  # secret-scan: allow
+        r = subprocess.run(["sh", script, "where"], capture_output=True, text=True, env=dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null"), timeout=30)
+        self.assertIn("remote https://github.com/SXMSOFTWARE/sxmshell.git", r.stdout)
+        self.assertNotIn("notarealtoken", r.stdout)
+        self.assertIn("official 1", r.stdout)
+
+    @unittest.skipUnless(shutil.which("ssh-keygen"), "needs ssh-keygen")
+    def test_with_allowed_signers_only_signed_commits_install(self):
+        key = os.path.join(self.tmp, "key")
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", key], check=True)
+        with open(key + ".pub") as f:
+            pub = f.read().strip()
+        signers = os.path.join(self.tmp, "allowed_signers")
+        with open(signers, "w") as f:
+            f.write("# the maintainer\nt@t namespaces=\"git\" %s\n" % pub)
+        env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", SXM_ALLOWED_SIGNERS=signers)
+        run = lambda cmd: subprocess.run(["sh", os.path.join(self.clone, "scripts", "self-update.sh"), cmd], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL, timeout=30).stdout
+        # "two" (pushed in setUp) is not signed: nothing installs.
+        out = run("check")
+        self.assertIn("signed none", out)
+        self.assertTrue(run("apply").startswith("error an update commit is not signed"))
+        self.assertFalse(os.path.exists(os.path.join(self.clone, "new.txt")))
+        # A signed commit on top: still one unsigned one in the range.
+        with open(os.path.join(self.work, "three.txt"), "w") as f:
+            f.write("3\n")
+        self.git(self.work, "add", ".")
+        self.git(self.work, "-c", "gpg.format=ssh", "-c", "user.signingkey=" + key, "commit", "-S", "-qm", "three")
+        self.git(self.work, "push", "-q", self.remote, "main")
+        self.assertIn("signed some", run("check"))
+        self.assertTrue(run("apply").startswith("error"))
+        # The maintainer rewrites nothing; the user installs "two" by hand,
+        # then only the signed "three" is new.
+        self.git(self.clone, "merge", "-q", "--ff-only", "origin/main~1")
+        out = run("check")
+        self.assertIn("signed all", out)
+        self.assertTrue(run("apply").startswith("updated "), out)
+        self.assertTrue(os.path.exists(os.path.join(self.clone, "three.txt")))
+
 
 if __name__ == "__main__":
     unittest.main()

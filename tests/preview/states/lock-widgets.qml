@@ -52,7 +52,13 @@ QtObject {
 
     function run() {
         Config.widgets.instances = [];
-        Config.widgets.approvals = { "org.example.hello": "org.example.hello@1.0.0:network" };
+        // A real approval (with the files' checksum): even an approved
+        // third-party widget stays off the lock screen.
+        Config.widgets.approvals = {};
+        if (Widgets.scanned)
+            Widgets.approve("org.example.hello");
+        else
+            Widgets.scannedChanged.connect(() => Widgets.approve("org.example.hello"));
         Config.widgets.lock = [
             { id: "l1", widget: "org.sxmshell.calendar", slot: "left", style: "glass", opacity: 1, settings: {} },
             { id: "l2", widget: "org.sxmshell.weather", slot: "bottom-left", style: "glass", opacity: 1, settings: {} },

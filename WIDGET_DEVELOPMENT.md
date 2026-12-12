@@ -170,8 +170,11 @@ Item {
 Built-in widgets load directly. A third-party widget's QML is not loaded at all until you open
 **Review** in Settings → Widgets, see its id, authors, folder, entry file, dependencies and
 permissions, and press **Allow this version** twice. The approval is stored as
-`id@version:permissions` in `widgets.approvals`; a new version or a changed permission list does
-not match it, so the widget stops loading and asks again. **Take back** removes the approval.
+`id@version:permissions#checksum` in `widgets.approvals`, where the checksum covers every file
+in the widget's folder (`scripts/widget-catalog.sh`; `.sxm-source` aside). A new version, a
+changed permission list or any changed file does not match it, so the widget stops loading and
+asks again. **Take back** removes the approval. A widget may not contain symbolic links, and a
+manifest line that starts with `#` is ignored.
 
 QML cannot be sandboxed: an allowed widget runs inside the shell with the shell's rights. The
 permissions are what the author declares, shown so you can judge; they are not enforced.

@@ -199,6 +199,7 @@ qs -c sxmshell ipc call wallpaper set ~/Pictures/Wallpapers/dunes.jpg
 - [THEME_GUIDE.md](THEME_GUIDE.md): color roles, presets, importing colors
 - [WIDGET_DEVELOPMENT.md](WIDGET_DEVELOPMENT.md): bar sections, widgets, manifest format
 - [CONTRIBUTING.md](CONTRIBUTING.md): workflow, code style, testing
+- [SECURITY.md](SECURITY.md): reporting a security problem, safe updates and widgets
 
 ## Roadmap
 

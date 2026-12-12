@@ -82,3 +82,18 @@ function formatDuration(seconds) {
 function percent(v) {
     return Math.round(Math.max(0, Math.min(1, v)) * 100) + "%";
 }
+
+// A notification body for Text.StyledText with every <img> taken out, so a
+// message never makes the shell load a picture from the internet (which
+// tells the sender you read it, and from where). Repeated until nothing is
+// left: removing "<img>" from "<<img>img src=…>" would leave a new tag.
+function noImages(html) {
+    var s = String(html || "");
+    for (var i = 0; i < 20; i++) {
+        var t = s.replace(/<\s*img\b[^>]*(>|$)/gi, "");
+        if (t === s)
+            return s;
+        s = t;
+    }
+    return s.replace(/</g, "&lt;");
+}

@@ -10,6 +10,7 @@ import qs.config
 import qs.services
 import qs.themes
 import qs.core
+import "../../core/Utils.js" as U
 
 // One notification. Used for popups and in the control-center history.
 Rectangle {
@@ -191,7 +192,7 @@ Rectangle {
                     Layout.fillWidth: true
                     visible: text !== ""
                     // Bold/italic/links stay; images are never loaded.
-                    text: (root.notification?.body ?? "").replace(/<img[^>]*>/gi, "")
+                    text: U.noImages(root.notification?.body ?? "")
                     textFormat: Text.StyledText
                     wrapMode: Text.Wrap
                     maximumLineCount: root.compact ? 2 : 5

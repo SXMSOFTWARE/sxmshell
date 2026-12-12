@@ -29,6 +29,35 @@ class Mask(unittest.TestCase):
             self.assertNotIn("hunter22", m(line), line)
         self.assertNotIn("abcdefghijklmnop", m("Authorization: Bearer abcdefghijklmnop"))
 
+    def test_named_tokens_and_keys(self):
+        # Fake values in the shapes real ones have.
+        lines = {
+            "access_token=hunter22aa": "hunter22aa",
+            "GITHUB_TOKEN: hunter22bb": "hunter22bb",
+            "x-api-key: hunter22cc": "hunter22cc",
+            '{"refresh_token": "hunter22dd"}': "hunter22dd",
+            "token ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2": "ghp_",
+            "key AKIA" + "ABCDEFGHIJKLMNOP": "AKIAABCD",
+            "sk-ant-" + "abcdefghijklmnop1234": "abcdefghijklmnop1234",
+            "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.SflKxwRJSMeKKF2Q": "SflKxwRJSMeKKF2Q",  # secret-scan: allow
+            "clone https://enes:hunter22ee@github.com/x/y.git": "hunter22ee",  # secret-scan: allow
+            "remote https://hunter22ff@github.com/x/y.git": "hunter22ff",
+        }
+        for line, secret in lines.items():
+            self.assertNotIn(secret, m(line), line)
+        self.assertIn("github.com/x/y.git", m("clone https://enes:hunter22ee@github.com/x/y.git"))  # secret-scan: allow
+
+    def test_private_key_block(self):
+        key = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\nAAAAABG5vbmUAAAAEbm9uZQ\n-----END OPENSSH PRIVATE KEY-----"  # secret-scan: allow
+        out = m("before\n" + key + "\nafter")
+        self.assertNotIn("b3BlbnNzaC1rZXktdjEAAAAA", out)
+        self.assertNotIn("AAAAABG5vbmUAAAAEbm9uZQ", out)
+        self.assertEqual(out, "before\n<private key>\nafter")
+
+    def test_ordinary_words_stay(self):
+        for line in ("author: Enes's cat", "keyboard_layout=tr", "token_count 5", "passed 12 tests"):
+            self.assertEqual(R.mask(line, user="x", host="y", home="/home/x"), line)
+
     def test_addresses(self):
         out = m("from 192.168.1.42 mac aa:bb:cc:dd:ee:ff mail me@example.com v6 fe80::1:2:3:4")
         for bit in ("192.168.1.42", "aa:bb:cc:dd:ee:ff", "me@example.com", "fe80::1:2:3:4"):

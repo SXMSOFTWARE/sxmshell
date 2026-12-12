@@ -601,7 +601,7 @@ class ImageLineKeys(Patched):
         os.makedirs(pre)
         with open(os.path.join(pre, "user.reg"), "w") as f:
             f.write('WINE REGISTRY Version 2\n\n[Software\\\\Image-Line\\\\Registrations] 1\n'
-                    '"Secret"="do-not-show"\n"Other"="x"\n\n[Software\\\\Wine] 1\n')
+                    '"Secret"="do-not-show"\n"Other"="x"\n\n[Software\\\\Wine] 1\n')  # secret-scan: allow
         lines = cel.image_line_keys({"prefix": pre})
         text = "\n".join(lines)
         self.assertIn("HKCU\\Software\\Image-Line\\Registrations (2 değer)", text)

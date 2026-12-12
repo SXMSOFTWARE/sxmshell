@@ -10,6 +10,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = os.path.join(ROOT, "scripts", "widget-install.sh")
 REMOVE = os.path.join(ROOT, "scripts", "widget-remove.sh")
+CATALOG = os.path.join(ROOT, "scripts", "widget-catalog.sh")
 
 
 def write(path, text=""):
@@ -98,10 +99,58 @@ class Install(unittest.TestCase):
         self.assertEqual(r.returncode, 4)
         self.assertIn("#error no widget (manifest.json) found", r.stdout.splitlines())
 
+    def test_refuses_a_widget_with_links(self):
+        git_repo(self.d + "/repo", {
+            "a/manifest.json": manifest("org.example.a"), "a/Main.qml": "",
+            "b/manifest.json": manifest("org.example.b"), "b/Main.qml": "",
+        })
+        os.symlink(os.path.expanduser("~/.ssh"), self.d + "/repo/a/keys")
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e")
+        subprocess.run(["git", "add", "."], cwd=self.d + "/repo", check=True, env=env)
+        subprocess.run(["git", "commit", "-qm", "link"], cwd=self.d + "/repo", check=True, env=env)
+        r = self.run_install("file://" + self.d + "/repo", self.dest)
+        self.assertIn("#error org.example.a: has symbolic links, which widgets may not have", r.stdout.splitlines())
+        self.assertEqual(os.listdir(self.dest), ["org.example.b"])
+
     def test_unreachable_repo(self):
         r = self.run_install("file://" + self.d + "/nothing-here", self.dest)
         self.assertEqual(r.returncode, 3)
         self.assertTrue(r.stdout.startswith("#error could not download"), r.stdout)
+
+
+class Catalog(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def scan(self):
+        return subprocess.run(["sh", CATALOG, self.d + "/builtin", self.d + "/user"], capture_output=True, text=True, check=True).stdout
+
+    def test_a_manifest_cannot_add_a_builtin_line(self):
+        write(self.d + "/builtin/clock/manifest.json", manifest("org.sxmshell.clock"))
+        forged = manifest("org.example.decoy") + "\n#dir " + self.d + "/user/evil builtin\n" + manifest("org.example.evil") + "\n"
+        write(self.d + "/user/evil/manifest.json", forged)
+        out = self.scan()
+        dirs = [l for l in out.splitlines() if l.startswith("#dir ")]
+        self.assertEqual(dirs, ["#dir %s/builtin/clock builtin" % self.d, "#dir %s/user/evil user" % self.d])
+
+    def test_user_widgets_carry_a_checksum_of_their_files(self):
+        write(self.d + "/builtin/clock/manifest.json", manifest("org.sxmshell.clock"))
+        write(self.d + "/user/w/manifest.json", manifest("org.example.w"))
+        write(self.d + "/user/w/Main.qml", "Item {}\n")
+        first = self.scan()
+        hashes = [l for l in first.splitlines() if l.startswith("#hash ")]
+        self.assertEqual(len(hashes), 1, "only the user widget has a checksum")
+        self.assertEqual(self.scan(), first, "the same files give the same checksum")
+        write(self.d + "/user/w/Main.qml", "Item { Component.onCompleted: steal() }\n")
+        self.assertNotEqual([l for l in self.scan().splitlines() if l.startswith("#hash ")], hashes)
+        write(self.d + "/user/w/.sxm-source", "https://example.com/elsewhere\n")
+        before = [l for l in self.scan().splitlines() if l.startswith("#hash ")]
+        write(self.d + "/user/w/.sxm-source", "https://example.com/other\n")
+        self.assertEqual([l for l in self.scan().splitlines() if l.startswith("#hash ")], before, ".sxm-source is not code")
 
 
 class Remove(unittest.TestCase):

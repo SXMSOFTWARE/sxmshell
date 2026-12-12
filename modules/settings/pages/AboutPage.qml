@@ -258,7 +258,7 @@ ColumnLayout {
 
         SettingRow {
             label: I18n.t("Look for updates")
-            description: ShellUpdate.checking ? I18n.t("Looking…") : ShellUpdate.applied !== "" ? I18n.t("Updated (%1)", [ShellUpdate.applied]) : ShellUpdate.state === "available" ? I18n.t("%1 new changes", [ShellUpdate.result.behind]) : ShellUpdate.state === "local-changes" ? I18n.t("An update is there, but files were changed here; update with git yourself") : ShellUpdate.state === "diverged" ? I18n.t("This copy has its own commits; update with git yourself") : ShellUpdate.state === "error" ? I18n.t(ShellUpdate.result.error) : ShellUpdate.checkedAt > 0 ? I18n.t("Up to date") : I18n.t("Not checked yet")
+            description: ShellUpdate.checking ? I18n.t("Looking…") : ShellUpdate.applied !== "" ? I18n.t("Updated (%1)", [ShellUpdate.applied]) : ShellUpdate.state === "available" ? (ShellUpdate.result.official || !Config.shellUpdates.auto ? I18n.t("%1 new changes", [ShellUpdate.result.behind]) : I18n.t("%1 new changes from %2, which is not the official address, so they wait for your click", [ShellUpdate.result.behind, ShellUpdate.result.remote])) : ShellUpdate.state === "unsigned" ? I18n.t("A new change is not signed by a key you trust, so it was not installed") : ShellUpdate.state === "local-changes" ? I18n.t("An update is there, but files were changed here; update with git yourself") : ShellUpdate.state === "diverged" ? I18n.t("This copy has its own commits; update with git yourself") : ShellUpdate.state === "error" ? I18n.t(ShellUpdate.result.error) : ShellUpdate.checkedAt > 0 ? I18n.t("Up to date") : I18n.t("Not checked yet")
             ControlRow {
                 TextButton {
                     objectName: "shellUpdateCheck"

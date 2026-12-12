@@ -37,11 +37,22 @@ KEEP_REPORTS = 5
 # --- hiding what is personal -------------------------------------------------
 
 SECRET_KEYS = r"(?:pass(?:word|wd|phrase)?|psk|token|secret|api[_-]?key|apikey|auth(?:orization)?|cookie|session[_-]?id|private[_-]?key|client[_-]?secret|bearer)"
+# The same names with something in front: access_token, x-api-key, GITHUB_TOKEN.
+SECRET_NAME = r"(?:[A-Za-z0-9]+[_-])*" + SECRET_KEYS
 _RULES = [
+    # A whole private key, however many lines.
+    (re.compile(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\Z)', re.S), '<private key>'),
+    # Tokens with a known shape, however short: GitHub, GitLab, AWS, Google,
+    # Slack, OpenAI/Anthropic, Stripe, JSON web tokens.
+    (re.compile(r'\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{16,}|(?:AKIA|ASIA)[A-Z0-9]{16}'
+                r'|AIza[0-9A-Za-z_-]{30,}|xox[abposr]-[A-Za-z0-9-]{8,}|sk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{12,}'
+                r'|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})'), '<hidden>'),
+    # https://user:password@host and https://token@host: the address stays.  # secret-scan: allow
+    (re.compile(r'(?i)\b([a-z][a-z0-9+.-]*://)[^\s/@"\']+@'), r'\1<hidden>@'),
     (re.compile(r'(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}'), r'\1 <hidden>'),
     # "password": "x"   password=x   token: x   Authorization: Bearer x
-    (re.compile(r'(?i)("?' + SECRET_KEYS + r'"?\s*[:=]\s*)"[^"]*"'), r'\1"<hidden>"'),
-    (re.compile(r'(?i)\b(' + SECRET_KEYS + r')(\s*[:=]\s*)(?!<hidden>)[^\s,;&"\'}]+'), r'\1\2<hidden>'),
+    (re.compile(r'(?i)("?\b' + SECRET_NAME + r'"?\s*[:=]\s*)"[^"]*"'), r'\1"<hidden>"'),
+    (re.compile(r'(?i)\b(' + SECRET_NAME + r')(\s*[:=]\s*)(?!<hidden>)[^\s,;&"\'}]+'), r'\1\2<hidden>'),
     # URLs: keep the address, hide the query (keys, sessions)
     (re.compile(r'(https?://[^\s?#"\']+)\?[^\s"\']*'), r'\1?<hidden>'),
     (re.compile(r'(?i)\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b'), '<email>'),
@@ -257,7 +268,7 @@ SECTIONS = [
 def build(sections=None, **mask_args):
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     out = ["SxMshell bug report, %s" % now,
-           "Passwords, tokens, e-mail/IP/MAC addresses, Wi-Fi names, the user and computer names are hidden.", ""]
+           "Passwords, keys, tokens, e-mail/IP/MAC addresses, Wi-Fi names, the user and computer names are hidden.", ""]
     for title, fn in sections or SECTIONS:
         try:
             body = fn()
@@ -286,11 +297,17 @@ def main(argv):
     if "--stdout" in argv:
         sys.stdout.write(text)
         return 0
-    os.makedirs(OUT_DIR, exist_ok=True)
+    # Only you can read the reports, even on a computer others use too.
+    os.makedirs(OUT_DIR, mode=0o700, exist_ok=True)
+    try:
+        os.chmod(OUT_DIR, 0o700)
+    except OSError:
+        pass
     path = os.path.join(OUT_DIR, "sxmshell-report-%s.txt" % datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
-    with open(path, "w", encoding="utf-8") as f:
+    # Created private (0600), not made private after the text is in it.
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(text)
-    os.chmod(path, 0o600)
     prune(OUT_DIR, KEEP_REPORTS)
     copied = 0
     if "--no-copy" not in argv and have("wl-copy"):

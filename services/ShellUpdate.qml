@@ -9,8 +9,11 @@ import "../core/SelfUpdate.js" as SU
 
 // The shell's own updates from its git checkout: looked for every few
 // hours (Settings -> About) and, with Config.shellUpdates.auto, installed
-// by themselves (fast-forward only), then the shell reloads. Without it,
-// one click in Settings installs them.
+// by themselves (fast-forward only, from the project's own repository
+// only), then the shell reloads. Without it, or from another address, one
+// click in Settings installs them. A change that is not signed by a key in
+// ~/.config/sxmshell/allowed_signers (when that file is there) never
+// installs (scripts/self-update.sh, SECURITY.md).
 Singleton {
     id: root
 
@@ -22,6 +25,7 @@ Singleton {
     property real checkedAt: 0
     property string applied: ""
     property bool _told: false
+    property bool _toldUnsigned: false
 
     // Called at login: the timers below then look for updates.
     function start() {
@@ -71,6 +75,9 @@ Singleton {
                 root.checking = false;
                 if (SU.autoApply(root.result, Config.shellUpdates.auto)) {
                     root.apply();
+                } else if (root.state === "unsigned" && !root._toldUnsigned) {
+                    root._toldUnsigned = true;
+                    Quickshell.execDetached(["notify-send", "-a", "SxMshell", "-u", "critical", "-i", "dialog-warning", I18n.t("SxMshell update not installed"), I18n.t("A new change is not signed by a key you trust. Settings → About")]);
                 } else if (root.available && !root._told) {
                     root._told = true;
                     Quickshell.execDetached(["notify-send", "-a", "SxMshell", "-i", "system-software-update", I18n.t("SxMshell update available"), I18n.t("%1 changes. Settings → About → Update", [root.result.behind])]);

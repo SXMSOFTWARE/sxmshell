@@ -1420,6 +1420,26 @@ test("Widgets.js loads", () => assert.ok(!WG.__error, WG.__error));
     });
 }
 
+test("Widgets.parseCatalog: \"builtin\" counts only inside the built-in folder", () => {
+    const m = id => JSON.stringify({ id: id, name: "W", version: "1.0.0", entry: "Main.qml", sxmshell: ">=0.1.0" });
+    const out = "#dir /shell/modules/widgets/clock builtin\n" + m("org.sxmshell.clock") +
+        "\n#dir /home/u/.local/share/sxmshell/widgets/evil builtin\n" + m("org.example.evil") +
+        "\n#dir /shell/modules/widgets/../../home/u/x builtin\n" + m("org.example.x") +
+        "\n#dir /home/u/.local/share/sxmshell/widgets/ok user\n#hash 0123456789abcdef0123\n" + m("org.example.ok") + "\n";
+    const c = plain(WG.parseCatalog(out, "0.1.0", "/shell/modules/widgets"));
+    assert.deepStrictEqual(c.map(e => [e.id, e.builtIn]), [["org.sxmshell.clock", true], ["org.example.evil", false], ["org.example.x", false], ["org.example.ok", false]]);
+    assert.strictEqual(c[3].hash, "0123456789abcdef0123");
+    assert.deepStrictEqual(c[3].errors, []);
+});
+
+test("Widgets.mayRun: changed files ask again, even with the same version", () => {
+    const m = { id: "org.example.notes", version: "1.2.0", permissions: [] };
+    const approvals = { "org.example.notes": WG.approvalKey(m, "aaaa") };
+    assert.strictEqual(WG.mayRun(m, false, approvals, "aaaa"), true);
+    assert.strictEqual(WG.mayRun(m, false, approvals, "bbbb"), false);
+    assert.strictEqual(WG.mayRun(m, false, { "org.example.notes": WG.approvalKey(m) }, "aaaa"), false, "an approval from before checksums asks once more");
+});
+
 test("Widgets.parseCatalog: a third-party widget cannot take a built-in id", () => {
     const m = JSON.stringify({ id: "org.sxmshell.clock", name: "Clock", version: "0.1.0", entry: "Clock.qml", sxmshell: ">=0.1.0" });
     const c = plain(WG.parseCatalog("#dir /shell/clock builtin\n" + m + "\n#dir /home/u/w/fake user\n" + m + "\n", "0.1.0"));
@@ -2826,11 +2846,17 @@ test("self update states", () => {
     assert.strictEqual(e.error, "not a git checkout");
 });
 test("self update: what installs by itself, and its notification", () => {
-    const avail = SU.parse("behind 2\nahead 0\ndirty 0\n");
+    const avail = SU.parse("official 1\nbehind 2\nahead 0\ndirty 0\n");
     assert.ok(SU.autoApply(avail, true));
     assert.ok(!SU.autoApply(avail, false));
-    assert.ok(!SU.autoApply(SU.parse("behind 2\ndirty 1\n"), true));
-    assert.ok(!SU.autoApply(SU.parse("behind 2\nahead 1\n"), true));
+    assert.ok(!SU.autoApply(SU.parse("official 0\nbehind 2\nahead 0\ndirty 0\n"), true), "another address waits for a click");
+    assert.ok(!SU.autoApply(SU.parse("behind 2\nahead 0\ndirty 0\n"), true), "no address said: not the official one");
+    assert.ok(!SU.autoApply(SU.parse("official 1\nbehind 2\ndirty 1\n"), true));
+    assert.ok(!SU.autoApply(SU.parse("official 1\nbehind 2\nahead 1\n"), true));
+    assert.ok(!SU.autoApply(SU.parse("official 1\nsigned some\nbehind 2\n"), true), "an unsigned commit is never installed");
+    assert.strictEqual(SU.state(SU.parse("official 1\nsigned none\nbehind 2\n")), "unsigned");
+    assert.strictEqual(SU.state(SU.parse("official 1\nsigned all\nbehind 2\n")), "available");
+    assert.strictEqual(SU.parse("remote https://github.com/SXMSOFTWARE/sxmshell.git\n").remote, "https://github.com/SXMSOFTWARE/sxmshell.git");
     assert.ok(!SU.autoApply(SU.parse("error no upstream branch\n"), true));
     assert.ok(!SU.autoApply(SU.parse("behind 0\n"), true));
     assert.strictEqual(SU.appliedBody("a..b", ["One", "Two"]), "· One\n· Two");
@@ -3503,6 +3529,16 @@ test("cat widget: manifest is valid, starts bare, and its settings have Turkish 
     const tr = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "i18n", "tr.json"), "utf8"));
     for (const s of m.settings)
         assert.ok(tr[s.label], "no Turkish for " + s.label);
+});
+
+test("Utils.noImages: no picture from a notification is ever loaded", () => {
+    assert.strictEqual(U.noImages("hi <b>there</b>"), "hi <b>there</b>");
+    assert.strictEqual(U.noImages('a<img src="https://t.example/p.gif">b'), "ab");
+    assert.strictEqual(U.noImages('<IMG\nSRC="https://t.example/p">x'), "x");
+    assert.ok(!/<\s*img/i.test(U.noImages('<<img>img src="https://t.example/p">')));
+    assert.ok(!/<\s*img/i.test(U.noImages('<im<img>g src="https://t.example/p">')));
+    assert.ok(!/<\s*img/i.test(U.noImages('x <img src="https://t.example/p"')));
+    assert.ok(!/<\s*img/i.test(U.noImages('< img src=x>')));
 });
 
 console.log(`${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

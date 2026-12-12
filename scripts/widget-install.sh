@@ -60,6 +60,12 @@ for src in "$@"; do
         continue
         ;;
     esac
+    # A link could point anywhere on this computer (~/.ssh, say) and change
+    # what the widget is without changing its files.
+    if [ -n "$(find "$src" -type l -print -quit)" ]; then
+        echo "#error $id: has symbolic links, which widgets may not have"
+        continue
+    fi
     if [ -e "$dest/$id" ] && [ "$update" = 0 ]; then
         echo "#error $id: already installed"
         continue

@@ -69,15 +69,17 @@ function validate(m, shellVersion) {
     return errors;
 }
 
-// What the user approves: this id, this version, these permissions.
-function approvalKey(m) {
-    return m.id + "@" + m.version + ":" + (m.permissions || []).slice().sort().join(",");
+// What the user approves: this id, this version, these permissions and,
+// for an installed widget, a checksum of its files (scripts/widget-catalog.sh):
+// code that changed under the same version number asks again.
+function approvalKey(m, hash) {
+    return m.id + "@" + m.version + ":" + (m.permissions || []).slice().sort().join(",") + (hash ? "#" + hash : "");
 }
 
-function mayRun(m, builtIn, approvals) {
+function mayRun(m, builtIn, approvals, hash) {
     if (builtIn)
         return true;
-    return !!approvals && approvals[m.id] === approvalKey(m);
+    return !!approvals && approvals[m.id] === approvalKey(m, hash);
 }
 
 function settingsFor(m, own) {
@@ -188,15 +190,27 @@ function place(r, screenW, screenH) {
 }
 
 // Output of the catalog scan: "#dir <path> builtin|user" then the manifest.
-function parseCatalog(out, shellVersion) {
+// builtinRoot: the folder built-in widgets live in. An entry marked
+// "builtin" anywhere else is treated as a third-party one, so nothing that a
+// scan printed by mistake can skip the approval.
+function parseCatalog(out, shellVersion, builtinRoot) {
     const list = [];
     const parts = String(out || "").split(/^#dir /m).filter(p => p.trim() !== "");
+    const root = builtinRoot ? String(builtinRoot).replace(/\/+$/, "") + "/" : "";
     for (const part of parts) {
         const nl = part.indexOf("\n");
         const head = (nl < 0 ? part : part.slice(0, nl)).trim();
-        const body = nl < 0 ? "" : part.slice(nl + 1);
+        let body = nl < 0 ? "" : part.slice(nl + 1);
+        let hash = "";
+        const hm = /^#hash ([0-9a-f]{16,128})\n/.exec(body);
+        if (hm) {
+            hash = hm[1];
+            body = body.slice(hm[0].length);
+        }
         const sp = head.lastIndexOf(" ");
-        const dir = head.slice(0, sp), origin = head.slice(sp + 1);
+        const dir = head.slice(0, sp);
+        const origin = head.slice(sp + 1);
+        const builtIn = origin === "builtin" && (!root || (dir.indexOf(root) === 0 && dir.indexOf("/..") < 0 && dir.slice(root.length).indexOf("/") < 0));
         let manifest = null;
         try {
             manifest = JSON.parse(body);
@@ -209,7 +223,8 @@ function parseCatalog(out, shellVersion) {
             id: manifest && typeof manifest.id === "string" ? manifest.id : "",
             manifest: manifest,
             dir: dir,
-            builtIn: origin === "builtin",
+            builtIn: builtIn,
+            hash: builtIn ? "" : hash,
             errors: errors
         });
     }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks before committing; CI runs the same steps.
-#   1. shellcheck on every shell script
+#   1. shellcheck on every shell script, and no keys or passwords in the
+#      tracked files (scripts/dev/secret-scan.py)
 #   2. Unit tests: the JS colour engine / helpers (Node) and every
 #      tests/*_test.py (the installer, the terminal cat, the live wallpaper,
 #      the widget store, record/OCR tools, the Hyprland Lua module, ...)
@@ -47,6 +48,9 @@ if [ "${SXM_QMLLINT:-0}" = 1 ]; then
     [ -n "$qmllint" ] || { echo "lint: qmllint not found" >&2; exit 1; }
     git ls-files -z '*.qml' ':!tests/' | xargs -0 "$qmllint"
 fi
+
+step "secrets"
+python3 scripts/dev/secret-scan.py
 
 step "unit tests (Node)"
 node tests/unit.test.js

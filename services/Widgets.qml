@@ -11,7 +11,8 @@ import "../core/Widgets.js" as W
 // SxMwidgets: the catalog (built-in widgets in modules/widgets, the user's
 // in ~/.local/share/sxmshell/widgets) and the instances on the desktop.
 // Third-party widgets never load until approve() records the exact id,
-// version and permissions; a new version or permission asks again.
+// version, permissions and a checksum of the widget's files; a new version,
+// permission or any changed file asks again.
 Singleton {
     id: root
 
@@ -37,7 +38,7 @@ Singleton {
     }
     // May this catalog entry's code run?
     function mayRun(e) {
-        return !!e && e.errors.length === 0 && W.mayRun(e.manifest, e.builtIn, Config.widgets.approvals);
+        return !!e && e.errors.length === 0 && W.mayRun(e.manifest, e.builtIn, Config.widgets.approvals, e.hash);
     }
     function source(e) {
         return mayRun(e) ? "file://" + e.dir + "/" + e.manifest.entry : "";
@@ -52,7 +53,7 @@ Singleton {
         if (!e || e.builtIn || e.errors.length)
             return;
         const a = Object.assign({}, Config.widgets.approvals);
-        a[widgetId] = W.approvalKey(e.manifest);
+        a[widgetId] = W.approvalKey(e.manifest, e.hash);
         Config.widgets.approvals = a;
     }
     function revoke(widgetId) {
@@ -267,7 +268,7 @@ Singleton {
         command: ["sh", Paths.script("widget-catalog.sh"), Paths.shellDir + "/modules/widgets", root.userDir]
         stdout: StdioCollector {
             onStreamFinished: {
-                root.catalog = W.parseCatalog(text, root.version);
+                root.catalog = W.parseCatalog(text, root.version, Paths.shellDir + "/modules/widgets");
                 root.scanned = true;
             }
         }

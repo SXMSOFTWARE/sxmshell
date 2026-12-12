@@ -26,10 +26,17 @@ Singleton {
     readonly property string portOwner: P.portOwner(health)
     readonly property string fixCommand: problem === "firewall" ? P.firewallCommand(health.firewall) : ""
 
+    // kdeconnect-cli -l waits two seconds for phones to answer, and D-Bus
+    // talks often while a phone is connected, so a running list is left to
+    // finish (a new one would kill it every time) and runs once more after.
+    property bool _listAgain: false
     function refresh() {
         if (!Config.phone.enabled)
             return;
-        lister.running = false;
+        if (lister.running) {
+            _listAgain = true;
+            return;
+        }
         lister.running = true;
     }
     function _run(args) {
@@ -173,6 +180,12 @@ Singleton {
                 const r = P.parse(text);
                 root.available = r.available;
                 root.devices = r.devices;
+            }
+        }
+        onExited: {
+            if (root._listAgain) {
+                root._listAgain = false;
+                Qt.callLater(root.refresh);
             }
         }
     }

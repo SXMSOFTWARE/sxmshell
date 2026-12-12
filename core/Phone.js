@@ -29,9 +29,15 @@ function parse(text) {
 
 // The device the shell shows: the chosen one if it is there, else the
 // first paired and reachable one.
+// The chosen device while it is connected; otherwise a connected one, so an
+// old entry of the same phone (KDE Connect gives a reinstalled app a new id)
+// does not hide the phone that is really there.
 function pick(devices, chosen) {
     const list = devices || [];
-    return list.find(d => d.id === chosen) || list.find(d => d.paired && d.reachable) || list.find(d => d.paired) || null;
+    const mine = list.find(d => d.id === chosen);
+    if (mine && mine.paired && mine.reachable)
+        return mine;
+    return list.find(d => d.paired && d.reachable) || mine || list.find(d => d.paired) || null;
 }
 
 function batteryIcon(charge, charging) {

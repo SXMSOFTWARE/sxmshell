@@ -2741,7 +2741,10 @@ test("phone devices: reachable paired first, battery read", () => {
     assert.strictEqual(r.devices[0].charge, 85);
     assert.ok(r.devices[0].charging);
     assert.strictEqual(r.devices[1].charge, -1);
-    assert.strictEqual(PH.pick(r.devices, "bbb").id, "bbb");
+    assert.strictEqual(PH.pick(r.devices, "aaa_1").id, "aaa_1");
+    // A chosen device that is offline gives way to the one that is connected.
+    assert.strictEqual(PH.pick(r.devices, "bbb").id, "aaa_1");
+    assert.strictEqual(PH.pick(r.devices.filter(d => d.id === "bbb"), "bbb").id, "bbb");
     assert.strictEqual(PH.pick(r.devices, "gone").id, "aaa_1");
     assert.strictEqual(PH.pick([], ""), null);
     assert.ok(!PH.parse("nodaemon\n").available);

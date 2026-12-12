@@ -296,6 +296,11 @@ needs a run on Hyprland.
   default output's monitor through pipewire-pulse first and PipeWire's own
   capture second, switches when sound plays but no levels come in, starts
   again if it stops, and follows a new default output (headphones, HDMI).
+- The phone link sees a connected phone with today's KDE Connect, whose
+  device lines end in "via <address>" after the state; a phone that
+  KDE Connect lists as available shows even if its line cannot be read, a
+  chosen phone that is offline gives way to the one that is connected, and
+  a device list in progress is no longer cut off by the next D-Bus signal.
 - The phone link shows a connected phone as connected on a Turkish (or any
   non-English) desktop: kdeconnect-cli translates the device state, so the
   shell now asks it for English and also trusts its list of available

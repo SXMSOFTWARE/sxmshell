@@ -101,12 +101,24 @@ esac
 command -v kdeconnect-cli >/dev/null || { echo nodaemon; exit 0; }
 case $cmd in
     list)
-        # The state in brackets is translated ("(eşleşmiş ve erişilebilir)"
-        # in Turkish), so ask for English and also trust -a, whose ids are
-        # paired and reachable devices in any language.
+        # A line reads "- Name: id (paired and reachable) via 192.168.1.5";
+        # newer kdeconnect-cli adds the "via" part after the brackets. The
+        # state is translated ("(eşleşmiş ve erişilebilir)" in Turkish), so
+        # ask for English and also trust -a, whose ids are paired and
+        # reachable devices in any language.
         out=$(LANGUAGE=en_US:en kdeconnect-cli -l 2>/dev/null) || { echo nodaemon; exit 0; }
-        avail=" $(kdeconnect-cli -a --id-only 2>/dev/null | tr -s '[:space:]' ' ') "
-        printf '%s\n' "$out" | sed -n 's/^- \(.*\): \([A-Za-z0-9_-]*\) (\(.*\))$/\2\t\1\t\3/p' | while IFS="$(printf '\t')" read -r id name state; do
+        # A phone that -a lists but whose -l line did not read still shows.
+        tab=$(printf '\t')
+        avail_names=$(kdeconnect-cli -a --id-name-only 2>/dev/null)
+        avail=" $(printf '%s\n' "$avail_names" | cut -d' ' -f1 | tr -s '[:space:]' ' ') "
+        rows=$(printf '%s\n' "$out" | sed -n 's/^- \(.*\): \([A-Za-z0-9_-]*\) (\([^)]*\)).*$/\2\t\1\t\3/p')
+        extra=$(printf '%s\n' "$avail_names" | while read -r aid aname; do
+            [ -n "$aid" ] || continue
+            case "$tab$(printf '%s\n' "$rows" | cut -f1 | tr '\n' "$tab")" in *"$tab$aid$tab"*) continue ;; esac
+            printf '%s\t%s\tpaired and reachable\n' "$aid" "${aname:-$aid}"
+        done)
+        printf '%s\n%s\n' "$rows" "$extra" | while IFS="$(printf '\t')" read -r id name state; do
+            [ -n "$id" ] || continue
             paired=0 reachable=0 charge=-1 charging=0
             case $state in *paired*) paired=1 ;; esac
             case $state in *reachable*) reachable=1 ;; esac

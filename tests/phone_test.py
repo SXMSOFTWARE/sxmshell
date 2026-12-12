@@ -163,8 +163,8 @@ class Phone(unittest.TestCase):
         self.tool("gdbus", "exit 1")
         self.tool("kdeconnect-cli", """case "$*" in
   *--id-only*) exit 0 ;;
-  -l) case $LANGUAGE in en*) echo '- Enes Telefon: 4d1a9c (paired and reachable)' ;;
-      *) echo '- Enes Telefon: 4d1a9c (eşleşmiş ve erişilebilir)' ;; esac ;;
+  -l) case $LANGUAGE in en*) echo '- Enes Telefon: 4d1a9c (paired and reachable) via 192.168.1.5' ;;
+      *) echo '- Enes Telefon: 4d1a9c (eşleşmiş ve erişilebilir) 192.168.1.5 üzerinden' ;; esac ;;
 esac""")
         self.assertEqual(self.devices(), [["dev", "4d1a9c", "Enes Telefon", "1", "1", "-1", "0"]])
 
@@ -172,12 +172,31 @@ esac""")
         # Even if the state stays translated, -a --id-only lists the phone.
         self.tool("gdbus", "exit 1")
         self.tool("kdeconnect-cli", """case "$*" in
-  *--id-only*) echo 4d1a9c ;;
-  -l) echo '- Enes Telefon: 4d1a9c (eşleşmiş ve erişilebilir)'
+  *--id-name-only*) echo 4d1a9c Enes Telefon ;;
+  -l) echo '- Enes Telefon: 4d1a9c (eşleşmiş ve erişilebilir) 192.168.1.5 üzerinden'
       echo '- Tablet: 77aa (eşleşmiş)' ;;
 esac""")
         self.assertEqual(self.devices(), [["dev", "4d1a9c", "Enes Telefon", "1", "1", "-1", "0"],
                                           ["dev", "77aa", "Tablet", "0", "0", "-1", "0"]])
+
+    def test_list_reads_lines_that_say_how_the_phone_is_connected(self):
+        # kdeconnect-cli since 24.x: "(paired and reachable) via <address>".
+        self.tool("gdbus", "exit 1")
+        self.tool("kdeconnect-cli", """case "$*" in
+  *--id-only*) exit 0 ;;
+  -l) echo '- Redmi Note 12: _3f2a_91c0_ (paired and reachable) via 192.168.1.5'
+      echo '- Eski: 77aa (paired)' ;;
+esac""")
+        self.assertEqual(self.devices(), [["dev", "_3f2a_91c0_", "Redmi Note 12", "1", "1", "-1", "0"],
+                                          ["dev", "77aa", "Eski", "1", "0", "-1", "0"]])
+
+    def test_list_shows_an_available_phone_whose_line_did_not_read(self):
+        self.tool("gdbus", "exit 1")
+        self.tool("kdeconnect-cli", """case "$*" in
+  *--id-name-only*) echo '9b9b Enes Telefon' ;;
+  -l) echo 'Something new: 9b9b [whatever]' ;;
+esac""")
+        self.assertEqual(self.devices(), [["dev", "9b9b", "Enes Telefon", "1", "1", "-1", "0"]])
 
 if __name__ == "__main__":
     unittest.main()

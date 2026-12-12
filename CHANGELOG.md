@@ -50,12 +50,15 @@ needs a run on Hyprland.
   was not enabled" at every start. Real MIDI devices are left alone.
 - SxMcellar: see-through windows (drag images, the splash) without black
   boxes on XWayland: a small shim (`scripts/cellar/noshape.c`, built once
-  with the system C compiler) drops the bounding shape Wine cuts out of
-  them. Settings → No black boxes on see-through windows.
+  with the system C compiler) drops the cut-outs Wine makes in them. Empty
+  and one-rectangle shapes still go through: that is how Wine hides a
+  window, and dropping them showed a white panel. Settings → No black boxes
+  on see-through windows.
 - SxMcellar: sign-in links come back to the program. Link schemes a
   cellar's programs register (FL Studio's return from "Sign in and
   unlock") get a hidden launcher entry, so the browser hands them to the
-  cellar instead of showing a "no app" page. Settings → Open sign-in
+  cellar instead of showing a "no app" page. A scheme a program registers
+  while it runs is picked up within a minute. Settings → Open sign-in
   links here; listed in the diagnostics.
 - SxMcellar: importing an FL Studio license file shows where FL Studio 20.9
   and later want it: Help → Unlock FL Studio → Unlock with file.

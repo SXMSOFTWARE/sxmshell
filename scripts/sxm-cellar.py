@@ -3354,7 +3354,16 @@ def cmd_watch_blank(a, sleep=time.sleep, now=time.monotonic, limit=12 * 3600):
     hide = not (cfg.get("options") or {}).get("showBlank")
     xs = xsync() if not (cfg.get("options") or {}).get("noWindowSync") else None
     last, sent, log = {}, {}, sync_logger(cfg)
+    links_at = now()
     while now() - start < limit:
+        # A program may register its link scheme only when it starts a
+        # browser sign-in, and Wine writes that to its file every 30 s.
+        if now() - links_at >= 15:
+            links_at = now()
+            try:
+                sync_url_handlers(load_cellar(cfg["id"]))
+            except Exception:  # noqa: BLE001 - a link entry must not stop the watcher
+                pass
         pids = {p["pid"] for p in wine_processes(cfg, apps_only=True) if p["name"].lower() == exe}
         if not pids:
             gone += 1

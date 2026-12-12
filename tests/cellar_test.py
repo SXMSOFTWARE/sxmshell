@@ -612,6 +612,19 @@ class BlankWindows(Patched):
         self.assertEqual(told, [(5, (22, 62, 931, 924, 0))] * 2)
 
 
+    def test_link_schemes_picked_up_while_running(self):
+        t = [0.0]
+        runs = [True] * 30 + [False] * 50
+        self.patch("load_cellar", lambda _c: {"id": "fl", "prefix": "/p", "options": {"showBlank": True,
+                                                                                    "noWindowSync": True}})
+        self.patch("wine_processes", lambda cfg, apps_only=False: [{"pid": 7, "name": "FL64.exe"}] if runs.pop(0) else [])
+        self.patch("sync_logger", lambda cfg: None)
+        synced = []
+        self.patch("sync_url_handlers", lambda cfg: synced.append(cfg["id"]))
+        cel.cmd_watch_blank({"cellar": "fl", "exe": "FL64.exe"}, sleep=lambda d: t.__setitem__(0, t[0] + d),
+                            now=lambda: t[0], limit=600)
+        self.assertGreaterEqual(len(synced), 3)
+
 class WindowSync(Patched):
     def test_tells_wine_once_a_window_stays_put(self):
         told, logged = [], []
@@ -847,7 +860,7 @@ class NoShape(Patched):
         out = cel.noshape_lib(self.cfg())
         self.assertTrue(out and os.path.isfile(out))
         nm = subprocess.run(["nm", "-D", out], capture_output=True, text=True).stdout if cel.which("nm") else ""
-        for name in ("XShapeCombineMask", "XShapeCombineRectangles", "XShapeCombineRegion", "XShapeCombineShape"):
+        for name in ("XShapeCombineMask", "XShapeCombineRectangles"):
             if nm:
                 self.assertIn(name, nm)
         self.patch("subprocess", None)  # a second call must not build again

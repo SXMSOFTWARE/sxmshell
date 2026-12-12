@@ -1,11 +1,16 @@
 /*
  * SxMcellar: Wine windows without a bounding shape on XWayland.
  *
- * Wine cuts a shape mask out of a see-through (layered) window, such as
- * FL Studio's drag images and splash screen. XWayland draws the cut-out
- * parts black, so those windows got black boxes around them. Loaded with
- * LD_PRELOAD into the cellar's Wine, this drops bounding-shape requests;
- * clip and input shapes go through unchanged.
+ * Wine cuts a shape out of a see-through (layered) window, such as FL
+ * Studio's drag images and splash screen. XWayland draws the cut-out parts
+ * black, so those windows got black boxes around them. Loaded with
+ * LD_PRELOAD into the cellar's Wine, this drops those cut-outs: bounding
+ * shapes of more than one rectangle, and bounding masks.
+ *
+ * An empty shape is how Wine hides a window (an empty window region), and
+ * a mask of None or a single rectangle only resets or trims one; those go
+ * through, or a hidden window shows up as a white panel. Clip and input
+ * shapes always go through.
  *
  * Built on first use with the system C compiler; needs no X headers.
  */
@@ -19,13 +24,11 @@ typedef unsigned long XID;
 
 typedef void (*mask_fn)(Display *, XID, int, int, int, XID, int);
 typedef void (*rects_fn)(Display *, XID, int, int, int, void *, int, int, int);
-typedef void (*region_fn)(Display *, XID, int, int, int, void *, int);
-typedef void (*shape_fn)(Display *, XID, int, int, int, XID, int, int);
 
 void XShapeCombineMask(Display *dpy, XID win, int kind, int x, int y, XID src, int op)
 {
     static mask_fn real;
-    if (kind == SHAPE_BOUNDING)
+    if (kind == SHAPE_BOUNDING && src != 0)
         return;
     if (!real)
         real = (mask_fn)dlsym(RTLD_NEXT, "XShapeCombineMask");
@@ -36,32 +39,10 @@ void XShapeCombineMask(Display *dpy, XID win, int kind, int x, int y, XID src, i
 void XShapeCombineRectangles(Display *dpy, XID win, int kind, int x, int y, void *rects, int n, int op, int order)
 {
     static rects_fn real;
-    if (kind == SHAPE_BOUNDING)
+    if (kind == SHAPE_BOUNDING && n > 1)
         return;
     if (!real)
         real = (rects_fn)dlsym(RTLD_NEXT, "XShapeCombineRectangles");
     if (real)
         real(dpy, win, kind, x, y, rects, n, op, order);
-}
-
-void XShapeCombineRegion(Display *dpy, XID win, int kind, int x, int y, void *region, int op)
-{
-    static region_fn real;
-    if (kind == SHAPE_BOUNDING)
-        return;
-    if (!real)
-        real = (region_fn)dlsym(RTLD_NEXT, "XShapeCombineRegion");
-    if (real)
-        real(dpy, win, kind, x, y, region, op);
-}
-
-void XShapeCombineShape(Display *dpy, XID win, int kind, int x, int y, XID src, int src_kind, int op)
-{
-    static shape_fn real;
-    if (kind == SHAPE_BOUNDING)
-        return;
-    if (!real)
-        real = (shape_fn)dlsym(RTLD_NEXT, "XShapeCombineShape");
-    if (real)
-        real(dpy, win, kind, x, y, src, src_kind, op);
 }

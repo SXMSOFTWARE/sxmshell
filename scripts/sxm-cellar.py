@@ -922,6 +922,10 @@ def load_cellar(cid):
     cfg.setdefault("programs", [])
     cfg.setdefault("env", {})
     cfg.setdefault("options", {})
+    # "auto" was a short-lived virtual desktop size; it did not help the
+    # clicks and showed FL Studio's empty window, so it means off now.
+    if cfg["options"].get("virtualDesktop") == "auto":
+        cfg["options"]["virtualDesktop"] = ""
     cfg["prefix"] = cfg.get("prefix") or os.path.join(d, "prefix")
     return cfg
 
@@ -1613,40 +1617,6 @@ def cmd_kill(a):
 
 # ==================================================================== run
 
-def pick_monitor(monitors):
-    """WxH free on the focused monitor in logical pixels, from hyprctl -j
-    monitors: the screen less what the bar and the dock keep for themselves."""
-    mons = [m for m in monitors or [] if isinstance(m, dict) and m.get("width") and m.get("height")]
-    if not mons:
-        return None
-    m = next((m for m in mons if m.get("focused")), mons[0])
-    scale = m.get("scale") or 1
-    try:
-        scale = float(scale) if float(scale) > 0 else 1.0
-    except (TypeError, ValueError):
-        scale = 1.0
-    w, h = int(m["width"]), int(m["height"])
-    if m.get("transform") in (1, 3, 5, 7):
-        w, h = h, w
-    w, h = round(w / scale), round(h / scale)
-    res = m.get("reserved") or [0, 0, 0, 0]
-    if isinstance(res, list) and len(res) == 4 and all(isinstance(v, (int, float)) for v in res):
-        w, h = w - int(res[0]) - int(res[2]), h - int(res[1]) - int(res[3])
-    if w < 640 or h < 480:
-        return None
-    return "%dx%d" % (w, h)
-
-
-def monitor_size():
-    """Free size of the focused monitor, for an automatic virtual desktop."""
-    if not which("hyprctl") or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-        return None
-    try:
-        return pick_monitor(json.loads(_out(["hyprctl", "-j", "monitors"]) or "[]"))
-    except ValueError:
-        return None
-
-
 def launch(cfg, argv, cwd, label, env_extra=None, wrap=True):
     """Start a Wine command in the background, output in a log file."""
     runner = find_runner(cfg.get("runner"))
@@ -1654,8 +1624,6 @@ def launch(cfg, argv, cwd, label, env_extra=None, wrap=True):
     opts = cfg.get("options", {})
     cmd = [runner["wine"]] + argv
     vd = opts.get("virtualDesktop") or ""
-    if vd == "auto":
-        vd = monitor_size() or ""
     if vd and re.match(r"^\d{3,5}x\d{3,5}$", vd) and wrap:
         cmd = [runner["wine"], "explorer", "/desktop=sxmcellar-%s,%s" % (cfg["id"], vd)] + argv
     if wrap and opts.get("mangohud") and which("mangohud"):
@@ -2006,7 +1974,7 @@ def cmd_set(a):
                  "showBlank", "noWindowSync"):
         if key == "debug" and value not in DEBUG_LEVELS:
             raise Fail("Unknown log level", str(value))
-        if key == "virtualDesktop" and value and value != "auto" and not re.match(r"^\d{3,5}x\d{3,5}$", str(value)):
+        if key == "virtualDesktop" and value and not re.match(r"^\d{3,5}x\d{3,5}$", str(value)):
             raise Fail("A size like 1920x1080")
         cfg["options"][key] = value
         save_cellar(cfg)

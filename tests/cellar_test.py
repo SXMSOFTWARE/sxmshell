@@ -677,35 +677,13 @@ class XWindows(Patched):
 
 
 class VirtualDesktop(Patched):
-    MONS = [{"name": "DP-1", "width": 1920, "height": 1080, "scale": 1, "focused": False, "reserved": [0, 40, 0, 60]},
-            {"name": "HDMI-A-1", "width": 2560, "height": 1440, "scale": 1.25, "focused": True,
-             "reserved": [0, 40, 0, 0]}]
-
-    def test_free_part_of_the_focused_monitor(self):
-        self.assertEqual(cel.pick_monitor(self.MONS), "2048x1112")
-        one = [dict(self.MONS[0], focused=True)]
-        self.assertEqual(cel.pick_monitor(one), "1920x980")
-        self.assertEqual(cel.pick_monitor([dict(one[0], transform=1, reserved=None)]), "1080x1920")
-        self.assertIsNone(cel.pick_monitor([]))
-
-    def test_auto_wraps_in_explorer_desktop(self):
-        self.patch("find_runner", lambda _r: {"wine": "/w", "wineserver": "/ws", "bin": "/b"})
-        self.patch("monitor_size", lambda: "1920x980")
-        self.patch("LOGS", self.tmp)
-        seen = []
-
-        class P:
-            pid = 1
-
-        self.patch("subprocess", type("S", (), {"Popen": staticmethod(lambda cmd, **k: seen.append(cmd) or P()),
-                                                 "DEVNULL": None, "STDOUT": None}))
-        self.patch("save_cellar", lambda cfg: None)
-        cfg = {"id": "fl", "prefix": self.tmp, "options": {"virtualDesktop": "auto"}, "env": {}}
-        cel.launch(cfg, ["fl.exe"], self.tmp, "fl")
-        self.assertEqual(seen[0][:3], ["/w", "explorer", "/desktop=sxmcellar-fl,1920x980"])
-        self.patch("monitor_size", lambda: None)
-        cel.launch(cfg, ["fl.exe"], self.tmp, "fl")
-        self.assertEqual(seen[1], ["/w", "fl.exe"])
+    def test_old_auto_means_off(self):
+        self.patch("CELLARS", self.tmp)
+        d = cel.cellar_dir("vd")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "cellar.json"), "w") as f:
+            json.dump({"options": {"virtualDesktop": "auto"}}, f)
+        self.assertEqual(cel.load_cellar("vd")["options"]["virtualDesktop"], "")
 
 
 class Errors(Patched):

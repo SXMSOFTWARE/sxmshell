@@ -908,7 +908,7 @@
     "Programs": "Programlar",
     "Programs are running in this cellar. Changes are saved now, but a running program may only see them after a restart.": "Bu mahzende programlar çalışıyor. Değişiklikler şimdi kaydedilir, ama çalışan bir program onları ancak yeniden başlayınca görebilir.",
     "Programs in this cellar are stopped when it changes": "Değiştirildiğinde bu mahzendeki programlar durdurulur",
-    "Programs open inside one window: auto fits the free part of your screen, or type a size like 1920x1080. Empty for normal windows.": "Programlar tek bir pencerede açılır: auto ekranın boş kısmına uyar ya da 1920x1080 gibi bir boyut yazın. Normal pencereler için boş bırakın.",
+    "Programs open inside one window of this size, like 1920x1080. Empty for normal windows.": "Programlar bu boyutta tek bir pencerede açılır, örneğin 1920x1080. Normal pencereler için boş bırakın.",
     "Programs, fonts and links the shell uses": "Kabuğun kullandığı programlar, yazı tipleri ve bağlantılar",
     "PulseAudio also works through PipeWire": "PulseAudio, PipeWire üzerinden de çalışır",
     "Put some there, or pick another folder in Settings → Appearance": "Oraya birkaç resim koyun ya da Ayarlar → Görünüm'den başka bir klasör seçin",

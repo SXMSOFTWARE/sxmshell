@@ -230,7 +230,7 @@ Flickable {
             }
             SettingRow {
                 label: I18n.t("Virtual desktop")
-                description: I18n.t("Programs open inside one window: auto fits the free part of your screen, or type a size like 1920x1080. Empty for normal windows.")
+                description: I18n.t("Programs open inside one window of this size, like 1920x1080. Empty for normal windows.")
                 Field {
                     width: 140
                     mono: true

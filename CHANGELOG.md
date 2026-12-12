@@ -9,6 +9,12 @@ needs a run on Hyprland.
 
 ### Added
 
+- Bug report (Settings → About → Bug report): one button collects the
+  shell's, SxMcellar's, Hyprland's and the user journal's logs, the
+  sxmshell-doctor checks and the settings into one file, hides passwords,
+  tokens, e-mail/IP/MAC addresses, Wi-Fi names, the user and computer
+  names, and copies it. Nothing is uploaded. `scripts/sxm-report.py` does
+  the same from a terminal.
 - Shell updates install by themselves: when a clean fast-forward is
   waiting, it is pulled, the shell reloads and a notification lists what
   changed (Settings → About → Install by itself; looks every 3 hours by

@@ -146,6 +146,113 @@ ColumnLayout {
     }
 
     Section {
+        objectName: "aboutReport"
+        title: I18n.t("Bug report")
+        note: I18n.t("Puts the shell's, SxMcellar's and the system's logs in one file and copies it, so you can paste it to whoever helps you. Passwords, tokens, addresses and your user name are hidden. Nothing is uploaded.")
+
+        SettingRow {
+            label: I18n.t("Report with logs")
+            description: report.running ? I18n.t("Collecting logs…") : report.failed ? I18n.t("Could not write the report") : report.path === "" ? I18n.t("Takes a few seconds") : report.copied ? I18n.t("Copied, %1 KB. Saved in %2", [Math.max(1, Math.round(report.size / 1024)), report.shortPath]) : I18n.t("Saved in %1, %2 KB", [report.shortPath, Math.max(1, Math.round(report.size / 1024))])
+            ControlRow {
+                TextButton {
+                    objectName: "reportCreate"
+                    icon: "bug_report"
+                    text: report.path === "" ? I18n.t("Create report") : I18n.t("Create again")
+                    busy: report.running
+                    onClicked: report.make()
+                }
+                TextButton {
+                    objectName: "reportCopy"
+                    visible: report.path !== "" && !report.running
+                    text: I18n.t("Copy again")
+                    onClicked: report.copy()
+                }
+                TextButton {
+                    visible: report.path !== "" && !report.running
+                    text: I18n.t("Open folder")
+                    onClicked: Quickshell.execDetached(["xdg-open", report.path.substring(0, report.path.lastIndexOf("/"))])
+                }
+            }
+        }
+    }
+
+    // Runs scripts/sxm-report.py; its last lines say where the file went.
+    QtObject {
+        id: report
+
+        property bool running: proc.running
+        property bool failed: false
+        property string path: ""
+        property int size: 0
+        property bool copied: false
+        property bool gotFile: false
+        readonly property string shortPath: path.replace(Quickshell.env("HOME") || "\u0000", "~")
+
+        function make() {
+            if (proc.running)
+                return;
+            failed = false;
+            gotFile = false;
+            proc.running = true;
+        }
+        function copy() {
+            if (path === "")
+                return;
+            reportFile.path = "";
+            reportFile.path = path;
+        }
+        function finished(text) {
+            let saved = null, wlCopied = false;
+            for (const line of text.split("\n")) {
+                const f = line.split("\t");
+                if (f[0] === "saved" && f.length >= 3)
+                    saved = f;
+                else if (f[0] === "copied")
+                    wlCopied = f[1] === "1";
+            }
+            if (!saved) {
+                failed = true;
+                return;
+            }
+            gotFile = true;
+            path = saved[1];
+            size = parseInt(saved[2]) || 0;
+            copied = wlCopied;
+            // Without wl-copy the shell copies it itself.
+            if (!wlCopied)
+                copy();
+        }
+    }
+
+    Process {
+        id: proc
+        command: ["python3", Paths.shellDir + "/scripts/sxm-report.py"]
+        stdout: StdioCollector {
+            onStreamFinished: report.finished(text)
+        }
+        // python3 missing: the process only stops, with no output.
+        onRunningChanged: if (!running)
+            reportCheck.restart()
+    }
+
+    Timer {
+        id: reportCheck
+        interval: 1500
+        onTriggered: if (!report.running && !report.gotFile)
+            report.failed = true
+    }
+
+    FileView {
+        id: reportFile
+        blockLoading: false
+        printErrors: false
+        onLoaded: {
+            Quickshell.clipboardText = text();
+            report.copied = true;
+        }
+    }
+
+    Section {
         title: I18n.t("Shell updates")
         note: I18n.t("New versions come from the shell's git checkout. Only a clean fast-forward is applied: your own changes are never thrown away.")
 

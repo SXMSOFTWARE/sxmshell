@@ -5,6 +5,7 @@ import QtQuick
 QtObject {
     property var outputs: [
         { match: "widget-catalog.sh", out: "$CATALOG" },
+        { match: "sxm-report.py", delay: 400, out: "saved\t/home/sxm/.cache/sxmshell/reports/sxmshell-report-20261212-101500.txt\t48213\ncopied\t1\n" },
         { match: "sxmshell-doctor.sh --plain", out: "ok\tqs\tquickshell 0.2.1\nok\thyprctl\tHyprland 0.53\nwarn\tcava\taudio visualizer off (pacman -S cava)\nfail\tconfig.json\tnot valid JSON\n", code: 2 },
         { match: "config.json.broken-", out: "restored\n" },
         { match: "hyprctl -j monitors all", out: '[{"id":0,"name":"eDP-1","description":"BOE 0x0BCA","width":2880,"height":1800,"refreshRate":120.0,"x":0,"y":0,"scale":1.5,"transform":0,"disabled":false,"vrr":true,"availableModes":["2880x1800@120.00Hz","2880x1800@60.00Hz","1920x1200@60.00Hz","1280x800@59.91Hz"]},{"id":1,"name":"HDMI-A-1","description":"Dell Inc. DELL U2720Q","width":3840,"height":2160,"refreshRate":59.997,"x":1920,"y":0,"scale":2,"transform":0,"disabled":false,"vrr":false,"availableModes":["3840x2160@60.00Hz","2560x1440@59.95Hz","1920x1080@60.00Hz"]}]' },

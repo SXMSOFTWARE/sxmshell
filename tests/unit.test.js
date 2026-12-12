@@ -3355,6 +3355,9 @@ test("Settings pages: control rows centre, nothing loose in a card, Dropdown siz
             // Full-width lines that place themselves (x: on the row edge) are fine.
             if (inCard && ["TextButton", "Row", "RowLayout"].includes(b.type) && !own.some(l => /^\s*x:/.test(l)))
                 problems.push(`${where} ${b.type} loose in a Section: use SectionActions`);
+            // Two or more controls straight in a SettingRow lie on top of each other.
+            if (b.type === "SettingRow" && kids.filter(k => !["Repeater", "TextMetrics"].includes(k.type)).length > 1)
+                problems.push(`${where} several controls in a SettingRow: wrap them in a ControlRow`);
             const inLayout = ["RowLayout", "ControlRow", "ColumnLayout"].includes(b.parent?.type);
             if (inLayout && b.type === "Dropdown") {
                 if (own.some(l => /^\s*width:/.test(l)))
@@ -3363,6 +3366,13 @@ test("Settings pages: control rows centre, nothing loose in a card, Dropdown siz
         }
     }
     assert.deepStrictEqual(problems, []);
+});
+
+test("SettingRow places text and controls without anchors that switch", () => {
+    // Swapping top/verticalCenter (or left/right) anchors on a re-stack held
+    // both for a moment and overwrote the size: rows of negative height.
+    const src = fs.readFileSync(path.join(__dirname, "..", "modules", "settings", "parts", "SettingRow.qml"), "utf8");
+    assert.ok(!/anchors\.\w+:\s*root\.stacked/.test(src), "an anchor depends on stacked");
 });
 
 // ---- "Reset this page" (core/ConfigReset.js, config/defaults.json) -----------
